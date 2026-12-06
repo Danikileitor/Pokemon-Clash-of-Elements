@@ -90,14 +90,23 @@ const rows = ids.map((id, i) => {
   };
 });
 
-console.log('Insertando en Supabase…');
-for (let i = 0; i < rows.length; i += 200) {
-  const { error } = await supabase.from('species').upsert(rows.slice(i, i + 200));
-  if (error) {
-    console.error(error);
-    process.exit(1);
+// Cada lote es una transacción distinta y una especie puede evolucionar de otra que está en un
+// lote posterior (p. ej. Hitmonlee #106 viene de Tyrogue #236). Por eso se hace en dos pasadas:
+// 1) todas las filas sin evolves_from; 2) las mismas filas con evolves_from ya existente.
+async function upsertInBatches(batch) {
+  for (let i = 0; i < batch.length; i += 200) {
+    const { error } = await supabase.from('species').upsert(batch.slice(i, i + 200));
+    if (error) {
+      console.error(error);
+      process.exit(1);
+    }
   }
 }
+
+console.log('Insertando en Supabase (1/2)…');
+await upsertInBatches(rows.map((r) => ({ ...r, evolves_from: null })));
+console.log('Enlazando evoluciones (2/2)…');
+await upsertInBatches(rows.filter((r) => r.evolves_from !== null));
 
 const starters = rows.filter(
   (r) => r.evolution_stage === 1 && r.chain_length >= 3 && !r.is_legendary && !r.is_mythical,
