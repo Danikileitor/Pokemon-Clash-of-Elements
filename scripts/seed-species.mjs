@@ -1,14 +1,15 @@
 // Carga las 1025 especies desde PokéAPI en Supabase.
 // Uso (desde tu ordenador, con acceso a internet):
-//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/seed-species.mjs
-// La service role key NUNCA debe ir en el cliente ni subirse al repositorio.
+//   SUPABASE_URL=... SUPABASE_SECRET_KEY=... node scripts/seed-species.mjs
+// La secret key (sb_secret_...) NUNCA debe ir en el cliente ni subirse al repositorio.
+// Por compatibilidad también se acepta la antigua SUPABASE_SERVICE_ROLE_KEY.
 
 import { createClient } from '@supabase/supabase-js';
 
 const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const serviceKey = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !serviceKey) {
-  console.error('Faltan SUPABASE_URL (o VITE_SUPABASE_URL) y SUPABASE_SERVICE_ROLE_KEY.');
+  console.error('Faltan SUPABASE_URL (o VITE_SUPABASE_URL) y SUPABASE_SECRET_KEY.');
   process.exit(1);
 }
 
