@@ -8,7 +8,7 @@ export function TitleScreen() {
       <h1>Pokémon</h1>
       <h2>Clash of Elements</h2>
       <p>Fuego · Hielo/Agua · Rayo</p>
-      <button onClick={() => setScreen('world')}>Comenzar</button>
+      <button onClick={() => setScreen('quiz')}>Comenzar</button>
     </main>
   );
 }

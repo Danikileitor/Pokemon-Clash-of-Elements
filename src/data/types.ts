@@ -3,14 +3,9 @@ export type ElementType =
   | 'fighting' | 'poison' | 'ground' | 'flying' | 'psychic' | 'bug'
   | 'rock' | 'ghost' | 'dragon' | 'dark' | 'steel' | 'fairy';
 
-export interface BaseStats {
-  hp: number;
-  attack: number;
-  defense: number;
-  spAttack: number;
-  spDefense: number;
-  speed: number;
-}
+export type StatKey = 'hp' | 'attack' | 'defense' | 'spAttack' | 'spDefense' | 'speed';
+
+export type BaseStats = Record<StatKey, number>;
 
 export interface Species {
   id: number; // número de la Pokédex nacional (1-1025)
@@ -21,6 +16,14 @@ export interface Species {
   evolvesTo: number[];
   isLegendary: boolean;
   isMythical: boolean;
+}
+
+/** Especie que puede ofrecerse como inicial (vista `starter_candidates`). */
+export interface StarterCandidate {
+  id: number;
+  name: string;
+  types: ElementType[];
+  stats: BaseStats;
 }
 
 /** Un Pokémon concreto del jugador. */
