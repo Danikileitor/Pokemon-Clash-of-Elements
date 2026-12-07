@@ -38,6 +38,9 @@ html, body, #root {
 }
 
 .title {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -45,6 +48,39 @@ html, body, #root {
   justify-content: center;
   gap: 0.5rem;
   text-align: center;
+}
+
+/* Fondo de la portada: azul oscuro con un resplandor circular de fuego, rayo y hielo, y el emblema detrás */
+.title__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(11, 18, 38, 0) 0%, #0b1226 72%),
+    #0b1226;
+}
+.title__bg::before {
+  content: '';
+  position: absolute;
+  width: min(120vmax, 1400px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* fuego (arriba) → rayo (derecha) → hielo (izquierda) */
+  background: conic-gradient(from -60deg, #ff5a1f, #ffd21f 120deg, #7a4fd6 180deg, #2f8dff 240deg, #ff5a1f);
+  filter: blur(90px);
+  opacity: 0.28;
+  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+}
+.title__emblem {
+  position: relative;
+  width: min(88vmin, 760px);
+  height: auto;
+  opacity: 0.42;
+  filter: drop-shadow(0 0 40px rgba(255, 190, 80, 0.35));
+  user-select: none;
 }
 
 /* Logo: relleno amarillo (Solid) con contorno azul (Hollow) encima y sombra azul oscura */
