@@ -12,6 +12,9 @@ interface GameState {
   notice: string | null;
   /** Enemigos del combate en curso (null fuera de combate). */
   enemies: Combatant[] | null;
+  /** Menú de equipo abierto en el mapa (el mundo se pausa). */
+  teamOpen: boolean;
+  setTeamOpen: (open: boolean) => void;
   startBattle: (enemies: Combatant[]) => void;
   endBattle: () => void;
   setScreen: (screen: Screen) => void;
@@ -26,6 +29,8 @@ export const useGame = create<GameState>((set) => ({
   saveId: null,
   notice: null,
   enemies: null,
+  teamOpen: false,
+  setTeamOpen: (teamOpen) => set({ teamOpen }),
   startBattle: (enemies) => set({ enemies, screen: 'battle' }),
   endBattle: () => set({ enemies: null, screen: 'world' }),
   setScreen: (screen) => set({ screen }),

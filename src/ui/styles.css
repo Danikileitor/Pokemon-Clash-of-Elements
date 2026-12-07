@@ -392,3 +392,80 @@ html, body, #root {
 .battle--crowd .battle__enemies .hp { font-size: 0.7rem; padding: 0.2rem 0.35rem; }
 .battle--crowd .battle__panel { min-height: 9rem; }
 .battle--crowd .battle__players .mon__sprite { min-height: 72px; }
+
+/* ---------- Menú de equipo ---------- */
+.team-button {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #3a4468;
+  border-radius: 10px;
+  background: rgba(13, 18, 32, 0.8);
+  color: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.team-button:hover { background: rgba(30, 40, 72, 0.95); }
+.team-button kbd { padding: 0 0.35rem; border: 1px solid #3a4468; border-radius: 4px; font-size: 0.7rem; opacity: 0.7; }
+
+.team {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(5, 8, 18, 0.7);
+}
+.team__panel {
+  width: min(100%, 52rem);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 2px solid #3a4468;
+  border-radius: 14px;
+  background: #111a33;
+}
+.team__header { display: flex; align-items: center; justify-content: space-between; }
+.team__header h2 { margin: 0; }
+.team__close { border: 0; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; }
+.team__body { display: grid; grid-template-columns: 1fr 15rem; gap: 1.25rem; }
+@media (max-width: 640px) { .team__body { grid-template-columns: 1fr; } }
+.team__section { margin: 0.75rem 0 0.4rem; font-size: 0.95rem; opacity: 0.8; font-weight: normal; }
+.team__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.team__empty, .team__hint { opacity: 0.65; font-size: 0.85rem; }
+.team__card {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid #3a4468;
+  border-radius: 10px;
+  background: #1b2340;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.team__card img { grid-row: 1 / 3; image-rendering: pixelated; }
+.team__card:hover { background: #26305a; }
+.team__card--selected { border-color: #ffcb05; background: #2c3560; }
+.team__name { font-size: 1rem; }
+.team__lv { font-size: 0.8rem; opacity: 0.75; }
+.team__detail { padding: 0.75rem; border-radius: 10px; background: #0b1226; text-align: center; }
+.team__detail img { image-rendering: pixelated; }
+.team__detail h3 { margin: 0.25rem 0 0.4rem; font-weight: normal; }
+.team__detail h3 span { opacity: 0.7; font-size: 0.85rem; }
+.team__types { display: flex; justify-content: center; gap: 0.3rem; margin-bottom: 0.6rem; }
+.chip { padding: 0.1rem 0.55rem; border-radius: 999px; color: #10141f; font-size: 0.75rem; }
+.team__stats { display: grid; gap: 0.15rem; margin: 0 0 0.75rem; font-size: 0.85rem; }
+.team__stats div { display: flex; justify-content: space-between; }
+.team__stats dt { opacity: 0.75; }
+.team__stats dd { margin: 0; }
+.team__exp { font-size: 0.75rem; text-align: left; }

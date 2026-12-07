@@ -59,8 +59,9 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
   useEffect(() => attachKeyboard(), []);
 
   useAppEvent('update', (dt: number) => {
-    // Durante un combate el mundo está en pausa
-    if (useGame.getState().screen !== 'world') return;
+    // En combate o con el menú de equipo abierto el mundo está en pausa
+    const game = useGame.getState();
+    if (game.screen !== 'world' || game.teamOpen) return;
     // Un frame largo (pestaña en segundo plano) no debe atravesar paredes.
     const step = Math.min(dt, 0.05);
     stepActor(map, actor.current, readMoveInput(), step);

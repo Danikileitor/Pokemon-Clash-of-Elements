@@ -7,6 +7,7 @@ import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
 import { BattleScreen } from '@/ui/battle/BattleScreen';
+import { TeamMenu } from '@/ui/TeamMenu';
 import { MusicButton } from '@/ui/MusicButton';
 import { attachMusic, playTrack } from '@/game/music';
 
@@ -80,6 +81,7 @@ function Screens() {
       </Suspense>
       </div>
       {screen === 'battle' && <BattleScreen />}
+      {screen === 'world' && <TeamMenu />}
     </>
   );
 }
