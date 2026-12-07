@@ -257,3 +257,132 @@ html, body, #root {
   cursor: pointer;
 }
 .music__mute:hover { background: #26305a; }
+
+/* ---------- Combate ---------- */
+.battle {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #0b1226;
+}
+.battle--center { align-items: center; justify-content: center; gap: 1rem; }
+.battle__field {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 3.5rem 1rem 0.75rem;
+  background:
+    radial-gradient(ellipse at 50% 100%, #3d7a3a 0%, #2c5a2c 35%, transparent 70%),
+    linear-gradient(#7fb8e8 0%, #cfe9ff 45%, #4f9a4a 45%, #2f6b32 100%);
+}
+.battle__enemies, .battle__players {
+  display: grid;
+  gap: 0.5rem;
+  align-items: end;
+  justify-items: center;
+}
+.battle__enemies { max-width: 900px; width: 100%; margin: 0 auto; }
+.battle__players { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 900px; width: 100%; margin: 0 auto; }
+
+.mon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  transition: opacity 0.4s, filter 0.4s;
+}
+.mon__sprite { min-height: 90px; display: flex; align-items: flex-end; justify-content: center; }
+.sprite { image-rendering: pixelated; }
+.sprite--fallback { width: 80px; height: 80px; }
+.mon--fainted { opacity: 0.25; filter: grayscale(1); }
+.mon--acting .hp { outline: 2px solid #ffcb05; }
+.mon--targetable { cursor: pointer; }
+.mon--targetable .hp { outline: 2px dashed #ffcb05; }
+.mon--targetable:hover .mon__sprite { transform: translateY(-4px); }
+
+.hp {
+  width: min(100%, 10.5rem);
+  padding: 0.3rem 0.45rem;
+  border-radius: 8px;
+  background: rgba(11, 18, 38, 0.88);
+  color: #f2f4ff;
+  font-size: 0.8rem;
+  text-align: left;
+}
+.hp__row { display: flex; justify-content: space-between; gap: 0.4rem; }
+.hp__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp__lv { opacity: 0.75; white-space: nowrap; }
+.hp__bar { height: 6px; margin: 0.2rem 0; border-radius: 3px; background: #2a3354; overflow: hidden; }
+.hp__fill { height: 100%; transition: width 0.5s ease-out; }
+.hp__fill--ok { background: #4cd36b; }
+.hp__fill--warn { background: #f2c230; }
+.hp__fill--low { background: #e5484d; }
+.hp__num { text-align: right; opacity: 0.8; font-size: 0.7rem; }
+
+/* Animaciones de ataque y golpe */
+@keyframes lunge-player { 40% { transform: translate(18px, -18px); } }
+@keyframes lunge-enemy { 40% { transform: translate(-18px, 18px); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 25%, 75% { opacity: 0.15; } }
+.fx-attack-player { animation: lunge-player 0.35s ease-out; }
+.fx-attack-enemy { animation: lunge-enemy 0.35s ease-out; }
+.fx-hit-player, .fx-hit-enemy { animation: blink 0.45s steps(1); }
+
+.battle__panel {
+  display: grid;
+  grid-template-columns: 1fr minmax(15rem, 22rem);
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-top: 2px solid #3a4468;
+  background: #111a33;
+  min-height: 11rem;
+}
+.battle__message {
+  padding: 0.75rem 1rem;
+  border: 2px solid #3a4468;
+  border-radius: 10px;
+  background: #0b1226;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.battle__menu { display: flex; flex-direction: column; gap: 0.4rem; max-height: 14rem; overflow-y: auto; }
+.battle__ask { margin: 0; opacity: 0.8; font-size: 0.9rem; }
+.battle__moves { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.battle__moves button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.battle__moves small { opacity: 0.75; font-size: 0.7rem; }
+.battle__menu button:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .battle__panel { grid-template-columns: 1fr; }
+  .battle__field { padding-top: 3.25rem; }
+}
+.battle__menu button, .battle__moves button {
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: #ffb347;
+  color: #1a1204;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.battle__menu button:hover:not(:disabled) { background: #ffc46b; }
+.battle__menu button.secondary { background: #1b2340; color: #f2f4ff; border: 1px solid #3a4468; }
+.battle__menu button.secondary:hover:not(:disabled) { background: #26305a; }
+.battle__moves button { background: #1b2340; color: #f2f4ff; border: 1px solid #3a4468; }
+.battle__moves button:hover:not(:disabled) { background: #26305a; }
+.battle--center button { padding: 0.5rem 1rem; border: 0; border-radius: 8px; background: #ffb347; color: #1a1204; cursor: pointer; }
+/* Muchos rivales (5-8): todo más compacto para que quepan los dos bandos */
+.battle--crowd .battle__field { padding-top: 2.75rem; gap: 0.25rem; overflow-y: auto; }
+.battle--crowd .mon__sprite { min-height: 56px; }
+.battle--crowd .battle__enemies .hp__num { display: none; }
+.battle--crowd .battle__enemies .hp { font-size: 0.7rem; padding: 0.2rem 0.35rem; }
+.battle--crowd .battle__panel { min-height: 9rem; }
+.battle--crowd .battle__players .mon__sprite { transform: scale(0.8); transform-origin: bottom center; min-height: 72px; }

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 
-export type Screen = 'title' | 'auth' | 'quiz' | 'world';
+import type { Combatant } from '@/battle/engine';
+
+export type Screen = 'title' | 'auth' | 'quiz' | 'world' | 'battle';
 
 interface GameState {
   screen: Screen;
@@ -8,6 +10,10 @@ interface GameState {
   saveId: string | null;
   /** Aviso para mostrar en el título (p. ej. un error al cargar la partida). */
   notice: string | null;
+  /** Enemigos del combate en curso (null fuera de combate). */
+  enemies: Combatant[] | null;
+  startBattle: (enemies: Combatant[]) => void;
+  endBattle: () => void;
   setScreen: (screen: Screen) => void;
   setStarter: (id: number) => void;
   setSaveId: (id: string | null) => void;
@@ -19,6 +25,9 @@ export const useGame = create<GameState>((set) => ({
   starterId: null,
   saveId: null,
   notice: null,
+  enemies: null,
+  startBattle: (enemies) => set({ enemies, screen: 'battle' }),
+  endBattle: () => set({ enemies: null, screen: 'world' }),
   setScreen: (screen) => set({ screen }),
   setStarter: (starterId) => set({ starterId }),
   setSaveId: (saveId) => set({ saveId }),

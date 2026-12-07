@@ -53,6 +53,10 @@ export const tileToWorld = (map: WorldMapData, tx: number, tz: number) => ({
   z: tz - map.height / 2 + 0.5,
 });
 
+/** Tipo de casilla en un punto del mundo (null fuera del mapa). */
+export const tileAt = (map: WorldMapData, x: number, z: number): Tile | null =>
+  map.tiles[Math.floor(z + map.height / 2)]?.[Math.floor(x + map.width / 2)] ?? null;
+
 /** Prado inicial: la primera zona del juego (el nombre definitivo llegará con la historia). */
 export const MEADOW = parseMap('Prado inicial', [
   '############################',

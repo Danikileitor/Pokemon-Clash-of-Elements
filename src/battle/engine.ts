@@ -62,7 +62,7 @@ export type BattleEvent =
   | { type: 'noEffect'; side: Side; slot: number }
   | { type: 'status'; side: Side; slot: number; move: string }
   | { type: 'faint'; side: Side; slot: number; name: string }
-  | { type: 'switch'; side: Side; slot: number; from: string; to: string }
+  | { type: 'switch'; side: Side; slot: number; with: number; from: string; to: string }
   | { type: 'noPp'; side: Side; slot: number }
   | { type: 'end'; winner: Side };
 
@@ -191,7 +191,7 @@ export function replaceFainted(state: BattleState, side: Side, slot: number, wit
   if (withSlot < state.active[side] || withSlot >= MAX_TEAM || !isAlive(team[withSlot])) return null;
   const from = team[slot]?.name ?? '';
   [team[slot], team[withSlot]] = [team[withSlot], team[slot]];
-  return { type: 'switch', side, slot, from, to: team[slot].name };
+  return { type: 'switch', side, slot, with: withSlot, from, to: team[slot].name };
 }
 
 /** Rellena con la reserva todos los huecos debilitados de un bando (lo usa el enemigo). */
@@ -304,7 +304,7 @@ export function resolveTurn(
       if (a.with < state.active[q.side] || a.with >= MAX_TEAM || !isAlive(incoming)) continue;
       team[a.slot] = incoming;
       team[a.with] = user;
-      events.push({ type: 'switch', side: q.side, slot: a.slot, from: user.name, to: incoming.name });
+      events.push({ type: 'switch', side: q.side, slot: a.slot, with: a.with, from: user.name, to: incoming.name });
       continue;
     }
 

@@ -4,7 +4,9 @@ import { useApp, useAppEvent } from '@playcanvas/react/hooks';
 import { SpriteBillboard } from '@/engine/SpriteBillboard';
 import { attachKeyboard, readMoveInput } from '@/game/input';
 import { stepActor, type Actor } from '@/game/movement';
-import { tileToWorld, type WorldMapData } from '@/world/map';
+import { tileAt, tileToWorld, type WorldMapData } from '@/world/map';
+import { worldPosition } from '@/game/worldState';
+import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
 
 /** Cámara respecto al jugador (mira un poco hacia abajo, estilo RPG). */
 const CAMERA_OFFSET = { x: 0, y: 5.5, z: 7 };
@@ -12,6 +14,9 @@ const CAMERA_OFFSET = { x: 0, y: 5.5, z: 7 };
 const FACING_DOWN = 0;
 /** Cuánto sigue la cámara al jugador (mayor = más pegada). */
 const CAMERA_STIFFNESS = 8;
+/** Probabilidad de encuentro por cada casilla de hierba recorrida, y casillas de gracia tras un combate. */
+const ENCOUNTER_CHANCE = 0.09;
+const GRACE_STEPS = -6;
 
 interface Props {
   dexId: number;
@@ -26,13 +31,27 @@ interface Props {
 export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
   const app = useApp();
   const spawn = tileToWorld(map, map.spawn.tx, map.spawn.tz);
-  const actor = useRef<Actor>({ x: spawn.x, z: spawn.z, direction: FACING_DOWN, moving: false });
+  // Tras un combate se vuelve al sitio donde se estaba.
+  const resume = worldPosition.current;
+  const actor = useRef<Actor>({
+    x: resume?.x ?? spawn.x,
+    z: resume?.z ?? spawn.z,
+    direction: resume?.direction ?? FACING_DOWN,
+    moving: false,
+  });
   const cameraReady = useRef(false);
+  const grass = useRef({ steps: resume?.grassSteps ?? GRACE_STEPS, lastX: actor.current.x, lastZ: actor.current.z });
 
   // Si cambia el mapa, vuelve a su casilla de salida.
+  const firstMap = useRef(true);
   useEffect(() => {
+    if (firstMap.current) {
+      firstMap.current = false; // la primera vez se respeta la posición recuperada
+      return;
+    }
     const p = tileToWorld(map, map.spawn.tx, map.spawn.tz);
     Object.assign(actor.current, { x: p.x, z: p.z, moving: false });
+    grass.current = { steps: GRACE_STEPS, lastX: p.x, lastZ: p.z };
     cameraReady.current = false;
   }, [map]);
 
@@ -42,6 +61,22 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
     // Un frame largo (pestaña en segundo plano) no debe atravesar paredes.
     const step = Math.min(dt, 0.05);
     stepActor(map, actor.current, readMoveInput(), step);
+
+    // Encuentros salvajes: cada casilla de hierba recorrida tiene una pequeña probabilidad
+    const g = grass.current;
+    const moved = Math.hypot(actor.current.x - g.lastX, actor.current.z - g.lastZ);
+    g.lastX = actor.current.x;
+    g.lastZ = actor.current.z;
+    if (moved > 0 && tileAt(map, actor.current.x, actor.current.z) === 'grass') {
+      const before = Math.floor(g.steps);
+      g.steps += moved;
+      if (Math.floor(g.steps) > before && g.steps >= 1 && !encounterLoading() && Math.random() < ENCOUNTER_CHANCE) {
+        g.steps = GRACE_STEPS;
+        worldPosition.current = { x: actor.current.x, z: actor.current.z, direction: actor.current.direction, grassSteps: g.steps };
+        void triggerWildEncounter();
+      }
+    }
+    worldPosition.current = { x: actor.current.x, z: actor.current.z, direction: actor.current.direction, grassSteps: g.steps };
 
     const camera = app.root.findByName(cameraName) as PcEntity | null;
     if (!camera) return;
