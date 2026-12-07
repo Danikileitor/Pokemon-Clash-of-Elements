@@ -6,6 +6,8 @@ import { TitleScreen } from '@/ui/TitleScreen';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
+import { MusicButton } from '@/ui/MusicButton';
+import { attachMusic, playTrack } from '@/game/music';
 
 // PlayCanvas pesa bastante: solo se descarga al entrar en el mundo.
 const GameScene = lazy(() =>
@@ -13,9 +15,24 @@ const GameScene = lazy(() =>
 );
 
 export function App() {
+  return (
+    <>
+      <Screens />
+      <MusicButton />
+    </>
+  );
+}
+
+function Screens() {
   const screen = useGame((s) => s.screen);
   const setScreen = useGame((s) => s.setScreen);
   const status = useAuth((s) => s.status);
+
+  // Música: la de menú en portada, acceso y cuestionario; la del prado en el mundo.
+  useEffect(() => attachMusic(), []);
+  useEffect(() => {
+    playTrack(screen === 'world' && status === 'ready' ? 'meadow' : 'menu');
+  }, [screen, status]);
 
   useEffect(() => {
     if (status === 'ready') {

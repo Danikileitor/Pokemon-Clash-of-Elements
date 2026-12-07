@@ -204,3 +204,22 @@ html, body, #root {
 .legal__meta { opacity: 0.65; margin-top: 0; }
 .legal__nav, .legal__footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .legal__footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #3a4468; }
+
+/* Botón de música (esquina superior derecha, sobre todas las pantallas) */
+.music-toggle {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 10;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid #3a4468;
+  border-radius: 50%;
+  background: rgba(13, 18, 32, 0.75);
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.music-toggle:hover { background: rgba(30, 40, 72, 0.9); }
