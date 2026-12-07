@@ -155,3 +155,16 @@ html, body, #root {
 .title__notice { max-width: 28rem; padding: 0.6rem 0.8rem; border-radius: 8px; background: #4a1f2a; color: #ffd6dc; }
 .title__user { margin-top: 1.5rem; font-size: 0.9rem; opacity: 0.8; }
 .title button.link { margin: 0; padding: 0; background: none; color: #ffb347; font-size: inherit; text-decoration: underline; }
+
+/* Textos legales */
+.legal-links { margin-top: 2rem; font-size: 0.85rem; opacity: 0.8; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+.legal-links a, .quiz__legal a, .legal a { color: #ffb347; }
+.quiz__legal { margin: 0; font-size: 0.8rem; opacity: 0.75; }
+.legal { height: 100%; overflow-y: auto; }
+.legal__page { max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 4rem; line-height: 1.6; }
+.legal__page h1 { font-size: 2rem; margin: 1.5rem 0 0.25rem; }
+.legal__page h2 { font-size: 1.2rem; margin: 2rem 0 0.5rem; color: #ffcb05; }
+.legal__page li { margin-bottom: 0.4rem; }
+.legal__meta { opacity: 0.65; margin-top: 0; }
+.legal__nav, .legal__footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.legal__footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #3a4468; }

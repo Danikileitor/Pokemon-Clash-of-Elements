@@ -2,6 +2,7 @@ import { useGame } from '@/game/store';
 import { useAuth } from '@/game/auth';
 import { enterGame } from '@/game/flow';
 import { signOut } from '@/data/auth';
+import { LegalLinks } from '@/ui/LegalLinks';
 
 export function TitleScreen() {
   const setScreen = useGame((s) => s.setScreen);
@@ -31,6 +32,7 @@ export function TitleScreen() {
           <button className="link" onClick={() => void signOut()}>Cerrar sesión</button>
         </p>
       )}
+      <LegalLinks />
     </main>
   );
 }

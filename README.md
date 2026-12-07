@@ -41,6 +41,27 @@ Configuración necesaria en el panel de Supabase (no se puede versionar en el re
    (por defecto sí; la app lo gestiona en ambos casos).
 4. El inicio de sesión anónimo **no** es necesario.
 
+## Textos legales
+
+La Política de privacidad y las Condiciones del servicio son páginas públicas (no requieren sesión) y están
+enlazadas desde la portada y desde la pantalla de acceso:
+
+| Página | Español | Inglés |
+| --- | --- | --- |
+| Política de privacidad | `/privacidad` | `/privacy` |
+| Condiciones del servicio | `/condiciones` | `/terms` |
+
+El contenido está en `src/legal/content.ts`. Los datos del responsable se configuran con variables de entorno
+(en Netlify: *Site configuration → Environment variables*; en local: `.env.local`):
+
+- `VITE_LEGAL_OWNER_NAME`: nombre o alias de la persona responsable.
+- `VITE_LEGAL_CONTACT_EMAIL`: correo para privacidad y borrado de cuentas.
+
+Para la pantalla de consentimiento de Google (Google Auth Platform → Branding) se usan la URL de la
+portada como *página principal de la aplicación* y `/privacy` y `/terms` como enlaces de política y condiciones.
+Estos textos son una plantilla razonable para un proyecto de fans, no asesoramiento jurídico: revísalos si el
+proyecto cambia (publicidad, pagos, analítica, más proveedores, etc.).
+
 ## Sprites
 
 Los sprites animados y los retratos salen de [SpriteCollab](https://github.com/PMDCollab/SpriteCollab).

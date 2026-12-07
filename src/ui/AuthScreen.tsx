@@ -84,6 +84,10 @@ export function AuthScreen() {
       <button className="google" onClick={google} disabled={busy}>
         Continuar con Google
       </button>
+      <p className="quiz__legal">
+        Al continuar aceptas las <a href="/condiciones" target="_blank" rel="noopener">Condiciones del servicio</a>{' '}
+        y la <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.
+      </p>
       <p className="quiz__count">o con tu correo</p>
 
       <form className="quiz__form" onSubmit={submit}>
