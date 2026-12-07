@@ -1,0 +1,54 @@
+import { supabase } from '@/lib/supabase';
+import type { StarterCandidate } from '@/data/types';
+
+export interface SaveData {
+  id: string;
+  starterSpeciesId: number | null;
+}
+
+function client() {
+  if (!supabase) throw new Error('Supabase no está configurado.');
+  return supabase;
+}
+
+/** Última partida del jugador con sesión iniciada (la seguridad por filas filtra por usuario). */
+export async function loadLatestSave(): Promise<SaveData | null> {
+  const { data, error } = await client()
+    .from('saves')
+    .select('id, starter_species_id')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? { id: data.id, starterSpeciesId: data.starter_species_id } : null;
+}
+
+/** PS aproximados de un Pokémon de nivel 5 a partir de su PS base. */
+const startingHp = (baseHp: number) => Math.floor(baseHp / 10) + 15;
+
+/** Crea la partida y mete al Pokémon inicial en la primera casilla del equipo activo. */
+export async function createNewGame(starter: StarterCandidate, playerName: string): Promise<SaveData> {
+  const db = client();
+
+  const { data: save, error } = await db
+    .from('saves')
+    .insert({ player_name: playerName, starter_species_id: starter.id })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+
+  const { error: memberError } = await db.from('party_members').insert({
+    save_id: save.id,
+    slot: 0,
+    species_id: starter.id,
+    level: 5,
+    exp: 0,
+    current_hp: startingHp(starter.stats.hp),
+  });
+  if (memberError) {
+    await db.from('saves').delete().eq('id', save.id); // no dejar una partida sin Pokémon
+    throw new Error(memberError.message);
+  }
+
+  return { id: save.id, starterSpeciesId: starter.id };
+}

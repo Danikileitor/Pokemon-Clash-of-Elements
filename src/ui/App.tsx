@@ -1,6 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useGame } from '@/game/store';
+import { takePendingPlay, useAuth } from '@/game/auth';
+import { enterGame } from '@/game/flow';
 import { TitleScreen } from '@/ui/TitleScreen';
+import { AuthScreen } from '@/ui/AuthScreen';
+import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
 
 // PlayCanvas pesa bastante: solo se descarga al entrar en el mundo.
@@ -10,8 +14,26 @@ const GameScene = lazy(() =>
 
 export function App() {
   const screen = useGame((s) => s.screen);
+  const setScreen = useGame((s) => s.setScreen);
+  const status = useAuth((s) => s.status);
 
-  if (screen === 'title') return <TitleScreen />;
+  useEffect(() => {
+    if (status === 'ready') {
+      // Tras iniciar sesión en la pantalla de acceso, o al volver de Google, se entra al juego.
+      const pending = takePendingPlay();
+      if (screen === 'auth' || pending) void enterGame();
+    } else if (status === 'signedOut' && (screen === 'quiz' || screen === 'world')) {
+      setScreen('title'); // se cerró la sesión
+    }
+    // Solo reacciona a cambios de sesión; `screen` se lee en ese momento a propósito.
+  }, [status]);
+
+  if (status === 'loading') return <main className="title"><p>Cargando…</p></main>;
+  if (status === 'needsUsername') return <UsernameScreen />;
+
+  if (screen === 'auth') return <AuthScreen />;
+  // Quiz y mundo solo con sesión completa.
+  if (status !== 'ready' || screen === 'title') return <TitleScreen />;
   if (screen === 'quiz') return <QuizScreen />;
 
   return (

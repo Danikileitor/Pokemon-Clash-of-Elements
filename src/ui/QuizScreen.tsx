@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '@/game/store';
+import { useAuth } from '@/game/auth';
 import { QUIZ, rankStarters } from '@/game/starterQuiz';
 import { displayName, fetchStarterCandidates } from '@/data/starters';
+import { createNewGame } from '@/data/saves';
 import type { StarterCandidate } from '@/data/types';
 import { portraitUrl } from '@/lib/sprites';
 
@@ -23,7 +25,11 @@ function Portrait({ id, name }: { id: number; name: string }) {
 export function QuizScreen() {
   const setScreen = useGame((s) => s.setScreen);
   const setStarter = useGame((s) => s.setStarter);
+  const setSaveId = useGame((s) => s.setSaveId);
+  const username = useAuth((s) => s.username);
 
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<StarterCandidate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('questions');
@@ -54,9 +60,19 @@ export function QuizScreen() {
     else setStep(step + 1);
   };
 
-  const accept = (c: StarterCandidate) => {
-    setStarter(c.id);
-    setScreen('world');
+  // Crea la partida en Supabase con el inicial elegido y entra al mundo.
+  const accept = async (c: StarterCandidate) => {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const save = await createNewGame(c, username ?? 'Entrenador');
+      setSaveId(save.id);
+      setStarter(c.id);
+      setScreen('world');
+    } catch (e) {
+      setSaveError(`No se pudo guardar tu partida: ${e instanceof Error ? e.message : String(e)}`);
+      setSaving(false);
+    }
   };
 
   if (error) {
@@ -94,9 +110,12 @@ export function QuizScreen() {
         <h2>{displayName(suggestion.name)}</h2>
         <p>Tipo: {suggestion.types.join(' / ')}</p>
         <div className="quiz__actions">
-          <button onClick={() => accept(suggestion)}>Aceptar</button>
-          <button className="secondary" onClick={() => setPhase('pick')}>Elegir otro</button>
+          <button disabled={saving} onClick={() => void accept(suggestion)}>
+            {saving ? 'Guardando…' : 'Aceptar'}
+          </button>
+          <button className="secondary" disabled={saving} onClick={() => setPhase('pick')}>Elegir otro</button>
         </div>
+        {saveError && <p className="quiz__msg quiz__msg--error" role="alert">{saveError}</p>}
       </main>
     );
   }
@@ -125,11 +144,12 @@ export function QuizScreen() {
         ))}
       </div>
       <div className="quiz__actions">
-        <button disabled={!chosen} onClick={() => chosen && accept(chosen)}>
-          {chosen ? `Elegir a ${displayName(chosen.name)}` : 'Elige uno'}
+        <button disabled={!chosen || saving} onClick={() => chosen && void accept(chosen)}>
+          {saving ? 'Guardando…' : chosen ? `Elegir a ${displayName(chosen.name)}` : 'Elige uno'}
         </button>
-        <button className="secondary" onClick={() => setPhase('result')}>Volver</button>
+        <button className="secondary" disabled={saving} onClick={() => setPhase('result')}>Volver</button>
       </div>
+      {saveError && <p className="quiz__msg quiz__msg--error" role="alert">{saveError}</p>}
     </main>
   );
 }

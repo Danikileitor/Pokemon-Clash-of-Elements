@@ -23,6 +23,24 @@ npm run dev
 
 Otros comandos: `npm run build`, `npm run preview`, `npm run typecheck`.
 
+## Cuenta y partidas
+
+Para jugar hay que iniciar sesión (o registrarse): con correo y contraseña, o con Google. En ambos casos
+el jugador elige un nombre de usuario único (3-16 caracteres: letras, números y `_`). La partida se guarda
+en Supabase asociada a la cuenta y se retoma al volver a entrar.
+
+Configuración necesaria en el panel de Supabase (no se puede versionar en el repositorio):
+
+1. **Authentication → URL Configuration:** *Site URL* con la URL de Netlify, y en *Redirect URLs*
+   `http://localhost:5173` y la URL de Netlify.
+2. **Authentication → Providers → Google:** activar y pegar el *Client ID* y *Client Secret* de una credencial
+   OAuth de Google Cloud (tipo «Aplicación web»). En Google Cloud, añadir como *URI de redireccionamiento
+   autorizado* la que muestra Supabase en ese mismo panel
+   (`https://<id-del-proyecto>.supabase.co/auth/v1/callback`).
+3. **Authentication → Sign In / Providers → Email:** decidir si se exige confirmar el correo
+   (por defecto sí; la app lo gestiona en ambos casos).
+4. El inicio de sesión anónimo **no** es necesario.
+
 ## Estructura
 
 | Carpeta | Contenido |
@@ -40,8 +58,9 @@ Otros comandos: `npm run build`, `npm run preview`, `npm run typecheck`.
 ## Hoja de ruta
 
 1. Esqueleto del proyecto (hecho)
-2. Esquema de Supabase y carga de las 1025 especies
-3. Cuestionario del Pokémon inicial (mínimo 10 preguntas de 4 opciones)
-4. Sprites animados de PMDCollab como billboards en el mundo 3D
-5. Combate por turnos: 4 activos y 4 en reserva
-6. Historia, diálogos y reclutamiento de Pokémon
+2. Esquema de Supabase y carga de las 1025 especies (hecho)
+3. Cuestionario del Pokémon inicial: 12 preguntas de 4 opciones (hecho)
+4. Cuentas (correo y Google), nombre de usuario y guardado de la partida (hecho; falta configurar Google en Supabase)
+5. Sprites animados de PMDCollab como billboards en el mundo 3D
+6. Combate por turnos: 4 activos y 4 en reserva
+7. Historia, diálogos y reclutamiento de Pokémon
