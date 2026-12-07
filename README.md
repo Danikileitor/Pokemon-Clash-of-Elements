@@ -41,6 +41,17 @@ Configuración necesaria en el panel de Supabase (no se puede versionar en el re
    (por defecto sí; la app lo gestiona en ambos casos).
 4. El inicio de sesión anónimo **no** es necesario.
 
+## Sprites
+
+Los sprites animados y los retratos salen de [SpriteCollab](https://github.com/PMDCollab/SpriteCollab).
+`src/lib/sprites.ts` descarga el `AnimData.xml` de cada especie y la hoja `<Animación>-Anim.png`, y
+`src/engine/SpriteBillboard.tsx` los dibuja como un plano 2D que mira a la cámara dentro del mundo 3D
+(textura sin suavizado, anclado al suelo con el `*-Shadow.png`).
+
+Por defecto se piden a `raw.githubusercontent.com`. Es cómodo para desarrollar, pero no es un CDN pensado
+para un juego en producción: antes de publicar conviene copiar los sprites de las especies que se usen a
+nuestro propio almacenamiento y apuntar `VITE_SPRITES_BASE_URL` allí.
+
 ## Estructura
 
 | Carpeta | Contenido |
@@ -61,6 +72,6 @@ Configuración necesaria en el panel de Supabase (no se puede versionar en el re
 2. Esquema de Supabase y carga de las 1025 especies (hecho)
 3. Cuestionario del Pokémon inicial: 12 preguntas de 4 opciones (hecho)
 4. Cuentas (correo y Google), nombre de usuario y guardado de la partida (hecho; falta configurar Google en Supabase)
-5. Sprites animados de PMDCollab como billboards en el mundo 3D
+5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho: el inicial se muestra animado; faltan direcciones al caminar y otras animaciones)
 6. Combate por turnos: 4 activos y 4 en reserva
 7. Historia, diálogos y reclutamiento de Pokémon

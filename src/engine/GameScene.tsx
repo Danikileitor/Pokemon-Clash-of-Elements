@@ -1,14 +1,18 @@
 import { Application, Entity } from '@playcanvas/react';
 import { Camera, Light, Render } from '@playcanvas/react/components';
+import { useGame } from '@/game/store';
+import { SpriteBillboard } from '@/engine/SpriteBillboard';
 
 /**
- * Escena 3D de prueba: suelo, pilares y un "sprite" placeholder.
- * El sprite pixelart 2D real (billboard con textura de PMDCollab) se añade en el siguiente paso.
+ * Escena 3D de prueba: suelo, pilares y el Pokémon inicial como sprite 2D animado.
+ * El mundo real (mapas, personajes, cámara que sigue al jugador) se construirá sobre esta base.
  */
 export function GameScene() {
+  const starterId = useGame((s) => s.starterId);
+
   return (
     <Application>
-      <Entity position={[0, 4, 8]} rotation={[-25, 0, 0]}>
+      <Entity name="MainCamera" position={[0, 4, 8]} rotation={[-25, 0, 0]}>
         <Camera clearColor="#1b2540" fov={50} />
       </Entity>
 
@@ -26,9 +30,7 @@ export function GameScene() {
         </Entity>
       ))}
 
-      <Entity name="sprite-placeholder" position={[0, 1, 0]} scale={[1.5, 1.5, 1.5]}>
-        <Render type="plane" />
-      </Entity>
+      {starterId !== null && <SpriteBillboard dexId={starterId} position={[0, 0, 0]} />}
     </Application>
   );
 }
