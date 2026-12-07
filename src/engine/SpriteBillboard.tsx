@@ -32,6 +32,12 @@ interface Props {
 const ORIGIN: [number, number, number] = [0, 0, 0];
 const LIE_FLAT: [number, number, number] = [90, 0, 0];
 
+/**
+ * Altura a la que se levanta el sprite sobre el suelo. El punto de apoyo de SpriteCollab queda a la
+ * altura de los pies y, con la cámara inclinada, los píxeles inferiores parecen hundidos en la hierba.
+ */
+const SPRITE_LIFT = 0.22;
+
 type Mode = 'idle' | 'walk';
 
 /** Material sin iluminación con recorte por alfa (bordes nítidos y sin problemas de orden de dibujado). */
@@ -136,7 +142,7 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
   const place = () => {
     const root = rootRef.current;
     const shadow = shadowRef.current;
-    if (root) root.setPosition(actor.x, 0, actor.z);
+    if (root) root.setPosition(actor.x, SPRITE_LIFT, actor.z);
     if (shadow) shadow.setPosition(actor.x, 0.02, actor.z);
     const camera = app.root.findByName(cameraName) as PcEntity | null;
     if (root && camera) {

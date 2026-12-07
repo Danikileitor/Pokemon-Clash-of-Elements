@@ -108,5 +108,5 @@ Ambos se pueden repetir sin problema (usan upsert). Primero las especies, despu�
 4. Cuentas (correo y Google), nombre de usuario y guardado de la partida (hecho; falta configurar Google en Supabase)
 5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho)
 5b. Movimiento por el mapa: WASD/flechas, colisiones, cámara que sigue y animación Idle/Walk en 8 direcciones (hecho; faltan controles táctiles)
-6. Combate por turnos: 4 activos y 4 en reserva
+6. Combate por turnos: 4 activos y 4 en reserva (motor en `src/battle/engine.ts` hecho y probado con simulaciones; faltan la interfaz y conectarlo al mundo)
 7. Historia, diálogos y reclutamiento de Pokémon
