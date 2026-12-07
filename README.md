@@ -115,5 +115,5 @@ que empieza con el primer clic o tecla. El botón 🔊 de la esquina abre un pan
 4. Cuentas (correo y Google), nombre de usuario y guardado de la partida (hecho; falta configurar Google en Supabase)
 5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho)
 5b. Movimiento por el mapa: WASD/flechas, colisiones, cámara que sigue y animación Idle/Walk en 8 direcciones (hecho; faltan controles táctiles)
-6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir. Falta: efectos de estado, experiencia, capturar/reclutar, guardar la vida
+6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). Falta: efectos de estado, evoluciones, guardar la vida, objetos
 7. Historia, diálogos y reclutamiento de Pokémon

@@ -120,15 +120,55 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
   });
 }
 
-/** Equipo guardado del jugador, ordenado por hueco (0-3 activos, 4-7 reserva). Siempre con la vida llena por ahora. */
-export async function loadPlayerParty(saveId: string): Promise<Combatant[]> {
+/** Un Pokémon del equipo tal y como está guardado. */
+export interface PartyRow {
+  id: string;
+  slot: number;
+  speciesId: number;
+  level: number;
+  exp: number;
+}
+
+/**
+ * Equipo guardado del jugador por orden de hueco (0-3 activos, 4-7 reserva). `combatants[i]` y `rows[i]`
+ * son el mismo Pokémon. La vida se restaura entera al empezar cada combate (por ahora no se guarda).
+ */
+export async function loadPlayerParty(saveId: string): Promise<{ combatants: Combatant[]; rows: PartyRow[] }> {
   const { data, error } = await client()
     .from('party_members')
-    .select('slot, species_id, level')
+    .select('id, slot, species_id, level, exp')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
-  return loadCombatants(data.map((m) => ({ speciesId: m.species_id, level: m.level })));
+  const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp }));
+  const combatants = await loadCombatants(rows.map((r) => ({ speciesId: r.speciesId, level: r.level })));
+  return { combatants, rows };
+}
+
+/** Guarda nivel y experiencia de varios miembros del equipo. */
+export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp'>[]): Promise<void> {
+  const db = client();
+  const results = await Promise.all(
+    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp }).eq('id', r.id)),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
+}
+
+/** Añade un Pokémon al primer hueco libre del equipo (0-3 activos, luego 4-7 reserva). */
+export async function recruitToParty(saveId: string, current: PartyRow[], speciesId: number, level: number): Promise<PartyRow> {
+  const taken = new Set(current.map((r) => r.slot));
+  const slot = [0, 1, 2, 3, 4, 5, 6, 7].find((n) => !taken.has(n));
+  if (slot === undefined) throw new Error('El equipo está completo.');
+  const combatant = (await loadCombatants([{ speciesId, level }]))[0];
+  const exp = level ** 3;
+  const { data, error } = await client()
+    .from('party_members')
+    .insert({ save_id: saveId, slot, species_id: speciesId, level, exp, current_hp: combatant.stats.hp })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+  return { id: data.id, slot, speciesId, level, exp };
 }
 
 // ---------- Encuentros salvajes ----------

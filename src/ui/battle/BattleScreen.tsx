@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  MAX_TEAM,
   PLAYER_ACTIVE,
   autoReplace,
   createBattle,
@@ -14,7 +15,8 @@ import {
   type Effectiveness,
   type Side,
 } from '@/battle/engine';
-import { loadPlayerParty, loadTypeChart } from '@/data/battleData';
+import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
+import { loadPlayerParty, loadTypeChart, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 
@@ -42,6 +44,7 @@ type Phase =
   | { kind: 'target'; slot: number; moveIndex: number }
   | { kind: 'switch'; slot: number } // elegir de la reserva para cambiar
   | { kind: 'replace'; slot: number } // sustituir a un debilitado
+  | { kind: 'recruit'; name: string; level: number } // un rival derrotado pide unirse
   | { kind: 'over'; won: boolean };
 
 export function BattleScreen() {
@@ -62,6 +65,10 @@ export function BattleScreen() {
   const pending = useRef<Action[]>([]);
   const commandOrder = useRef<number[]>([]);
   const alive = useRef(true);
+  /** Datos guardados de cada miembro, en el mismo orden que el equipo del motor (se reordena con los cambios). */
+  const rows = useRef<PartyRow[]>([]);
+  const offers = useRef<Combatant[]>([]);
+  const offer = useRef<Combatant | null>(null);
 
   const setViewBoth = (v: View) => {
     viewRef.current = v;
@@ -91,7 +98,8 @@ export function BattleScreen() {
         const [party, typeChart] = await Promise.all([loadPlayerParty(saveId), loadTypeChart()]);
         if (!alive.current) return;
         chart.current = typeChart;
-        battle.current = createBattle(party, enemiesInput);
+        rows.current = party.rows;
+        battle.current = createBattle(party.combatants, enemiesInput);
         setViewBoth(snapshot(battle.current));
         const names = enemiesInput.map((e) => e.name);
         setPhase({ kind: 'busy' });
@@ -197,6 +205,10 @@ export function BattleScreen() {
           const t = n[ev.side];
           [t[ev.slot], t[ev.with]] = [t[ev.with], t[ev.slot]];
         });
+        if (ev.side === 'player') {
+          const r = rows.current;
+          [r[ev.slot], r[ev.with]] = [r[ev.with], r[ev.slot]];
+        }
         return say(ev.side === 'player' ? `¡${ev.from}, vuelve! ¡Adelante, ${ev.to}!` : `El rival cambia a ${ev.to}.`, 900);
       default:
         return;
@@ -218,13 +230,90 @@ export function BattleScreen() {
   /** Tras un turno: fin del combate, sustituciones o siguiente ronda. */
   const afterTurn = async () => {
     const s = battle.current!;
+    if (s.winner === 'player') {
+      await rewards();
+      return;
+    }
     if (s.winner) {
-      setMessage(s.winner === 'player' ? '¡Has ganado el combate!' : 'Todo tu equipo se ha debilitado…');
-      setPhase({ kind: 'over', won: s.winner === 'player' });
+      setMessage('Todo tu equipo se ha debilitado…');
+      setPhase({ kind: 'over', won: false });
       return;
     }
     for (const ev of autoReplace(s, 'enemy')) await showEvent(ev);
     askReplacement();
+  };
+
+  /** Victoria: experiencia para los activos que siguen en pie y, después, posibles reclutas. */
+  const rewards = async () => {
+    const s = battle.current!;
+    setPhase({ kind: 'busy' });
+    await say('¡Has ganado el combate!', 1000);
+
+    const defeated = s.teams.enemy.filter((e) => e.hp === 0);
+    const sharers = [...Array(s.active.player).keys()].filter((i) => s.teams.player[i]?.hp > 0 && rows.current[i]);
+    const each = expShare(expForDefeated(defeated.map((e) => e.level)), sharers.length);
+    const changed: PartyRow[] = [];
+    for (const i of sharers) {
+      const name = viewRef.current!.player[i].name;
+      const result = applyExp(rows.current[i].level, rows.current[i].exp, each);
+      await say(`¡${name} gana ${each} puntos de experiencia!`, 900);
+      if (result.gained > 0) {
+        patchView((n) => (n.player[i].level = result.level));
+        await say(`¡${name} sube al nivel ${result.level}!`, 1100);
+      }
+      rows.current[i] = { ...rows.current[i], level: result.level, exp: result.exp };
+      changed.push(rows.current[i]);
+    }
+    try {
+      await savePartyProgress(changed);
+    } catch (e) {
+      console.error('[Combate] No se pudo guardar el progreso:', e);
+      await say('(No se ha podido guardar el progreso del equipo.)', 1200);
+    }
+
+    offers.current = defeated.filter(() => Math.random() < RECRUIT_CHANCE);
+    await nextOffer();
+  };
+
+  /** Pasa por los rivales que piden unirse; con el equipo lleno solo se avisa. */
+  const nextOffer = async () => {
+    for (;;) {
+      const o = offers.current.shift();
+      if (!o) {
+        setMessage('¡Has ganado el combate!');
+        setPhase({ kind: 'over', won: true });
+        return;
+      }
+      if (rows.current.length >= MAX_TEAM) {
+        await say(`${o.name} quería unirse, pero tu equipo está completo.`, 1400);
+        continue;
+      }
+      offer.current = o;
+      setMessage(`¡${o.name} (Nv. ${o.level}) quiere unirse a tu equipo!`);
+      setPhase({ kind: 'recruit', name: o.name, level: o.level });
+      return;
+    }
+  };
+
+  const answerOffer = async (accept: boolean) => {
+    const o = offer.current;
+    if (!o || !saveId) return;
+    setPhase({ kind: 'busy' });
+    if (accept) {
+      try {
+        const row = await recruitToParty(saveId, rows.current, o.speciesId, o.level);
+        rows.current.push(row);
+        await say(
+          row.slot < PLAYER_ACTIVE ? `¡${o.name} se ha unido a tu equipo!` : `¡${o.name} se ha unido a tu equipo, en la reserva!`,
+          1300,
+        );
+      } catch (e) {
+        await say(`No se pudo reclutar: ${e instanceof Error ? e.message : String(e)}`, 1800);
+      }
+    } else {
+      await say(`${o.name} se marcha tranquilamente.`, 1000);
+    }
+    await nextOffer();
   };
 
   /** Si algún activo del jugador cayó y queda reserva, pide quién lo sustituye. */
@@ -377,6 +466,13 @@ export function BattleScreen() {
               {phase.kind === 'switch' && (
                 <button className="secondary" onClick={() => setPhase({ kind: 'menu', slot: phase.slot })}>Volver</button>
               )}
+            </>
+          )}
+
+          {phase.kind === 'recruit' && (
+            <>
+              <button onClick={() => void answerOffer(true)}>¡Bienvenido al equipo!</button>
+              <button className="secondary" onClick={() => void answerOffer(false)}>Dejar que se marche</button>
             </>
           )}
 
