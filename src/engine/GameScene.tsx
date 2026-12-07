@@ -1,36 +1,43 @@
+import { useEffect } from 'react';
+import { Color } from 'playcanvas';
 import { Application, Entity } from '@playcanvas/react';
-import { Camera, Light, Render } from '@playcanvas/react/components';
+import { Camera, Light } from '@playcanvas/react/components';
+import { useApp } from '@playcanvas/react/hooks';
 import { useGame } from '@/game/store';
-import { SpriteBillboard } from '@/engine/SpriteBillboard';
+import { MEADOW } from '@/world/map';
+import { WorldMap } from '@/engine/WorldMap';
+import { Player } from '@/engine/Player';
 
-/**
- * Escena 3D de prueba: suelo, pilares y el Pokémon inicial como sprite 2D animado.
- * El mundo real (mapas, personajes, cámara que sigue al jugador) se construirá sobre esta base.
- */
+// Constantes para que React no vuelva a aplicar la transformación (la cámara la mueve el jugador).
+const CAMERA_START: [number, number, number] = [0, 5.5, 7];
+const CAMERA_TILT: [number, number, number] = [-35, 0, 0];
+const SUN_ROTATION: [number, number, number] = [50, 30, 0];
+
+function Ambient() {
+  const app = useApp();
+  useEffect(() => {
+    app.scene.ambientLight = new Color(0.45, 0.47, 0.55);
+  }, [app]);
+  return null;
+}
+
+/** Escena del mundo: el mapa, el Pokémon del jugador y la cámara que lo sigue. */
 export function GameScene() {
   const starterId = useGame((s) => s.starterId);
 
   return (
     <Application>
-      <Entity name="MainCamera" position={[0, 4, 8]} rotation={[-25, 0, 0]}>
-        <Camera clearColor="#1b2540" fov={50} />
+      <Ambient />
+      <Entity name="MainCamera" position={CAMERA_START} rotation={CAMERA_TILT}>
+        <Camera clearColor="#9fd3f0" fov={50} />
       </Entity>
 
-      <Entity rotation={[45, 30, 0]}>
-        <Light type="directional" intensity={1.2} />
+      <Entity rotation={SUN_ROTATION}>
+        <Light type="directional" intensity={1.1} />
       </Entity>
 
-      <Entity name="ground" position={[0, -0.05, 0]} scale={[16, 0.1, 16]}>
-        <Render type="box" />
-      </Entity>
-
-      {[-4, 4].map((x) => (
-        <Entity key={x} name={`pillar-${x}`} position={[x, 1.5, -3]} scale={[1, 3, 1]}>
-          <Render type="cylinder" />
-        </Entity>
-      ))}
-
-      {starterId !== null && <SpriteBillboard dexId={starterId} position={[0, 0, 0]} />}
+      <WorldMap map={MEADOW} />
+      {starterId !== null && <Player dexId={starterId} map={MEADOW} />}
     </Application>
   );
 }

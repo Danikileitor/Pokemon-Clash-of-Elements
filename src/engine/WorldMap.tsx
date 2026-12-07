@@ -1,0 +1,94 @@
+import { useEffect, useMemo, type ReactElement } from 'react';
+import { Color, StandardMaterial } from 'playcanvas';
+import { Entity } from '@playcanvas/react';
+import { Render } from '@playcanvas/react/components';
+import { tileToWorld, type WorldMapData } from '@/world/map';
+
+const COLORS = {
+  grass: '#4f9a4a',
+  path: '#c9b27c',
+  water: '#2f6fb5',
+  trunk: '#6b4423',
+  leaves: '#2e7d32',
+  rock: '#8b8d93',
+  wall: '#1f3d1c',
+  petalA: '#f4d03f',
+  petalB: '#e8618c',
+} as const;
+
+type Palette = Record<keyof typeof COLORS, StandardMaterial>;
+
+function usePalette(): Palette {
+  const palette = useMemo(() => {
+    const out = {} as Palette;
+    for (const [key, hex] of Object.entries(COLORS)) {
+      const m = new StandardMaterial();
+      m.diffuse = new Color().fromString(hex);
+      m.gloss = 0;
+      m.metalness = 0;
+      m.update();
+      out[key as keyof typeof COLORS] = m;
+    }
+    return out;
+  }, []);
+  useEffect(() => () => Object.values(palette).forEach((m) => m.destroy()), [palette]);
+  return palette;
+}
+
+type V3 = [number, number, number];
+
+/** Terreno y decorado de un mapa. Los obstáculos de aquí coinciden con los de `collides`. */
+export function WorldMap({ map }: { map: WorldMapData }) {
+  const palette = usePalette();
+
+  const pieces = useMemo(() => {
+    const out: ReactElement[] = [];
+    let n = 0;
+    const add = (type: 'box' | 'cylinder' | 'sphere' | 'cone', position: V3, scale: V3, material: StandardMaterial) =>
+      out.push(
+        <Entity key={n++} position={position} scale={scale}>
+          <Render type={type} material={material} />
+        </Entity>,
+      );
+
+    // Suelo de hierba bajo todo el mapa
+    add('box', [0, -0.1, 0], [map.width, 0.2, map.height], palette.grass);
+
+    map.tiles.forEach((row, tz) =>
+      row.forEach((tile, tx) => {
+        const { x, z } = tileToWorld(map, tx, tz);
+        const edge = tx === 0 || tz === 0 || tx === map.width - 1 || tz === map.height - 1;
+        // Variación determinista para que bosques y flores no parezcan en rejilla.
+        const jitter = ((tx * 73 + tz * 151) % 7) / 7;
+
+        switch (tile) {
+          case 'path':
+            add('box', [x, 0.005, z], [1, 0.02, 1], palette.path);
+            break;
+          case 'water':
+            add('box', [x, -0.04, z], [1, 0.1, 1], palette.water);
+            break;
+          case 'tree':
+            if (edge) {
+              // Muro de árboles del borde: más oscuro y alto, para cerrar el mapa
+              add('box', [x, 0.9, z], [1, 1.8, 1], palette.wall);
+            } else {
+              add('cylinder', [x, 0.35, z], [0.28, 0.7, 0.28], palette.trunk);
+              add('sphere', [x, 1.15 + jitter * 0.15, z], [0.95, 0.95, 0.95], palette.leaves);
+            }
+            break;
+          case 'rock':
+            add('sphere', [x, 0.22, z], [0.7, 0.45, 0.6], palette.rock);
+            break;
+          case 'flower':
+            add('sphere', [x - 0.15, 0.08, z - 0.1], [0.14, 0.14, 0.14], palette.petalA);
+            add('sphere', [x + 0.2, 0.08, z + 0.12], [0.14, 0.14, 0.14], palette.petalB);
+            break;
+        }
+      }),
+    );
+    return out;
+  }, [map, palette]);
+
+  return <>{pieces}</>;
+}

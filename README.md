@@ -82,7 +82,8 @@ nuestro propio almacenamiento y apuntar `VITE_SPRITES_BASE_URL` allí.
 | `src/data/` | Tipos y datos de especies, movimientos y tipos |
 | `src/story/` | Historia y diálogos |
 | `src/ui/` | Interfaz React (título, cuestionario, menús) |
-| `src/game/` | Estado global del juego |
+| `src/game/` | Estado global, entrada de teclado y movimiento |
+| `src/world/` | Mapas del mundo (cuadrículas de texto) |
 | `src/lib/` | Clientes externos (Supabase, sprites) |
 | `netlify/functions/` | Funciones serverless |
 | `supabase/migrations/` | Esquema SQL de la base de datos |
@@ -93,6 +94,7 @@ nuestro propio almacenamiento y apuntar `VITE_SPRITES_BASE_URL` allí.
 2. Esquema de Supabase y carga de las 1025 especies (hecho)
 3. Cuestionario del Pokémon inicial: 12 preguntas de 4 opciones (hecho)
 4. Cuentas (correo y Google), nombre de usuario y guardado de la partida (hecho; falta configurar Google en Supabase)
-5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho: el inicial se muestra animado; faltan direcciones al caminar y otras animaciones)
+5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho)
+5b. Movimiento por el mapa: WASD/flechas, colisiones, cámara que sigue y animación Idle/Walk en 8 direcciones (hecho; faltan controles táctiles)
 6. Combate por turnos: 4 activos y 4 en reserva
 7. Historia, diálogos y reclutamiento de Pokémon
