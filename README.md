@@ -73,6 +73,18 @@ Por defecto se piden a `raw.githubusercontent.com`. Es cómodo para desarrollar,
 para un juego en producción: antes de publicar conviene copiar los sprites de las especies que se usen a
 nuestro propio almacenamiento y apuntar `VITE_SPRITES_BASE_URL` allí.
 
+## Datos del juego (PokéAPI)
+
+Las especies y los movimientos se cargan en Supabase desde PokéAPI con scripts que se ejecutan en tu ordenador
+(necesitan `SUPABASE_SECRET_KEY`, que nunca debe ir al cliente ni al repositorio):
+
+```bash
+SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:species   # 1025 especies
+SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:moves     # movimientos y qué aprende cada especie por nivel
+```
+
+Ambos se pueden repetir sin problema (usan upsert). Primero las especies, después los movimientos.
+
 ## Estructura
 
 | Carpeta | Contenido |
