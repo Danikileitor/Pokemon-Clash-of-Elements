@@ -36,7 +36,7 @@ const LIE_FLAT: [number, number, number] = [90, 0, 0];
  * Altura a la que se levanta el sprite sobre el suelo. El punto de apoyo de SpriteCollab queda a la
  * altura de los pies y, con la cámara inclinada, los píxeles inferiores parecen hundidos en la hierba.
  */
-const SPRITE_LIFT = 0.22;
+const SPRITE_LIFT = 0.08;
 
 type Mode = 'idle' | 'walk';
 

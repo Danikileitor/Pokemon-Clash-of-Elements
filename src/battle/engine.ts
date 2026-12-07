@@ -42,6 +42,8 @@ export interface Combatant {
 
 export interface BattleState {
   teams: Record<Side, Combatant[]>;
+  /** Cuántos del principio del equipo combaten a la vez (el resto es reserva). */
+  active: Record<Side, number>;
   turn: number;
   winner: Side | null;
 }
@@ -64,7 +66,8 @@ export type BattleEvent =
   | { type: 'noPp'; side: Side; slot: number }
   | { type: 'end'; winner: Side };
 
-export const ACTIVE_SLOTS = 4;
+/** El jugador combate con 4 y tiene hasta 4 en reserva. */
+export const PLAYER_ACTIVE = 4;
 export const MAX_TEAM = 8;
 
 /** Generador pseudoaleatorio con semilla (mulberry32): permite repetir un combate exacto en las pruebas. */
@@ -138,11 +141,25 @@ export function calcDamage(
 
 // ---------- Estado del combate ----------
 
-export function createBattle(player: Combatant[], enemy: Combatant[]): BattleState {
+/**
+ * El jugador lleva hasta 8 (4 activos + reserva). El enemigo lleva de 1 a 8 y, salvo que se indique
+ * `enemyActive`, todos combaten a la vez, sin reserva.
+ */
+export function createBattle(
+  player: Combatant[],
+  enemy: Combatant[],
+  options: { enemyActive?: number } = {},
+): BattleState {
   for (const [name, team] of [['jugador', player], ['enemigo', enemy]] as const) {
     if (team.length === 0 || team.length > MAX_TEAM) throw new Error(`Equipo ${name} no válido (${team.length}).`);
   }
-  return { teams: { player: player.map(clone), enemy: enemy.map(clone) }, turn: 0, winner: null };
+  const enemyActive = Math.min(options.enemyActive ?? enemy.length, enemy.length);
+  return {
+    teams: { player: player.map(clone), enemy: enemy.map(clone) },
+    active: { player: Math.min(PLAYER_ACTIVE, player.length), enemy: enemyActive },
+    turn: 0,
+    winner: null,
+  };
 }
 
 const clone = (c: Combatant): Combatant => ({ ...c, stats: { ...c.stats }, moves: c.moves.map((m) => ({ ...m })) });
@@ -152,7 +169,7 @@ export const isAlive = (c: Combatant | undefined) => !!c && c.hp > 0;
 /** Posiciones activas (0-3) que siguen en pie. */
 export function liveActive(state: BattleState, side: Side): number[] {
   return state.teams[side]
-    .slice(0, ACTIVE_SLOTS)
+    .slice(0, state.active[side])
     .map((c, i) => (isAlive(c) ? i : -1))
     .filter((i) => i >= 0);
 }
@@ -160,7 +177,7 @@ export function liveActive(state: BattleState, side: Side): number[] {
 /** Posiciones de reserva (4-7) con un Pokémon vivo. */
 export function liveReserve(state: BattleState, side: Side): number[] {
   return state.teams[side]
-    .map((c, i) => (i >= ACTIVE_SLOTS && isAlive(c) ? i : -1))
+    .map((c, i) => (i >= state.active[side] && isAlive(c) ? i : -1))
     .filter((i) => i >= 0);
 }
 
@@ -170,8 +187,8 @@ export function liveReserve(state: BattleState, side: Side): number[] {
  */
 export function replaceFainted(state: BattleState, side: Side, slot: number, withSlot: number): BattleEvent | null {
   const team = state.teams[side];
-  if (slot < 0 || slot >= ACTIVE_SLOTS || isAlive(team[slot])) return null;
-  if (withSlot < ACTIVE_SLOTS || withSlot >= MAX_TEAM || !isAlive(team[withSlot])) return null;
+  if (slot < 0 || slot >= state.active[side] || isAlive(team[slot])) return null;
+  if (withSlot < state.active[side] || withSlot >= MAX_TEAM || !isAlive(team[withSlot])) return null;
   const from = team[slot]?.name ?? '';
   [team[slot], team[withSlot]] = [team[withSlot], team[slot]];
   return { type: 'switch', side, slot, from, to: team[slot].name };
@@ -180,7 +197,7 @@ export function replaceFainted(state: BattleState, side: Side, slot: number, wit
 /** Rellena con la reserva todos los huecos debilitados de un bando (lo usa el enemigo). */
 export function autoReplace(state: BattleState, side: Side): BattleEvent[] {
   const out: BattleEvent[] = [];
-  for (let slot = 0; slot < ACTIVE_SLOTS && slot < state.teams[side].length; slot++) {
+  for (let slot = 0; slot < state.active[side]; slot++) {
     const reserve = liveReserve(state, side)[0];
     if (reserve === undefined) break;
     const ev = replaceFainted(state, side, slot, reserve);
@@ -261,7 +278,7 @@ export function resolveTurn(
     for (const action of actions) {
       const user = state.teams[side][action.slot];
       const key = `${side}:${action.slot}`;
-      if (action.slot < 0 || action.slot >= ACTIVE_SLOTS || !isAlive(user) || seen.has(key)) continue;
+      if (action.slot < 0 || action.slot >= state.active[side] || !isAlive(user) || seen.has(key)) continue;
       seen.add(key);
       const move = action.kind === 'move' ? user.moves[action.moveIndex] ?? STRUGGLE : null;
       queue.push({
@@ -284,7 +301,7 @@ export function resolveTurn(
 
     if (a.kind === 'switch') {
       const incoming = team[a.with];
-      if (a.with < ACTIVE_SLOTS || a.with >= MAX_TEAM || !isAlive(incoming)) continue;
+      if (a.with < state.active[q.side] || a.with >= MAX_TEAM || !isAlive(incoming)) continue;
       team[a.slot] = incoming;
       team[a.with] = user;
       events.push({ type: 'switch', side: q.side, slot: a.slot, from: user.name, to: incoming.name });
@@ -310,7 +327,7 @@ export function resolveTurn(
     // Objetivo: si ya no está en pie se elige otro vivo del mismo bando
     let tSide = a.target.side;
     let tSlot = a.target.slot;
-    if (!isAlive(state.teams[tSide][tSlot]) || tSlot >= ACTIVE_SLOTS) {
+    if (!isAlive(state.teams[tSide][tSlot]) || tSlot >= state.active[tSide]) {
       const alive = liveActive(state, tSide);
       if (alive.length === 0) continue;
       tSlot = alive[Math.floor(rng() * alive.length)];
