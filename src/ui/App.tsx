@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Component, Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useGame } from '@/game/store';
 import { takePendingPlay, useAuth } from '@/game/auth';
 import { enterGame } from '@/game/flow';
@@ -15,12 +15,27 @@ const GameScene = lazy(() =>
   import('@/engine/GameScene').then((m) => ({ default: m.GameScene })),
 );
 
+/** Red de seguridad: si algo revienta al desmontar una pantalla, se vuelve a montar todo en vez de dejar la página en blanco. */
+class Recover extends Component<{ children: ReactNode }, { key: number }> {
+  state = { key: 0 };
+  static getDerivedStateFromError() {
+    return null;
+  }
+  componentDidCatch(error: unknown) {
+    console.error('[App] Error recuperado:', error);
+    this.setState((s) => ({ key: s.key + 1 }));
+  }
+  render() {
+    return <Fragment key={this.state.key}>{this.props.children}</Fragment>;
+  }
+}
+
 export function App() {
   return (
-    <>
+    <Recover>
       <Screens />
       <MusicButton />
-    </>
+    </Recover>
   );
 }
 
@@ -54,13 +69,17 @@ function Screens() {
   // Quiz y mundo solo con sesión completa.
   if (status !== 'ready' || screen === 'title') return <TitleScreen />;
   if (screen === 'quiz') return <QuizScreen />;
-  if (screen === 'battle') return <BattleScreen />;
 
+  // El mundo 3D se queda montado durante el combate (oculto y sin dibujar): desmontar PlayCanvas
+  // a mitad de partida da errores al liberar la GPU y deja la pantalla en blanco.
   return (
-    <div className="stage">
+    <>
+      <div className={screen === 'battle' ? 'stage stage--hidden' : 'stage'}>
       <Suspense fallback={<p style={{ padding: '1rem' }}>Cargando…</p>}>
         <GameScene />
       </Suspense>
-    </div>
+      </div>
+      {screen === 'battle' && <BattleScreen />}
+    </>
   );
 }

@@ -131,6 +131,7 @@ html, body, #root {
 }
 
 .stage { position: fixed; inset: 0; }
+.stage--hidden { visibility: hidden; pointer-events: none; }
 
 /* Cuestionario del Pokémon inicial */
 .quiz {
@@ -260,6 +261,9 @@ html, body, #root {
 
 /* ---------- Combate ---------- */
 .battle {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
   height: 100%;
   display: flex;
   flex-direction: column;

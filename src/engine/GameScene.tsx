@@ -21,6 +21,17 @@ function Ambient() {
   return null;
 }
 
+/** En combate el mundo sigue montado pero no se dibuja, para no gastar GPU. */
+function RenderGate() {
+  const app = useApp();
+  const screen = useGame((s) => s.screen);
+  useEffect(() => {
+    app.autoRender = screen === 'world';
+    if (screen === 'world') app.renderNextFrame = true;
+  }, [app, screen]);
+  return null;
+}
+
 /** Escena del mundo: el mapa, el Pokémon del jugador y la cámara que lo sigue. */
 export function GameScene() {
   const starterId = useGame((s) => s.starterId);
@@ -28,6 +39,7 @@ export function GameScene() {
   return (
     <Application>
       <Ambient />
+      <RenderGate />
       <Entity name="MainCamera" position={CAMERA_START} rotation={CAMERA_TILT}>
         <Camera clearColor="#9fd3f0" fov={50} />
       </Entity>
