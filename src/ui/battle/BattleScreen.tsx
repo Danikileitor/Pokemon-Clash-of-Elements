@@ -256,7 +256,8 @@ export function BattleScreen() {
 
   // ---------- Pintado ----------
   const s = battle.current;
-  const enemyCols = view ? Math.min(Math.max(view.enemy.length, 1), 4) : 1;
+  // Los rivales van a la derecha: una columna con 1-2, dos columnas con más
+  const enemyCols = view && view.enemy.length > 2 ? 2 : 1;
   const activeSlot = phase.kind === 'menu' || phase.kind === 'moves' || phase.kind === 'target' || phase.kind === 'switch' ? phase.slot : null;
   const targeting = phase.kind === 'target';
 
@@ -289,7 +290,7 @@ export function BattleScreen() {
               onClick={() => phase.kind === 'target' && chooseTarget(phase.slot, phase.moveIndex, i)}
             >
               <div className={`mon__sprite ${FxClass('enemy', i)}`} key={fx?.side === 'enemy' && fx.slot === i ? fx.n : 'x'}>
-                <SpriteCanvas dexId={m.speciesId} direction={7} scale={enemyCards.length > 4 ? 1 : 2} />
+                <SpriteCanvas dexId={m.speciesId} direction={6} scale={enemyCards.length > 4 ? 1 : 2} />
               </div>
               <HpPlate mon={m} />
             </button>
@@ -303,7 +304,7 @@ export function BattleScreen() {
               className={`mon mon--player ${m.hp === 0 ? 'mon--fainted' : ''} ${activeSlot === i ? 'mon--acting' : ''}`}
             >
               <div className={`mon__sprite ${FxClass('player', i)}`} key={fx?.side === 'player' && fx.slot === i ? fx.n : 'x'}>
-                <SpriteCanvas dexId={m.speciesId} direction={3} scale={2} />
+                <SpriteCanvas dexId={m.speciesId} direction={2} scale={2} />
               </div>
               <HpPlate mon={m} />
             </div>
