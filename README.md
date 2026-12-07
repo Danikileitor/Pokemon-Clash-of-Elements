@@ -90,7 +90,7 @@ Ambos se pueden repetir sin problema (usan upsert). Primero las especies, despu�
 Las pistas están en `public/audio/music/` (`menu.ogg` en portada, acceso y cuestionario; `meadow.ogg` en el
 primer mapa; `battle.ogg` para el combate). `src/game/music.ts` hace los fundidos entre pistas. La música
 empieza encendida, pero los navegadores no permiten sonido hasta que el jugador interactúa con la página, así
-que empieza con el primer clic o tecla. El botón 🔊 de la esquina la silencia y recuerda la elección.
+que empieza con el primer clic o tecla. El botón 🔊 de la esquina abre un panel con barra de volumen y botón de silencio; ambas elecciones se recuerdan.
 
 ## Estructura
 

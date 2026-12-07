@@ -8,9 +8,10 @@ const FILES: Record<Track, string> = {
   battle: 'audio/music/battle.ogg',
 };
 
-const VOLUME = 0.45;
 const FADE_MS = 900;
 const STORAGE_KEY = 'coe.music';
+const VOLUME_KEY = 'coe.music.volume';
+const DEFAULT_VOLUME = 0.45;
 
 // La música empieza encendida salvo que el jugador la haya silenciado antes.
 function readEnabled(): boolean {
@@ -21,13 +22,40 @@ function readEnabled(): boolean {
   }
 }
 
+function readVolume(): number {
+  try {
+    const v = parseFloat(localStorage.getItem(VOLUME_KEY) ?? '');
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : DEFAULT_VOLUME;
+  } catch {
+    return DEFAULT_VOLUME;
+  }
+}
+
 interface MusicState {
   enabled: boolean;
+  /** Volumen de 0 a 1. */
+  volume: number;
   setEnabled: (enabled: boolean) => void;
+  setVolume: (volume: number) => void;
 }
 
 export const useMusic = create<MusicState>((set) => ({
   enabled: readEnabled(),
+  volume: readVolume(),
+  setVolume: (volume) => {
+    const v = Math.min(1, Math.max(0, volume));
+    try {
+      localStorage.setItem(VOLUME_KEY, String(v));
+    } catch {
+      /* ver arriba */
+    }
+    set({ volume: v });
+    // La pista que suena cambia al instante (sin fundido) para que el deslizador responda.
+    for (const el of elements.values()) {
+      if (!el.paused && !fades.has(el)) el.volume = v;
+    }
+    sync();
+  },
   setEnabled: (enabled) => {
     try {
       localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
@@ -86,13 +114,13 @@ function sync() {
   const el = element(wanted);
   if (el.paused) {
     el.play().then(
-      () => fadeTo(el, VOLUME),
+      () => fadeTo(el, useMusic.getState().volume),
       () => {
         unlocked = false; // el navegador aún no lo permite: se reintenta en la siguiente interacción
       },
     );
   } else {
-    fadeTo(el, VOLUME);
+    fadeTo(el, useMusic.getState().volume);
   }
 }
 

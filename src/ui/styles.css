@@ -210,12 +210,14 @@ html, body, #root {
 .legal__nav, .legal__footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .legal__footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #3a4468; }
 
-/* Botón de música (esquina superior derecha, sobre todas las pantallas) */
-.music-toggle {
+/* Música: botón en la esquina superior derecha y panel desplegable de volumen */
+.music {
   position: fixed;
   top: 0.75rem;
   right: 0.75rem;
   z-index: 10;
+}
+.music__toggle {
   width: 2.5rem;
   height: 2.5rem;
   padding: 0;
@@ -227,4 +229,31 @@ html, body, #root {
   line-height: 1;
   cursor: pointer;
 }
-.music-toggle:hover { background: rgba(30, 40, 72, 0.9); }
+.music__toggle:hover, .music__toggle[aria-expanded='true'] { background: rgba(30, 40, 72, 0.95); }
+.music__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 13rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid #3a4468;
+  border-radius: 10px;
+  background: rgba(13, 18, 32, 0.95);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  text-align: left;
+}
+.music__label { display: flex; justify-content: space-between; font-size: 0.9rem; }
+.music__label span { opacity: 0.7; }
+.music__panel input[type='range'] { width: 100%; accent-color: #ffcb05; cursor: pointer; }
+.music__mute {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #3a4468;
+  border-radius: 8px;
+  background: #1b2340;
+  color: inherit;
+  cursor: pointer;
+}
+.music__mute:hover { background: #26305a; }
