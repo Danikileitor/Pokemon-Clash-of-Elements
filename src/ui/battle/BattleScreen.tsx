@@ -23,7 +23,7 @@ import {
 } from '@/battle/engine';
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
 import { ITEMS, itemById } from '@/battle/items';
-import { loadBag, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
+import { loadBag, maxHpAt, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
@@ -155,6 +155,16 @@ export function BattleScreen() {
             : tRef.current('battle.appearedMany', { n: names.length }),
           1400,
         );
+        // Si algún activo llega caído de combates anteriores, entra la reserva en su lugar
+        const s = battle.current;
+        if (alive.current && liveActive(s, 'player').length === 0 && liveReserve(s, 'player').length === 0) {
+          s.teams.player.forEach((c) => (c.hp = c.stats.hp)); // equipo entero caído: recuperación total
+          setViewBoth(snapshot(s));
+        }
+        for (const ev of autoReplace(s, 'player')) {
+          if (!alive.current) return;
+          await showEvent(ev);
+        }
         if (alive.current) beginRound();
       } catch (e) {
         if (alive.current) setError(e instanceof Error ? e.message : String(e));
@@ -356,6 +366,24 @@ export function BattleScreen() {
     }
   };
 
+  /** Guarda en Supabase la vida (y nivel/experiencia) de todo el equipo. `heal` = recuperación total. */
+  const persistParty = async (heal = false) => {
+    const s = battle.current;
+    if (!s) return;
+    const list = rows.current.map((r, i) => {
+      const c = s.teams.player[i]; // los reclutados en este combate no están en el motor: ya van con la vida llena
+      const hp = c ? (heal ? c.stats.hp : c.hp) : r.hp;
+      rows.current[i] = { ...r, hp };
+      return { id: r.id, level: r.level, exp: r.exp, hp };
+    });
+    try {
+      await savePartyProgress(list);
+    } catch (e) {
+      console.error('[Combate] No se pudo guardar el equipo:', e);
+      await say(tRef.current('battle.saveFailed'), 1200);
+    }
+  };
+
   /** Tras una ronda (o si alguien gana a mitad): fin del combate, sustituciones o siguiente ronda. */
   const afterTurn = async () => {
     const s = battle.current!;
@@ -364,8 +392,10 @@ export function BattleScreen() {
       return;
     }
     if (s.winner) {
-      setMessage(tRef.current('battle.lost'));
-      addLog(tRef.current('battle.lost'));
+      setPhase({ kind: 'busy' });
+      await say(tRef.current('battle.lost'), 1500);
+      await say(tRef.current('battle.blackout'), 1500);
+      await persistParty(true);
       setPhase({ kind: 'over', won: false });
       return;
     }
@@ -382,24 +412,31 @@ export function BattleScreen() {
     const defeated = s.teams.enemy.filter((e) => e.hp === 0);
     const sharers = [...Array(s.active.player).keys()].filter((i) => s.teams.player[i]?.hp > 0 && rows.current[i]);
     const each = expShare(expForDefeated(defeated.map((e) => e.level)), sharers.length);
-    const changed: PartyRow[] = [];
     for (const i of sharers) {
       const name = viewRef.current!.player[i].name;
       const result = applyExp(rows.current[i].level, rows.current[i].exp, each);
       await say(tRef.current('battle.gainExp', { name, n: each }), 900);
+      const before = rows.current[i];
+      rows.current[i] = { ...before, level: result.level, exp: result.exp };
       if (result.gained > 0) {
-        patchView((n) => (n.player[i].level = result.level));
+        // Al subir de nivel los PS máximos aumentan y la diferencia se suma a los actuales
+        const c = s.teams.player[i];
+        try {
+          const bonus = (await maxHpAt(before.speciesId, result.level)) - (await maxHpAt(before.speciesId, before.level));
+          c.stats.hp += bonus;
+          c.hp += bonus;
+        } catch (e) {
+          console.error('[Combate] No se pudo calcular los PS del nuevo nivel:', e);
+        }
+        patchView((n) => {
+          n.player[i].level = result.level;
+          n.player[i].maxHp = c.stats.hp;
+          n.player[i].hp = c.hp;
+        });
         await say(tRef.current('battle.levelUp', { name, level: result.level }), 1100);
       }
-      rows.current[i] = { ...rows.current[i], level: result.level, exp: result.exp };
-      changed.push(rows.current[i]);
     }
-    try {
-      await savePartyProgress(changed);
-    } catch (e) {
-      console.error('[Combate] No se pudo guardar el progreso:', e);
-      await say(tRef.current('battle.saveFailed'), 1200);
-    }
+    await persistParty();
 
     offers.current = defeated.filter(() => Math.random() < RECRUIT_CHANCE);
     await nextOffer();
@@ -472,6 +509,7 @@ export function BattleScreen() {
   const flee = async () => {
     setPhase({ kind: 'busy' });
     await say(tRef.current('battle.fled'), 900);
+    await persistParty();
     endBattle();
   };
 

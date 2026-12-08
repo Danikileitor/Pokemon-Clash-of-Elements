@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
-import { loadPartyInfo, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { loadPartyInfo, saveMemberHp, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
+import { ITEMS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
 import { portraitUrl } from '@/lib/sprites';
 import { MAX_ACTIVE } from '@/data/types';
@@ -29,11 +31,16 @@ export function TeamMenu() {
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bag, setBag] = useState<Bag>({});
+  /** Objeto de curación elegido: el siguiente miembro que se toque lo recibe. */
+  const [item, setItem] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!saveId) return;
     try {
-      setParty(await loadPartyInfo(saveId));
+      const [info, items] = await Promise.all([loadPartyInfo(saveId), loadBag(saveId).catch(() => ({}) as Bag)]);
+      setParty(info);
+      setBag(items);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -44,6 +51,7 @@ export function TeamMenu() {
   useEffect(() => {
     if (!open) return;
     setSelected(null);
+    setItem(null);
     setParty(null);
     void reload();
   }, [open, reload]);
@@ -61,8 +69,32 @@ export function TeamMenu() {
     };
   }, [setOpen]);
 
+  /** Usa el objeto elegido sobre un miembro: solo sirve si le falta vida (o está debilitado, con Revivir). */
+  const applyItem = async (member: PartyMemberInfo) => {
+    const def = ITEMS.find((i) => i.id === item);
+    if (!def || !saveId || (bag[def.id] ?? 0) <= 0) return;
+    const max = member.stats.hp;
+    const ok = def.kind === 'revive' ? member.hp === 0 : def.kind === 'heal' && member.hp > 0 && member.hp < max;
+    if (!ok) return;
+    const hp = def.kind === 'revive' ? Math.max(1, Math.floor((max * def.amount) / 100)) : Math.min(max, member.hp + def.amount);
+    const left = bag[def.id] - 1;
+    setBusy(true);
+    setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, hp } : m)));
+    setBag((b) => ({ ...b, [def.id]: left }));
+    if (left <= 0) setItem(null);
+    try {
+      await Promise.all([saveMemberHp(member.id, hp), saveItemQuantity(saveId, def.id, left)]);
+    } catch (e) {
+      setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const pick = async (member: PartyMemberInfo) => {
     if (busy || !party) return;
+    if (item) return void applyItem(member);
     if (!selected) return setSelected(member.id);
     if (selected === member.id) return setSelected(null);
 
@@ -111,8 +143,26 @@ export function TeamMenu() {
                 <div className="team__lists">
                   <Section title={t('team.active')} members={active} selected={selected} onPick={pick} />
                   <Section title={t('team.reserve')} members={reserve} selected={selected} onPick={pick} empty={t('team.noReserve')} />
+                  <h3 className="team__section">{t('team.items')}</h3>
+                  <div className="team__items">
+                    {ITEMS.filter((i) => i.kind !== 'cure' && (bag[i.id] ?? 0) > 0).map((i) => (
+                      <button
+                        key={i.id}
+                        type="button"
+                        className={`team__item ${item === i.id ? 'team__item--on' : ''}`}
+                        onClick={() => {
+                          setSelected(null);
+                          setItem(item === i.id ? null : i.id);
+                        }}
+                      >
+                        {t(`item.${i.id}` as TextKey)} ×{bag[i.id]}
+                        <small>{t(`item.${i.id}.desc` as TextKey)}</small>
+                      </button>
+                    ))}
+                    {ITEMS.every((i) => i.kind === 'cure' || (bag[i.id] ?? 0) <= 0) && <p className="team__empty">{t('team.noItems')}</p>}
+                  </div>
                   <p className="team__hint">
-                    {selected ? t('team.hintSwap') : t('team.hintPick')}
+                    {item ? t('team.hintItem') : selected ? t('team.hintSwap') : t('team.hintPick')}
                   </p>
                 </div>
 
@@ -154,7 +204,7 @@ function Section({
           >
             <img src={portraitUrl(m.speciesId)} alt="" width={48} height={48} draggable={false} />
             <span className="team__name">{m.name}</span>
-            <span className="team__lv">{t('level.short', { level: m.level })}</span>
+            <span className="team__lv">{t('level.short', { level: m.level })} · {m.hp === 0 ? t('team.fainted') : t('battle.hpShort', { hp: m.hp, max: m.stats.hp })}</span>
           </button>
         ))}
       </div>

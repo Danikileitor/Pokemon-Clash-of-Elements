@@ -200,29 +200,36 @@ export interface PartyRow {
   speciesId: number;
   level: number;
   exp: number;
+  /** PS actuales guardados. */
+  hp: number;
 }
 
 /**
  * Equipo guardado del jugador por orden de hueco (0-3 activos, 4-7 reserva). `combatants[i]` y `rows[i]`
- * son el mismo Pokémon. La vida se restaura entera al empezar cada combate (por ahora no se guarda).
+ * son el mismo Pokémon. La vida se guarda entre combates (`current_hp`).
  */
 export async function loadPlayerParty(saveId: string): Promise<{ combatants: Combatant[]; rows: PartyRow[] }> {
   const { data, error } = await client()
     .from('party_members')
-    .select('id, slot, species_id, level, exp')
+    .select('id, slot, species_id, level, exp, current_hp')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
-  const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp }));
+  const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp, hp: m.current_hp }));
   const combatants = await loadCombatants(rows.map((r) => ({ speciesId: r.speciesId, level: r.level })));
+  // La vida guardada nunca pasa del máximo (por ejemplo, si el nivel cambió)
+  combatants.forEach((c, i) => {
+    c.hp = Math.max(0, Math.min(c.stats.hp, rows[i].hp));
+    rows[i].hp = c.hp;
+  });
   return { combatants, rows };
 }
 
-/** Guarda nivel y experiencia de varios miembros del equipo. */
-export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp'>[]): Promise<void> {
+/** Guarda nivel, experiencia y vida de varios miembros del equipo. */
+export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp' | 'hp'>[]): Promise<void> {
   const db = client();
   const results = await Promise.all(
-    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp }).eq('id', r.id)),
+    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp, current_hp: r.hp }).eq('id', r.id)),
   );
   const failed = results.find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
@@ -241,7 +248,7 @@ export async function recruitToParty(saveId: string, current: PartyRow[], specie
     .select('id')
     .single();
   if (error) throw new Error(error.message);
-  return { id: data.id, slot, speciesId, level, exp };
+  return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp };
 }
 
 // ---------- Encuentros salvajes ----------
@@ -278,6 +285,13 @@ export async function rollWildEncounter(): Promise<Combatant[]> {
     level: 3 + Math.floor(Math.random() * 4),
   }));
   return loadCombatants(specs);
+}
+
+/** PS máximos de una especie a cierto nivel (para sumar la diferencia al subir de nivel). */
+export async function maxHpAt(speciesId: number, level: number): Promise<number> {
+  const { data, error } = await client().from('species').select('hp').eq('id', speciesId).single();
+  if (error) throw new Error(error.message);
+  return calcStats({ hp: data.hp, attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 }, level).hp;
 }
 
 // ---------- Mochila ----------

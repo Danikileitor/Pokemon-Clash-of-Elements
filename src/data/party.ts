@@ -21,6 +21,8 @@ export interface PartyMemberInfo {
   expThis: number;
   expNext: number;
   stats: Stats;
+  /** PS actuales guardados. */
+  hp: number;
 }
 
 /** Equipo guardado, ordenado por hueco (0-3 activos, 4-7 reserva). */
@@ -28,7 +30,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
   const db = client();
   const { data: rows, error } = await db
     .from('party_members')
-    .select('id, slot, species_id, level, exp')
+    .select('id, slot, species_id, level, exp, current_hp')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
@@ -58,8 +60,15 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
         { hp: sp.hp, attack: sp.attack, defense: sp.defense, spAttack: sp.sp_attack, spDefense: sp.sp_defense, speed: sp.speed },
         r.level,
       ),
+      hp: Math.max(0, Math.min(r.current_hp, calcStats({ hp: sp.hp, attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 }, r.level).hp)),
     };
   });
+}
+
+/** Guarda los PS actuales de un miembro del equipo. */
+export async function saveMemberHp(id: string, hp: number): Promise<void> {
+  const { error } = await client().from('party_members').update({ current_hp: hp }).eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 /** Intercambia dos miembros de hueco (atómico, en el servidor). */
