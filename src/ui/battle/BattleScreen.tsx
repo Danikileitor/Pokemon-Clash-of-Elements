@@ -19,6 +19,8 @@ import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/pro
 import { loadPlayerParty, loadTypeChart, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
+import { useT } from '@/i18n';
+import { typeLabel } from '@/data/typeInfo';
 
 /** Lo que se ve de cada Pokémon: se actualiza poco a poco mientras se reproducen los sucesos. */
 interface Mon {
@@ -36,6 +38,11 @@ const snapshot = (s: BattleState): View => ({ player: s.teams.player.map(toMon),
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const STEP_MS = 750;
 
+interface LogEntry {
+  text: string;
+  kind: 'line' | 'turn' | 'detail';
+}
+
 type Phase =
   | { kind: 'loading' }
   | { kind: 'busy' } // se está reproduciendo un mensaje o un turno
@@ -51,6 +58,9 @@ export function BattleScreen() {
   const enemiesInput = useGame((s) => s.enemies);
   const saveId = useGame((s) => s.saveId);
   const endBattle = useGame((s) => s.endBattle);
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t; // los procesos largos (turnos, mensajes) usan siempre el idioma actual
 
   const battle = useRef<BattleState | null>(null);
   const chart = useRef<Effectiveness | null>(null);
@@ -58,6 +68,10 @@ export function BattleScreen() {
   const viewRef = useRef<View | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [message, setMessage] = useState('');
+  /** Historial completo del combate. */
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const addLog = useCallback((text: string, kind: LogEntry['kind'] = 'line') => setLog((l) => [...l, { text, kind }]), []);
   const [fx, setFx] = useState<{ side: Side; slot: number; kind: 'attack' | 'hit'; n: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,19 +96,24 @@ export function BattleScreen() {
     setViewBoth(next);
   };
 
-  const say = useCallback(async (text: string, ms = STEP_MS) => {
-    setMessage(text);
-    await wait(ms);
-  }, []);
+  /** Muestra un mensaje, lo anota en el historial y espera un momento. */
+  const say = useCallback(
+    async (text: string, ms = STEP_MS) => {
+      setMessage(text);
+      addLog(text);
+      await wait(ms);
+    },
+    [addLog],
+  );
 
-  const label = (side: Side, name: string) => (side === 'enemy' ? `${name} salvaje` : name);
+  const label = (side: Side, name: string) => (side === 'enemy' ? tRef.current('battle.wild', { name }) : name);
 
   // ---------- Preparación ----------
   useEffect(() => {
     alive.current = true;
     (async () => {
       try {
-        if (!enemiesInput || !saveId) throw new Error('Falta el equipo o los rivales.');
+        if (!enemiesInput || !saveId) throw new Error(tRef.current('battle.missingData'));
         const [party, typeChart] = await Promise.all([loadPlayerParty(saveId), loadTypeChart()]);
         if (!alive.current) return;
         chart.current = typeChart;
@@ -104,7 +123,9 @@ export function BattleScreen() {
         const names = enemiesInput.map((e) => e.name);
         setPhase({ kind: 'busy' });
         await say(
-          names.length === 1 ? `¡Ha aparecido un ${names[0]} salvaje!` : `¡Han aparecido ${names.length} Pokémon salvajes!`,
+          names.length === 1
+            ? tRef.current('battle.appearedOne', { name: names[0] })
+            : tRef.current('battle.appearedMany', { n: names.length }),
           1400,
         );
         if (alive.current) beginCommands();
@@ -177,39 +198,45 @@ export function BattleScreen() {
 
   const showEvent = async (ev: BattleEvent) => {
     const v = viewRef.current!;
+    const T = tRef.current;
+    const who = (side: Side, slot: number) => label(side, v[side][slot].name);
     switch (ev.type) {
+      case 'turn':
+        addLog(T('battle.turn', { n: ev.turn }), 'turn');
+        return;
       case 'move':
         flash(ev.side, ev.slot, 'attack');
-        return say(`¡${label(ev.side, v[ev.side][ev.slot].name)} usó ${ev.move}!`);
+        return say(T('battle.used', { who: who(ev.side, ev.slot), move: ev.move === 'struggle' ? T('battle.struggle') : ev.move }));
       case 'miss':
-        return say('¡Pero falló!', 650);
+        return say(T('battle.missed'), 650);
       case 'noPp':
-        return say('¡No le quedan PP a ese movimiento!', 650);
+        return say(T('battle.noPp'), 650);
       case 'status':
-        return say('Pero no pasó nada…', 650);
+        return say(T('battle.nothing'), 650);
       case 'noEffect':
-        return say(`No afecta a ${label(ev.side, v[ev.side][ev.slot].name)}…`, 900);
+        return say(T('battle.noEffect', { who: who(ev.side, ev.slot) }), 900);
       case 'damage': {
         flash(ev.side, ev.slot, 'hit');
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
+        addLog(T('battle.damage', { who: who(ev.side, ev.slot), amount: ev.amount, hp: ev.hp, max: v[ev.side][ev.slot].maxHp }), 'detail');
         await wait(500);
-        if (ev.crit) await say('¡Golpe crítico!', 600);
-        if (ev.effectiveness > 1) await say('¡Es muy eficaz!', 650);
-        else if (ev.effectiveness < 1) await say('No es muy eficaz…', 650);
+        if (ev.crit) await say(T('battle.crit'), 600);
+        if (ev.effectiveness > 1) await say(T('battle.superEffective'), 650);
+        else if (ev.effectiveness < 1) await say(T('battle.notEffective'), 650);
         return;
       }
       case 'faint':
-        return say(`¡${label(ev.side, ev.name)} se ha debilitado!`, 900);
+        return say(T('battle.fainted', { who: label(ev.side, ev.name) }), 900);
       case 'switch':
         patchView((n) => {
-          const t = n[ev.side];
-          [t[ev.slot], t[ev.with]] = [t[ev.with], t[ev.slot]];
+          const team = n[ev.side];
+          [team[ev.slot], team[ev.with]] = [team[ev.with], team[ev.slot]];
         });
         if (ev.side === 'player') {
           const r = rows.current;
           [r[ev.slot], r[ev.with]] = [r[ev.with], r[ev.slot]];
         }
-        return say(ev.side === 'player' ? `¡${ev.from}, vuelve! ¡Adelante, ${ev.to}!` : `El rival cambia a ${ev.to}.`, 900);
+        return say(ev.side === 'player' ? T('battle.switchPlayer', { from: ev.from, to: ev.to }) : T('battle.switchEnemy', { to: ev.to }), 900);
       default:
         return;
     }
@@ -235,7 +262,8 @@ export function BattleScreen() {
       return;
     }
     if (s.winner) {
-      setMessage('Todo tu equipo se ha debilitado…');
+      setMessage(tRef.current('battle.lost'));
+      addLog(tRef.current('battle.lost'));
       setPhase({ kind: 'over', won: false });
       return;
     }
@@ -247,7 +275,7 @@ export function BattleScreen() {
   const rewards = async () => {
     const s = battle.current!;
     setPhase({ kind: 'busy' });
-    await say('¡Has ganado el combate!', 1000);
+    await say(tRef.current('battle.won'), 1000);
 
     const defeated = s.teams.enemy.filter((e) => e.hp === 0);
     const sharers = [...Array(s.active.player).keys()].filter((i) => s.teams.player[i]?.hp > 0 && rows.current[i]);
@@ -256,10 +284,10 @@ export function BattleScreen() {
     for (const i of sharers) {
       const name = viewRef.current!.player[i].name;
       const result = applyExp(rows.current[i].level, rows.current[i].exp, each);
-      await say(`¡${name} gana ${each} puntos de experiencia!`, 900);
+      await say(tRef.current('battle.gainExp', { name, n: each }), 900);
       if (result.gained > 0) {
         patchView((n) => (n.player[i].level = result.level));
-        await say(`¡${name} sube al nivel ${result.level}!`, 1100);
+        await say(tRef.current('battle.levelUp', { name, level: result.level }), 1100);
       }
       rows.current[i] = { ...rows.current[i], level: result.level, exp: result.exp };
       changed.push(rows.current[i]);
@@ -268,7 +296,7 @@ export function BattleScreen() {
       await savePartyProgress(changed);
     } catch (e) {
       console.error('[Combate] No se pudo guardar el progreso:', e);
-      await say('(No se ha podido guardar el progreso del equipo.)', 1200);
+      await say(tRef.current('battle.saveFailed'), 1200);
     }
 
     offers.current = defeated.filter(() => Math.random() < RECRUIT_CHANCE);
@@ -280,16 +308,18 @@ export function BattleScreen() {
     for (;;) {
       const o = offers.current.shift();
       if (!o) {
-        setMessage('¡Has ganado el combate!');
+        setMessage(tRef.current('battle.won'));
         setPhase({ kind: 'over', won: true });
         return;
       }
       if (rows.current.length >= MAX_TEAM) {
-        await say(`${o.name} quería unirse, pero tu equipo está completo.`, 1400);
+        await say(tRef.current('battle.recruitFull', { name: o.name }), 1400);
         continue;
       }
       offer.current = o;
-      setMessage(`¡${o.name} (Nv. ${o.level}) quiere unirse a tu equipo!`);
+      const ask = tRef.current('battle.recruitAsk', { name: o.name, level: o.level });
+      setMessage(ask);
+      addLog(ask);
       setPhase({ kind: 'recruit', name: o.name, level: o.level });
       return;
     }
@@ -304,14 +334,14 @@ export function BattleScreen() {
         const row = await recruitToParty(saveId, rows.current, o.speciesId, o.level);
         rows.current.push(row);
         await say(
-          row.slot < PLAYER_ACTIVE ? `¡${o.name} se ha unido a tu equipo!` : `¡${o.name} se ha unido a tu equipo, en la reserva!`,
+          row.slot < PLAYER_ACTIVE ? tRef.current('battle.recruited', { name: o.name }) : tRef.current('battle.recruitedReserve', { name: o.name }),
           1300,
         );
       } catch (e) {
-        await say(`No se pudo reclutar: ${e instanceof Error ? e.message : String(e)}`, 1800);
+        await say(tRef.current('battle.recruitFailed', { error: e instanceof Error ? e.message : String(e) }), 1800);
       }
     } else {
-      await say(`${o.name} se marcha tranquilamente.`, 1000);
+      await say(tRef.current('battle.leaves', { name: o.name }), 1000);
     }
     await nextOffer();
   };
@@ -321,7 +351,7 @@ export function BattleScreen() {
     const s = battle.current!;
     const fallen = [...Array(s.active.player).keys()].find((i) => s.teams.player[i].hp === 0);
     if (fallen !== undefined && liveReserve(s, 'player').length > 0) {
-      setMessage('Elige a quién sacar al combate.');
+      setMessage(tRef.current('battle.pickWhoEntersMsg'));
       setPhase({ kind: 'replace', slot: fallen });
     } else {
       beginCommands();
@@ -339,7 +369,7 @@ export function BattleScreen() {
 
   const flee = async () => {
     setPhase({ kind: 'busy' });
-    await say('¡Has huido sin problemas!', 900);
+    await say(tRef.current('battle.fled'), 900);
     endBattle();
   };
 
@@ -357,11 +387,11 @@ export function BattleScreen() {
     return (
       <main className="battle battle--center">
         <p className="quiz__msg quiz__msg--error">{error}</p>
-        <button onClick={endBattle}>Volver al mapa</button>
+        <button onClick={endBattle}>{t('battle.backToMap')}</button>
       </main>
     );
   }
-  if (!view || !s) return <main className="battle battle--center"><p>Preparando el combate…</p></main>;
+  if (!view || !s) return <main className="battle battle--center"><p>{t('battle.preparing')}</p></main>;
 
   const FxClass = (side: Side, slot: number) =>
     fx && fx.side === side && fx.slot === slot ? `fx-${fx.kind}-${side}` : '';
@@ -402,53 +432,58 @@ export function BattleScreen() {
       </section>
 
       <section className="battle__panel">
-        <div className="battle__message" aria-live="polite">{message || ' '}</div>
+        <div className="battle__message" aria-live="polite">
+          {message || ' '}
+          <button type="button" className="battle__history-btn" onClick={() => setHistoryOpen(true)}>
+            {t('battle.history')}
+          </button>
+        </div>
         <div className="battle__menu">
           {phase.kind === 'menu' && (
             <>
-              <p className="battle__ask">¿Qué hará {view.player[phase.slot].name}?</p>
-              <button onClick={() => setPhase({ kind: 'moves', slot: phase.slot })}>Atacar</button>
+              <p className="battle__ask">{t('battle.whatWillDo', { name: view.player[phase.slot].name })}</p>
+              <button onClick={() => setPhase({ kind: 'moves', slot: phase.slot })}>{t('battle.attack')}</button>
               <button
                 onClick={() => setPhase({ kind: 'switch', slot: phase.slot })}
                 disabled={availableReserve(s, pending.current).length === 0}
               >
-                Cambiar
+                {t('battle.switch')}
               </button>
-              <button className="secondary" onClick={flee}>Huir</button>
+              <button className="secondary" onClick={flee}>{t('battle.flee')}</button>
               {commandOrder.current.indexOf(phase.slot) > 0 && (
-                <button className="secondary" onClick={() => back(phase.slot)}>← Anterior</button>
+                <button className="secondary" onClick={() => back(phase.slot)}>{t('battle.previous')}</button>
               )}
             </>
           )}
 
           {phase.kind === 'moves' && (
             <>
-              <p className="battle__ask">Elige un movimiento</p>
+              <p className="battle__ask">{t('battle.pickMove')}</p>
               <div className="battle__moves">
                 {s.teams.player[phase.slot].moves.map((mv, i) => (
                   <button key={mv.id} disabled={mv.pp <= 0} onClick={() => chooseMove(phase.slot, i)}>
                     <span>{mv.name}</span>
-                    <small>{mv.type} · {mv.power ? `Pot. ${mv.power}` : 'Estado'} · PP {mv.pp}/{mv.maxPp}</small>
+                    <small>{typeLabel(mv.type)} · {mv.power ? t('battle.power', { n: mv.power }) : t('battle.status')} · {t('battle.pp', { n: mv.pp, max: mv.maxPp })}</small>
                   </button>
                 ))}
                 {s.teams.player[phase.slot].moves.every((m) => m.pp <= 0) && (
-                  <button onClick={() => chooseMove(phase.slot, -1)}>Forcejeo</button>
+                  <button onClick={() => chooseMove(phase.slot, -1)}>{t('battle.struggle')}</button>
                 )}
               </div>
-              <button className="secondary" onClick={() => setPhase({ kind: 'menu', slot: phase.slot })}>Volver</button>
+              <button className="secondary" onClick={() => setPhase({ kind: 'menu', slot: phase.slot })}>{t('common.back')}</button>
             </>
           )}
 
           {phase.kind === 'target' && (
             <>
-              <p className="battle__ask">Toca al rival al que atacar</p>
-              <button className="secondary" onClick={() => setPhase({ kind: 'moves', slot: phase.slot })}>Volver</button>
+              <p className="battle__ask">{t('battle.tapTarget')}</p>
+              <button className="secondary" onClick={() => setPhase({ kind: 'moves', slot: phase.slot })}>{t('common.back')}</button>
             </>
           )}
 
           {(phase.kind === 'switch' || phase.kind === 'replace') && (
             <>
-              <p className="battle__ask">{phase.kind === 'switch' ? 'Cambiar por…' : 'Elige a quién sacar'}</p>
+              <p className="battle__ask">{phase.kind === 'switch' ? t('battle.switchFor') : t('battle.pickWhoEnters')}</p>
               <div className="battle__moves">
                 {availableReserve(s, phase.kind === 'switch' ? pending.current : []).map((i) => {
                   const m = view.player[i];
@@ -457,29 +492,61 @@ export function BattleScreen() {
                       key={i}
                       onClick={() => (phase.kind === 'switch' ? chooseSwitch(phase.slot, i) : void chooseReplacement(phase.slot, i))}
                     >
-                      <span>{m.name} Nv. {m.level}</span>
-                      <small>PS {m.hp}/{m.maxHp}</small>
+                      <span>{m.name} {t('level.short', { level: m.level })}</span>
+                      <small>{t('battle.hpShort', { hp: m.hp, max: m.maxHp })}</small>
                     </button>
                   );
                 })}
               </div>
               {phase.kind === 'switch' && (
-                <button className="secondary" onClick={() => setPhase({ kind: 'menu', slot: phase.slot })}>Volver</button>
+                <button className="secondary" onClick={() => setPhase({ kind: 'menu', slot: phase.slot })}>{t('common.back')}</button>
               )}
             </>
           )}
 
           {phase.kind === 'recruit' && (
             <>
-              <button onClick={() => void answerOffer(true)}>¡Bienvenido al equipo!</button>
-              <button className="secondary" onClick={() => void answerOffer(false)}>Dejar que se marche</button>
+              <button onClick={() => void answerOffer(true)}>{t('battle.welcome')}</button>
+              <button className="secondary" onClick={() => void answerOffer(false)}>{t('battle.letGo')}</button>
             </>
           )}
 
-          {phase.kind === 'over' && <button onClick={endBattle}>Continuar</button>}
+          {phase.kind === 'over' && <button onClick={endBattle}>{t('common.continue')}</button>}
         </div>
       </section>
+
+      {historyOpen && <History log={log} onClose={() => setHistoryOpen(false)} />}
     </main>
+  );
+}
+
+/** Panel con todo lo ocurrido en el combate, del primer mensaje al último. */
+function History({ log, onClose }: { log: LogEntry[]; onClose: () => void }) {
+  const t = useT();
+  const end = useRef<HTMLLIElement>(null);
+  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [log.length]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="battle__history" role="dialog" aria-label={t('battle.historyTitle')}>
+      <div className="battle__history-box">
+        <header>
+          <h2>{t('battle.historyTitle')}</h2>
+          <button type="button" onClick={onClose} aria-label={t('common.close')}>✕</button>
+        </header>
+        <ol>
+          {log.length === 0 && <li className="detail">{t('battle.historyEmpty')}</li>}
+          {log.map((e, i) => (
+            <li key={i} className={e.kind === 'turn' ? 'turn' : e.kind === 'detail' ? 'detail' : ''}>{e.text}</li>
+          ))}
+          <li ref={end} aria-hidden="true" />
+        </ol>
+      </div>
+    </div>
   );
 }
 
@@ -490,13 +557,14 @@ function availableReserve(s: BattleState, pending: Action[]): number[] {
 }
 
 function HpPlate({ mon }: { mon: Mon }) {
+  const t = useT();
   const pct = Math.max(0, Math.round((mon.hp / mon.maxHp) * 100));
   const tone = pct > 50 ? 'ok' : pct > 20 ? 'warn' : 'low';
   return (
     <div className="hp">
       <div className="hp__row">
         <span className="hp__name">{mon.name}</span>
-        <span className="hp__lv">Nv. {mon.level}</span>
+        <span className="hp__lv">{t('level.short', { level: mon.level })}</span>
       </div>
       <div className="hp__bar" role="progressbar" aria-valuenow={mon.hp} aria-valuemin={0} aria-valuemax={mon.maxHp}>
         <div className={`hp__fill hp__fill--${tone}`} style={{ width: `${pct}%` }} />

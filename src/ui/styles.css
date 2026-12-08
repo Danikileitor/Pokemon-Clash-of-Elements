@@ -469,3 +469,70 @@ html, body, #root {
 .team__stats dt { opacity: 0.75; }
 .team__stats dd { margin: 0; }
 .team__exp { font-size: 0.75rem; text-align: left; }
+
+/* Selector de idioma: a la izquierda del botón de música */
+.lang {
+  position: fixed;
+  top: 0.75rem;
+  right: 3.75rem;
+  z-index: 10;
+  display: flex;
+  height: 2.5rem;
+  border: 1px solid #3a4468;
+  border-radius: 999px;
+  background: rgba(13, 18, 32, 0.75);
+  overflow: hidden;
+}
+.lang__btn {
+  padding: 0 0.7rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  opacity: 0.65;
+}
+.lang__btn:hover { opacity: 1; }
+.lang__btn--on { background: #ffcb05; color: #1a1204; opacity: 1; }
+
+/* Historial de combate */
+.battle__message { position: relative; padding-right: 7rem; }
+.battle__history-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #3a4468;
+  border-radius: 8px;
+  background: #1b2340;
+  color: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.battle__history-btn:hover { background: #26305a; }
+.battle__history {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(5, 8, 18, 0.75);
+}
+.battle__history-box {
+  width: min(100%, 36rem);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #3a4468;
+  border-radius: 14px;
+  background: #111a33;
+  overflow: hidden;
+}
+.battle__history-box header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-bottom: 1px solid #3a4468; }
+.battle__history-box h2 { margin: 0; font-size: 1.1rem; }
+.battle__history-box header button { border: 0; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; }
+.battle__history-box ol { margin: 0; padding: 0.5rem 1rem 1rem; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
+.battle__history-box li { line-height: 1.35; }
+.battle__history-box li.turn { margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px solid #3a4468; color: #ffcb05; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.battle__history-box li.detail { opacity: 0.6; font-size: 0.85rem; padding-left: 0.75rem; }

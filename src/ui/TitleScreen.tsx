@@ -4,12 +4,14 @@ import { enterGame } from '@/game/flow';
 import { signOut } from '@/data/auth';
 import emblem from '@/assets/title-emblem.webp';
 import { LegalLinks } from '@/ui/LegalLinks';
+import { useT } from '@/i18n';
 
 export function TitleScreen() {
   const setScreen = useGame((s) => s.setScreen);
   const notice = useGame((s) => s.notice);
   const status = useAuth((s) => s.status);
   const username = useAuth((s) => s.username);
+  const t = useT();
 
   const play = () => {
     if (status === 'ready') void enterGame();
@@ -27,13 +29,13 @@ export function TitleScreen() {
       </h1>
       <h2 className="title__subtitle">Clash of Elements</h2>
       <button onClick={play} disabled={status === 'loading'}>
-        {status === 'ready' ? 'Jugar' : 'Iniciar sesión para jugar'}
+        {status === 'ready' ? t('title.play') : t('title.signInToPlay')}
       </button>
       {notice && <p className="title__notice" role="alert">{notice}</p>}
       {status === 'ready' && (
         <p className="title__user">
-          Sesión de <strong>{username}</strong> ·{' '}
-          <button className="link" onClick={() => void signOut()}>Cerrar sesión</button>
+          {t('title.sessionOf', { name: '' }).trimEnd()} <strong>{username}</strong> ·{' '}
+          <button className="link" onClick={() => void signOut()}>{t('title.signOut')}</button>
         </p>
       )}
       <LegalLinks />

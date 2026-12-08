@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { localName } from '@/data/names';
 import { calcStats, type BattleMove, type Combatant, type Effectiveness } from '@/battle/engine';
 
 function client() {
@@ -6,11 +7,6 @@ function client() {
   return supabase;
 }
 
-/** «thunder-shock» → «Thunder shock». Los nombres de la base de datos son identificadores en inglés. */
-export const prettyName = (slug: string) => {
-  const s = slug.replace(/-/g, ' ');
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
 
 // ---------- Tabla de tipos ----------
 
@@ -41,6 +37,8 @@ export interface CombatantSpec {
 interface MoveRow {
   id: number;
   name: string;
+  name_es: string | null;
+  name_en: string | null;
   type: string;
   category: 'physical' | 'special' | 'status';
   power: number | null;
@@ -63,7 +61,7 @@ function pickMoves(learned: { level: number; move: MoveRow }[], level: number): 
   if (chosen.length === 0 && learned[0]) chosen = [learned[0].move];
   return chosen.map((m) => ({
     id: m.id,
-    name: prettyName(m.name),
+    name: localName(m),
     type: m.type,
     category: m.category,
     power: m.power,
@@ -81,10 +79,10 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
   const db = client();
 
   const [speciesRes, movesRes] = await Promise.all([
-    db.from('species').select('id, name, types, hp, attack, defense, sp_attack, sp_defense, speed').in('id', ids),
+    db.from('species').select('id, name, name_es, name_en, types, hp, attack, defense, sp_attack, sp_defense, speed').in('id', ids),
     db
       .from('species_moves')
-      .select('species_id, learn_level, moves(id, name, type, category, power, accuracy, pp, priority)')
+      .select('species_id, learn_level, moves(id, name, name_es, name_en, type, category, power, accuracy, pp, priority)')
       .in('species_id', ids)
       .limit(5000),
   ]);
@@ -110,7 +108,7 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
     );
     return {
       speciesId,
-      name: prettyName(sp.name),
+      name: localName(sp),
       types: sp.types,
       level,
       stats,

@@ -92,6 +92,24 @@ primer mapa; `battle.ogg` para el combate). `src/game/music.ts` hace los fundido
 empieza encendida, pero los navegadores no permiten sonido hasta que el jugador interactúa con la página, así
 que empieza con el primer clic o tecla. El botón 🔊 de la esquina abre un panel con barra de volumen y botón de silencio; ambas elecciones se recuerdan.
 
+## Idiomas
+
+El juego está en español (castellano) e inglés. El idioma se elige con el selector ES/EN de la esquina superior
+derecha y se recuerda en el navegador; la primera vez se usa el del navegador. Los textos están en
+`src/i18n/es.ts` y `src/i18n/en.ts` (el compilador exige que tengan las mismas claves); el cuestionario en inglés
+está en `src/i18n/quizEn.ts`. Los textos legales tienen sus propias páginas por idioma.
+
+Los nombres oficiales de movimientos y especies (español de España, «es», no latino «es-419», e inglés) se cargan
+desde PokéAPI en las columnas `name_es` y `name_en` con:
+
+```bash
+SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:names
+```
+
+Mientras no se hayan cargado, el juego usa el identificador en inglés con formato. Los nombres de Pokémon y
+movimientos se fijan al cargar un combate o el menú de equipo, así que un cambio de idioma los actualiza en el
+siguiente combate o al reabrir el menú.
+
 ## Estructura
 
 | Carpeta | Contenido |
@@ -116,5 +134,5 @@ que empieza con el primer clic o tecla. El botón 🔊 de la esquina abre un pan
 5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho)
 5b. Menú de equipo en el mapa (botón «Equipo» o Esc): 4 activos y reserva, estadísticas y experiencia, intercambio de puestos guardado en Supabase (función `swap_party_slots`)
 5c. Movimiento por el mapa: WASD/flechas, colisiones, cámara que sigue y animación Idle/Walk en 8 direcciones (hecho; faltan controles táctiles)
-6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). Falta: efectos de estado, evoluciones, guardar la vida, objetos
+6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Falta: efectos de estado, evoluciones, guardar la vida, objetos
 7. Historia, diálogos y reclutamiento de Pokémon

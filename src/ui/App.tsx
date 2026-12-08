@@ -9,6 +9,8 @@ import { QuizScreen } from '@/ui/QuizScreen';
 import { BattleScreen } from '@/ui/battle/BattleScreen';
 import { TeamMenu } from '@/ui/TeamMenu';
 import { MusicButton } from '@/ui/MusicButton';
+import { LanguageSelector } from '@/ui/LanguageSelector';
+import { useT } from '@/i18n';
 import { attachMusic, playTrack } from '@/game/music';
 
 // PlayCanvas pesa bastante: solo se descarga al entrar en el mundo.
@@ -35,6 +37,7 @@ export function App() {
   return (
     <Recover>
       <Screens />
+      <LanguageSelector />
       <MusicButton />
     </Recover>
   );
@@ -44,6 +47,7 @@ function Screens() {
   const screen = useGame((s) => s.screen);
   const setScreen = useGame((s) => s.setScreen);
   const status = useAuth((s) => s.status);
+  const t = useT();
 
   // Música: la de menú en portada, acceso y cuestionario; la del prado en el mundo.
   useEffect(() => attachMusic(), []);
@@ -63,7 +67,7 @@ function Screens() {
     // Solo reacciona a cambios de sesión; `screen` se lee en ese momento a propósito.
   }, [status]);
 
-  if (status === 'loading') return <main className="title"><p>Cargando…</p></main>;
+  if (status === 'loading') return <main className="title"><p>{t('common.loading')}</p></main>;
   if (status === 'needsUsername') return <UsernameScreen />;
 
   if (screen === 'auth') return <AuthScreen />;
@@ -76,7 +80,7 @@ function Screens() {
   return (
     <>
       <div className={screen === 'battle' ? 'stage stage--hidden' : 'stage'}>
-      <Suspense fallback={<p style={{ padding: '1rem' }}>Cargando…</p>}>
+      <Suspense fallback={<p style={{ padding: '1rem' }}>{t('common.loading')}</p>}>
         <GameScene />
       </Suspense>
       </div>

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '@/game/store';
 import { useAuth } from '@/game/auth';
-import { QUIZ, rankStarters } from '@/game/starterQuiz';
-import { displayName, fetchStarterCandidates } from '@/data/starters';
+import { QUIZ, optionText, questionText, rankStarters } from '@/game/starterQuiz';
+import { useLang, useT } from '@/i18n';
+import { loadSpeciesNames, localName, type NameSet } from '@/data/names';
+import { typeLabel } from '@/data/typeInfo';
+import { fetchStarterCandidates } from '@/data/starters';
 import { createNewGame } from '@/data/saves';
 import type { StarterCandidate } from '@/data/types';
 import { portraitUrl } from '@/lib/sprites';
@@ -27,6 +30,10 @@ export function QuizScreen() {
   const setStarter = useGame((s) => s.setStarter);
   const setSaveId = useGame((s) => s.setSaveId);
   const username = useAuth((s) => s.username);
+  const t = useT();
+  const lang = useLang((s) => s.lang);
+  const [names, setNames] = useState<Map<number, NameSet> | null>(null);
+  const nameOf = (c: StarterCandidate) => (names?.get(c.id) ? localName(names.get(c.id)!, lang) : localName({ name: c.name }, lang));
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -40,6 +47,7 @@ export function QuizScreen() {
 
   useEffect(() => {
     let cancelled = false;
+    loadSpeciesNames().then((n) => !cancelled && setNames(n), () => {});
     fetchStarterCandidates()
       .then((c) => !cancelled && setCandidates(c))
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)));
@@ -65,12 +73,12 @@ export function QuizScreen() {
     setSaving(true);
     setSaveError(null);
     try {
-      const save = await createNewGame(c, username ?? 'Entrenador');
+      const save = await createNewGame(c, username ?? t('quiz.defaultName'));
       setSaveId(save.id);
       setStarter(c.id);
       setScreen('world');
     } catch (e) {
-      setSaveError(`No se pudo guardar tu partida: ${e instanceof Error ? e.message : String(e)}`);
+      setSaveError(t('quiz.saveError', { error: e instanceof Error ? e.message : String(e) }));
       setSaving(false);
     }
   };
@@ -78,24 +86,24 @@ export function QuizScreen() {
   if (error) {
     return (
       <main className="quiz">
-        <p>No se han podido cargar los Pokémon iniciales.</p>
+        <p>{t('quiz.loadError')}</p>
         <pre className="quiz__error">{error}</pre>
-        <button onClick={() => setScreen('title')}>Volver</button>
+        <button onClick={() => setScreen('title')}>{t('common.back')}</button>
       </main>
     );
   }
-  if (!candidates) return <main className="quiz"><p>Cargando…</p></main>;
+  if (!candidates) return <main className="quiz"><p>{t('common.loading')}</p></main>;
 
   if (phase === 'questions') {
     const q = QUIZ[step];
     return (
       <main className="quiz">
         <progress value={step} max={QUIZ.length} />
-        <p className="quiz__count">Pregunta {step + 1} de {QUIZ.length}</p>
-        <h2>{q.text}</h2>
+        <p className="quiz__count">{t('quiz.progress', { n: step + 1, total: QUIZ.length })}</p>
+        <h2>{questionText(q, lang)}</h2>
         <div className="quiz__options">
-          {q.options.map((o, i) => (
-            <button key={i} onClick={() => answer(i)}>{o.text}</button>
+          {q.options.map((_, i) => (
+            <button key={i} onClick={() => answer(i)}>{optionText(q, i, lang)}</button>
           ))}
         </div>
       </main>
@@ -105,15 +113,15 @@ export function QuizScreen() {
   if (phase === 'result' && suggestion) {
     return (
       <main className="quiz">
-        <p className="quiz__count">Tu Pokémon afín es…</p>
-        <Portrait id={suggestion.id} name={suggestion.name} />
-        <h2>{displayName(suggestion.name)}</h2>
-        <p>Tipo: {suggestion.types.join(' / ')}</p>
+        <p className="quiz__count">{t('quiz.affine')}</p>
+        <Portrait id={suggestion.id} name={nameOf(suggestion)} />
+        <h2>{nameOf(suggestion)}</h2>
+        <p>{t('quiz.type', { types: suggestion.types.map(typeLabel).join(' / ') })}</p>
         <div className="quiz__actions">
           <button disabled={saving} onClick={() => void accept(suggestion)}>
-            {saving ? 'Guardando…' : 'Aceptar'}
+            {saving ? t('common.saving') : t('quiz.accept')}
           </button>
-          <button className="secondary" disabled={saving} onClick={() => setPhase('pick')}>Elegir otro</button>
+          <button className="secondary" disabled={saving} onClick={() => setPhase('pick')}>{t('quiz.pickOther')}</button>
         </div>
         {saveError && <p className="quiz__msg quiz__msg--error" role="alert">{saveError}</p>}
       </main>
@@ -121,13 +129,13 @@ export function QuizScreen() {
   }
 
   // phase === 'pick'
-  const list = candidates.filter((c) => displayName(c.name).toLowerCase().includes(filter.toLowerCase()));
+  const list = candidates.filter((c) => nameOf(c).toLowerCase().includes(filter.toLowerCase()));
   return (
     <main className="quiz quiz--wide">
-      <h2>Elige tu Pokémon inicial</h2>
+      <h2>{t('quiz.pickTitle')}</h2>
       <input
         type="search"
-        placeholder="Buscar…"
+        placeholder={t('quiz.search')}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
@@ -138,16 +146,16 @@ export function QuizScreen() {
             className={chosen?.id === c.id ? 'selected' : ''}
             onClick={() => setChosen(c)}
           >
-            <Portrait id={c.id} name={c.name} />
-            <span>{displayName(c.name)}</span>
+            <Portrait id={c.id} name={nameOf(c)} />
+            <span>{nameOf(c)}</span>
           </button>
         ))}
       </div>
       <div className="quiz__actions">
         <button disabled={!chosen || saving} onClick={() => chosen && void accept(chosen)}>
-          {saving ? 'Guardando…' : chosen ? `Elegir a ${displayName(chosen.name)}` : 'Elige uno'}
+          {saving ? t('common.saving') : chosen ? t('quiz.chooseNamed', { name: nameOf(chosen) }) : t('quiz.chooseOne')}
         </button>
-        <button className="secondary" disabled={saving} onClick={() => setPhase('result')}>Volver</button>
+        <button className="secondary" disabled={saving} onClick={() => setPhase('result')}>{t('common.back')}</button>
       </div>
       {saveError && <p className="quiz__msg quiz__msg--error" role="alert">{saveError}</p>}
     </main>

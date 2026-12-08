@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth, refreshProfile } from '@/game/auth';
-import { createProfile, signOut, USERNAME_HINT, USERNAME_RE } from '@/data/auth';
+import { createProfile, signOut, USERNAME_RE } from '@/data/auth';
+import { useT } from '@/i18n';
 
 /** Se muestra a quien ha iniciado sesión (p. ej. con Google) pero aún no tiene nombre de usuario. */
 export function UsernameScreen() {
   const session = useAuth((s) => s.session);
   const loadError = useAuth((s) => s.error);
+  const t = useT();
 
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,22 +30,22 @@ export function UsernameScreen() {
 
   return (
     <main className="quiz">
-      <h2>Elige tu nombre de usuario</h2>
-      <p className="quiz__count">Así te conocerán en el juego.</p>
+      <h2>{t('username.title')}</h2>
+      <p className="quiz__count">{t('username.sub')}</p>
 
       <form className="quiz__form" onSubmit={submit}>
         <input
           type="text"
-          placeholder="Nombre de usuario"
+          placeholder={t('auth.username')}
           autoComplete="username"
           value={username}
           maxLength={16}
           onChange={(e) => setUsername(e.target.value)}
           required
         />
-        <small>{USERNAME_HINT}</small>
+        <small>{t('auth.usernameHint')}</small>
         <button type="submit" disabled={busy || !USERNAME_RE.test(username.trim())}>
-          {busy ? 'Guardando…' : 'Continuar'}
+          {busy ? t('common.saving') : t('common.continue')}
         </button>
       </form>
 
@@ -52,7 +54,7 @@ export function UsernameScreen() {
       )}
 
       <button className="secondary" onClick={() => void signOut()} disabled={busy}>
-        Cerrar sesión
+        {t('title.signOut')}
       </button>
     </main>
   );

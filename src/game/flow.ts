@@ -1,5 +1,6 @@
 import { useGame } from '@/game/store';
 import { loadLatestSave } from '@/data/saves';
+import { t } from '@/i18n';
 
 /**
  * Entrada al juego con la sesión ya iniciada:
@@ -19,7 +20,7 @@ export async function enterGame() {
       game.setScreen('quiz');
     }
   } catch (e) {
-    game.setNotice(`No se pudo cargar tu partida: ${e instanceof Error ? e.message : String(e)}`);
+    game.setNotice(t('err.loadSave', { error: e instanceof Error ? e.message : String(e) }));
     game.setScreen('title');
   }
 }

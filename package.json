@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "seed:species": "node scripts/seed-species.mjs",
-    "seed:moves": "node scripts/seed-moves.mjs"
+    "seed:moves": "node scripts/seed-moves.mjs",
+    "seed:names": "node scripts/seed-names.mjs"
   },
   "dependencies": {
     "@playcanvas/react": "^0.11.7",

@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { calcStats, type Stats } from '@/battle/engine';
 import { expForLevel, totalExp } from '@/battle/progress';
-import { prettyName } from '@/data/battleData';
+import { localName } from '@/data/names';
 
 function client() {
   if (!supabase) throw new Error('Supabase no está configurado.');
@@ -36,7 +36,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
 
   const { data: species, error: spError } = await db
     .from('species')
-    .select('id, name, types, hp, attack, defense, sp_attack, sp_defense, speed')
+    .select('id, name, name_es, name_en, types, hp, attack, defense, sp_attack, sp_defense, speed')
     .in('id', [...new Set(rows.map((r) => r.species_id))]);
   if (spError) throw new Error(spError.message);
   const byId = new Map(species.map((s) => [s.id, s]));
@@ -48,7 +48,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
       id: r.id,
       slot: r.slot,
       speciesId: r.species_id,
-      name: prettyName(sp.name),
+      name: localName(sp),
       types: sp.types,
       level: r.level,
       exp: totalExp(r.level, r.exp),

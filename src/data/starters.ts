@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { t } from '@/i18n';
 import type { ElementType, StarterCandidate } from '@/data/types';
 
 interface StarterRow {
@@ -16,7 +17,7 @@ interface StarterRow {
 /** Carga las especies que pueden ofrecerse como inicial (vista `starter_candidates`). */
 export async function fetchStarterCandidates(): Promise<StarterCandidate[]> {
   if (!supabase) {
-    throw new Error('Supabase no está configurado (faltan VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY).');
+    throw new Error(t('err.supabase'));
   }
   const { data, error } = await supabase
     .from('starter_candidates')

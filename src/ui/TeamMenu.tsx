@@ -4,14 +4,15 @@ import { loadPartyInfo, swapPartySlots, type PartyMemberInfo } from '@/data/part
 import { typeColor, typeLabel } from '@/data/typeInfo';
 import { portraitUrl } from '@/lib/sprites';
 import { MAX_ACTIVE } from '@/data/types';
+import { useT, type TextKey } from '@/i18n';
 
-const STAT_LABELS: [keyof PartyMemberInfo['stats'], string][] = [
-  ['hp', 'PS'],
-  ['attack', 'Ataque'],
-  ['defense', 'Defensa'],
-  ['spAttack', 'At. esp.'],
-  ['spDefense', 'Def. esp.'],
-  ['speed', 'Velocidad'],
+const STAT_LABELS: [keyof PartyMemberInfo['stats'], TextKey][] = [
+  ['hp', 'stat.hp'],
+  ['attack', 'stat.attack'],
+  ['defense', 'stat.defense'],
+  ['spAttack', 'stat.spAttack'],
+  ['spDefense', 'stat.spDefense'],
+  ['speed', 'stat.speed'],
 ];
 
 const isTyping = (t: EventTarget | null) =>
@@ -22,6 +23,7 @@ export function TeamMenu() {
   const open = useGame((s) => s.teamOpen);
   const setOpen = useGame((s) => s.setTeamOpen);
   const saveId = useGame((s) => s.saveId);
+  const t = useT();
 
   const [party, setParty] = useState<PartyMemberInfo[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function TeamMenu() {
     try {
       await swapPartySlots(other.id, member.id);
     } catch (e) {
-      setError(`No se pudo guardar el cambio: ${e instanceof Error ? e.message : String(e)}`);
+      setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
       await reload();
     } finally {
       setBusy(false);
@@ -90,27 +92,27 @@ export function TeamMenu() {
   return (
     <>
       <button type="button" className="team-button" onClick={() => setOpen(!open)} aria-expanded={open}>
-        Equipo <kbd>Esc</kbd>
+        {t('team.button')} <kbd>Esc</kbd>
       </button>
 
       {open && (
-        <div className="team" role="dialog" aria-label="Equipo">
+        <div className="team" role="dialog" aria-label={t('team.button')}>
           <div className="team__panel">
             <header className="team__header">
-              <h2>Tu equipo</h2>
-              <button type="button" className="team__close" onClick={() => setOpen(false)} aria-label="Cerrar">✕</button>
+              <h2>{t('team.title')}</h2>
+              <button type="button" className="team__close" onClick={() => setOpen(false)} aria-label={t('common.close')}>✕</button>
             </header>
 
             {error && <p className="quiz__msg quiz__msg--error" role="alert">{error}</p>}
-            {!party && !error && <p>Cargando…</p>}
+            {!party && !error && <p>{t('common.loading')}</p>}
 
             {party && (
               <div className="team__body">
                 <div className="team__lists">
-                  <Section title="En combate (4)" members={active} selected={selected} onPick={pick} />
-                  <Section title="Reserva (4)" members={reserve} selected={selected} onPick={pick} empty="Sin Pokémon en reserva todavía" />
+                  <Section title={t('team.active')} members={active} selected={selected} onPick={pick} />
+                  <Section title={t('team.reserve')} members={reserve} selected={selected} onPick={pick} empty={t('team.noReserve')} />
                   <p className="team__hint">
-                    {selected ? 'Elige otro Pokémon para intercambiarlos.' : 'Pulsa un Pokémon y luego otro para intercambiar sus puestos.'}
+                    {selected ? t('team.hintSwap') : t('team.hintPick')}
                   </p>
                 </div>
 
@@ -137,6 +139,7 @@ function Section({
   onPick: (m: PartyMemberInfo) => void;
   empty?: string;
 }) {
+  const t = useT();
   return (
     <section>
       <h3 className="team__section">{title}</h3>
@@ -151,7 +154,7 @@ function Section({
           >
             <img src={portraitUrl(m.speciesId)} alt="" width={48} height={48} draggable={false} />
             <span className="team__name">{m.name}</span>
-            <span className="team__lv">Nv. {m.level}</span>
+            <span className="team__lv">{t('level.short', { level: m.level })}</span>
           </button>
         ))}
       </div>
@@ -160,12 +163,13 @@ function Section({
 }
 
 function Detail({ member }: { member: PartyMemberInfo }) {
+  const t = useT();
   const span = Math.max(1, member.expNext - member.expThis);
   const pct = Math.min(100, Math.round(((member.exp - member.expThis) / span) * 100));
   return (
     <aside className="team__detail">
       <img src={portraitUrl(member.speciesId)} alt="" width={96} height={96} draggable={false} />
-      <h3>{member.name} <span>Nv. {member.level}</span></h3>
+      <h3>{member.name} <span>{t('level.short', { level: member.level })}</span></h3>
       <div className="team__types">
         {member.types.map((t) => (
           <span key={t} className="chip" style={{ background: typeColor(t) }}>{typeLabel(t)}</span>
@@ -174,13 +178,13 @@ function Detail({ member }: { member: PartyMemberInfo }) {
       <dl className="team__stats">
         {STAT_LABELS.map(([key, label]) => (
           <div key={key}>
-            <dt>{label}</dt>
+            <dt>{t(label)}</dt>
             <dd>{member.stats[key]}</dd>
           </div>
         ))}
       </dl>
       <div className="team__exp">
-        <div className="hp__row"><span>Experiencia</span><span>{member.exp - member.expThis}/{span}</span></div>
+        <div className="hp__row"><span>{t('team.exp')}</span><span>{member.exp - member.expThis}/{span}</span></div>
         <div className="hp__bar"><div className="hp__fill hp__fill--ok" style={{ width: `${pct}%`, background: '#4aa8ff' }} /></div>
       </div>
     </aside>

@@ -1,4 +1,6 @@
 import type { ElementType, StarterCandidate, StatKey } from '@/data/types';
+import { useLang } from '@/i18n';
+import { QUIZ_EN } from '@/i18n/quizEn';
 
 /** Puntos que una respuesta suma a afinidades de tipo y de estadística. */
 export interface Weights {
@@ -139,6 +141,16 @@ export const QUIZ: QuizQuestion[] = [
     ],
   },
 ];
+
+/** Texto de una pregunta en un idioma (el español es el original). */
+export function questionText(q: QuizQuestion, lang = useLang.getState().lang): string {
+  return lang === 'en' ? QUIZ_EN[q.id].text : q.text;
+}
+
+/** Texto de una opción de una pregunta en un idioma. */
+export function optionText(q: QuizQuestion, index: number, lang = useLang.getState().lang): string {
+  return lang === 'en' ? QUIZ_EN[q.id].options[index] : q.options[index].text;
+}
 
 const STAT_KEYS: StatKey[] = ['hp', 'attack', 'defense', 'spAttack', 'spDefense', 'speed'];
 
