@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { localName } from '@/data/names';
+import { STARTER_KIT } from '@/battle/items';
 import {
   calcStats,
   newVolatile,
@@ -277,4 +278,30 @@ export async function rollWildEncounter(): Promise<Combatant[]> {
     level: 3 + Math.floor(Math.random() * 4),
   }));
   return loadCombatants(specs);
+}
+
+// ---------- Mochila ----------
+
+export type Bag = Record<string, number>;
+
+/** Cantidades de cada objeto. Si la partida aún no tiene mochila se le da el kit inicial. */
+export async function loadBag(saveId: string): Promise<Bag> {
+  const db = client();
+  const { data, error } = await db.from('save_items').select('item_id, quantity').eq('save_id', saveId);
+  if (error) throw new Error(error.message);
+  if (data.length === 0) {
+    const rows = Object.entries(STARTER_KIT).map(([item_id, quantity]) => ({ save_id: saveId, item_id, quantity }));
+    const ins = await db.from('save_items').insert(rows);
+    if (ins.error) throw new Error(ins.error.message);
+    return { ...STARTER_KIT };
+  }
+  return Object.fromEntries(data.map((r) => [r.item_id, r.quantity]));
+}
+
+/** Guarda la cantidad que queda de un objeto. */
+export async function saveItemQuantity(saveId: string, itemId: string, quantity: number): Promise<void> {
+  const { error } = await client()
+    .from('save_items')
+    .upsert({ save_id: saveId, item_id: itemId, quantity }, { onConflict: 'save_id,item_id' });
+  if (error) throw new Error(error.message);
 }

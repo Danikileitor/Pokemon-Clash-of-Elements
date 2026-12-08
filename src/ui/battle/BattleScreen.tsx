@@ -3,14 +3,16 @@ import {
   MAX_TEAM,
   PLAYER_ACTIVE,
   autoReplace,
-  chooseEnemyActions,
+  chooseEnemyAction,
+  endRound,
+  itemUsable,
+  performAction,
+  startRound,
   createBattle,
   liveActive,
   liveReserve,
   needsTarget,
   replaceFainted,
-  resolveTurn,
-  turnOrder,
   type Action,
   type Ailment,
   type BattleEvent,
@@ -20,7 +22,8 @@ import {
   type Side,
 } from '@/battle/engine';
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
-import { loadPlayerParty, loadTypeChart, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
+import { ITEMS, itemById } from '@/battle/items';
+import { loadBag, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
@@ -58,6 +61,8 @@ type Phase =
   | { kind: 'moves'; slot: number }
   | { kind: 'target'; slot: number; moveIndex: number }
   | { kind: 'switch'; slot: number } // elegir de la reserva para cambiar
+  | { kind: 'items'; slot: number } // elegir un objeto de la mochila
+  | { kind: 'itemTarget'; slot: number; itemId: string } // elegir a quién se lo das
   | { kind: 'replace'; slot: number } // sustituir a un debilitado
   | { kind: 'recruit'; name: string; level: number } // un rival derrotado pide unirse
   | { kind: 'over'; won: boolean };
@@ -83,17 +88,14 @@ export function BattleScreen() {
   const [fx, setFx] = useState<{ side: Side; slot: number; kind: 'attack' | 'hit'; n: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Órdenes elegidas en este turno, y reservas ya usadas para cambiar
-  const pending = useRef<Action[]>([]);
-  const commandOrder = useRef<number[]>([]);
-  /** Lo que hará el enemigo este turno (se decide al empezar la ronda para poder mostrar el orden). */
-  const enemyPlan = useRef<Action[]>([]);
-  /** Barra de orden de turnos: quién actúa y en qué orden; `current` es quien está actuando ahora. */
+  // Ronda en curso: orden de actuación y por quién va. Cada Pokémon elige y actúa cuando le toca.
+  const queue = useRef<{ side: Side; slot: number }[]>([]);
+  const qIndex = useRef(-1);
+  /** Barra de orden de turnos: `current` es quien actúa ahora y `done` los que ya han actuado en esta ronda. */
   const [order, setOrder] = useState<{ list: { side: Side; slot: number }[]; current: string | null; done: string[] }>({ list: [], current: null, done: [] });
-  const refreshOrder = () => {
-    const st = battle.current;
-    if (st) setOrder({ list: turnOrder(st, pending.current, enemyPlan.current), current: null, done: [] });
-  };
+  /** Mochila: cantidad de cada objeto. */
+  const bag = useRef<Bag>({});
+  const [bagView, setBagView] = useState<Bag>({});
   const alive = useRef(true);
   /** Datos guardados de cada miembro, en el mismo orden que el equipo del motor (se reordena con los cambios). */
   const rows = useRef<PartyRow[]>([]);
@@ -130,9 +132,18 @@ export function BattleScreen() {
     (async () => {
       try {
         if (!enemiesInput || !saveId) throw new Error(tRef.current('battle.missingData'));
-        const [party, typeChart] = await Promise.all([loadPlayerParty(saveId), loadTypeChart()]);
+        const [party, typeChart, items] = await Promise.all([
+          loadPlayerParty(saveId),
+          loadTypeChart(),
+          loadBag(saveId).catch((e) => {
+            console.error('[Combate] No se pudo cargar la mochila:', e);
+            return {} as Bag;
+          }),
+        ]);
         if (!alive.current) return;
         chart.current = typeChart;
+        bag.current = items;
+        setBagView(items);
         rows.current = party.rows;
         battle.current = createBattle(party.combatants, enemiesInput);
         setViewBoth(snapshot(battle.current));
@@ -144,7 +155,7 @@ export function BattleScreen() {
             : tRef.current('battle.appearedMany', { n: names.length }),
           1400,
         );
-        if (alive.current) beginCommands();
+        if (alive.current) beginRound();
       } catch (e) {
         if (alive.current) setError(e instanceof Error ? e.message : String(e));
       }
@@ -156,38 +167,68 @@ export function BattleScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ---------- Elección de órdenes ----------
-  const beginCommands = () => {
+  // ---------- Rondas: turno a turno ----------
+  const keyOf = (o: { side: Side; slot: number }) => `${o.side}:${o.slot}`;
+
+  /** Empieza una ronda: se fija el orden por velocidad y se va dando el turno a cada Pokémon. */
+  const beginRound = () => {
     const s = battle.current!;
-    pending.current = [];
-    enemyPlan.current = chooseEnemyActions(s, chart.current!, Math.random);
-    refreshOrder();
-    commandOrder.current = liveActive(s, 'player');
-    const first = commandOrder.current[0];
-    setMessage('');
-    setPhase({ kind: 'menu', slot: first });
+    const { events, order: list } = startRound(s);
+    for (const ev of events) if (ev.type === 'turn') addLog(tRef.current('battle.turn', { n: ev.turn }), 'turn');
+    queue.current = list;
+    qIndex.current = -1;
+    setOrder({ list, current: null, done: [] });
+    void nextActor();
   };
 
-  /** Pasa al siguiente Pokémon que debe recibir orden; si no queda ninguno, juega el turno. */
-  const nextCommand = (doneSlot: number) => {
-    refreshOrder();
-    const order = commandOrder.current;
-    const next = order[order.indexOf(doneSlot) + 1];
-    if (next === undefined) void playTurn();
-    else setPhase({ kind: 'menu', slot: next });
-  };
-
-  /** Deshace la orden anterior y vuelve a su menú. */
-  const back = (slot: number) => {
-    const order = commandOrder.current;
-    const i = order.indexOf(slot);
-    if (i <= 0) {
-      setPhase({ kind: 'menu', slot });
-      return;
+  /** Pasa al siguiente Pokémon de la ronda: el enemigo actúa solo y al jugador se le pide la acción. */
+  const nextActor = async () => {
+    const s = battle.current!;
+    for (;;) {
+      if (!alive.current) return;
+      if (s.winner) return afterTurn();
+      qIndex.current += 1;
+      const q = queue.current[qIndex.current];
+      if (!q) {
+        // Fin de la ronda: quemaduras y veneno
+        setPhase({ kind: 'busy' });
+        setOrder((o) => ({ ...o, current: null, done: queue.current.map(keyOf) }));
+        for (const ev of endRound(s)) {
+          if (!alive.current) return;
+          await showEvent(ev);
+        }
+        return afterTurn();
+      }
+      if (s.teams[q.side][q.slot]?.hp <= 0) continue; // lo debilitaron antes de que le tocara
+      const done = queue.current.slice(0, qIndex.current).map(keyOf);
+      setOrder((o) => ({ ...o, current: keyOf(q), done }));
+      if (q.side === 'player') {
+        setMessage('');
+        setPhase({ kind: 'menu', slot: q.slot });
+        return;
+      }
+      setPhase({ kind: 'busy' });
+      const action = chooseEnemyAction(s, q.slot, chart.current!, Math.random);
+      if (action) await runAction('enemy', action);
     }
-    pending.current = pending.current.filter((a) => a.slot !== order[i - 1]);
-    refreshOrder();
-    setPhase({ kind: 'menu', slot: order[i - 1] });
+  };
+
+  /** Resuelve la acción de un Pokémon y reproduce sus sucesos. */
+  const runAction = async (side: Side, action: Action) => {
+    const s = battle.current!;
+    setPhase({ kind: 'busy' });
+    const events: BattleEvent[] = [];
+    performAction(s, side, action, chart.current!, Math.random, events);
+    for (const ev of events) {
+      if (!alive.current) return;
+      await showEvent(ev);
+    }
+  };
+
+  /** Acción elegida por el jugador: se resuelve ya y le toca al siguiente. */
+  const act = async (action: Action) => {
+    await runAction('player', action);
+    if (alive.current) void nextActor();
   };
 
   const chooseMove = (slot: number, moveIndex: number) => {
@@ -196,21 +237,27 @@ export function BattleScreen() {
     const move = s.teams.player[slot].moves[moveIndex];
     // Los que no apuntan a un rival concreto no piden objetivo; con un solo enemigo vivo tampoco se pregunta
     if (targets.length === 1 || (move && !needsTarget(move))) {
-      pending.current.push({ kind: 'move', slot, moveIndex, target: { side: 'enemy', slot: targets[0] } });
-      nextCommand(slot);
+      void act({ kind: 'move', slot, moveIndex, target: { side: 'enemy', slot: targets[0] } });
     } else {
       setPhase({ kind: 'target', slot, moveIndex });
     }
   };
 
   const chooseTarget = (slot: number, moveIndex: number, targetSlot: number) => {
-    pending.current.push({ kind: 'move', slot, moveIndex, target: { side: 'enemy', slot: targetSlot } });
-    nextCommand(slot);
+    void act({ kind: 'move', slot, moveIndex, target: { side: 'enemy', slot: targetSlot } });
   };
 
   const chooseSwitch = (slot: number, withSlot: number) => {
-    pending.current.push({ kind: 'switch', slot, with: withSlot });
-    nextCommand(slot);
+    void act({ kind: 'switch', slot, with: withSlot });
+  };
+
+  const chooseItem = (slot: number, itemId: string, target: number) => {
+    const left = (bag.current[itemId] ?? 0) - 1;
+    if (left < 0) return;
+    bag.current = { ...bag.current, [itemId]: left };
+    setBagView(bag.current);
+    if (saveId) saveItemQuantity(saveId, itemId, left).catch((e) => console.error('[Combate] No se pudo guardar la mochila:', e));
+    void act({ kind: 'item', slot, itemId, target });
   };
 
   // ---------- Reproducción del turno ----------
@@ -245,6 +292,13 @@ export function BattleScreen() {
         else if (ev.effectiveness < 1) await say(T('battle.notEffective'), 650);
         return;
       }
+      case 'item': {
+        const item = itemById(ev.item);
+        return say(T('battle.itemUsed', { who: who(ev.side, ev.slot), item: T(`item.${ev.item}` as TextKey) }), item ? 800 : 400);
+      }
+      case 'revive':
+        patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
+        return say(T('battle.revived', { who: who(ev.side, ev.slot) }), 900);
       case 'failed':
         return say(T('battle.failedEffect'), 700);
       case 'ailment':
@@ -302,26 +356,7 @@ export function BattleScreen() {
     }
   };
 
-  const playTurn = async () => {
-    const s = battle.current!;
-    setPhase({ kind: 'busy' });
-    const list = turnOrder(s, pending.current, enemyPlan.current);
-    setOrder({ list, current: null, done: [] });
-    const events = resolveTurn(s, pending.current, chart.current!, Math.random, enemyPlan.current);
-    for (const ev of events) {
-      if (!alive.current) return;
-      // Marca en la barra quién está actuando
-      if ('side' in ev && (ev.type === 'move' || ev.type === 'cantMove' || ev.type === 'switch' || ev.type === 'noPp' || ev.type === 'confusionHit')) {
-        const key = `${ev.side}:${ev.slot}`;
-        setOrder((o) => ({ ...o, current: key, done: o.current && o.current !== key ? [...o.done, o.current] : o.done }));
-      }
-      await showEvent(ev);
-    }
-    if (!alive.current) return;
-    await afterTurn();
-  };
-
-  /** Tras un turno: fin del combate, sustituciones o siguiente ronda. */
+  /** Tras una ronda (o si alguien gana a mitad): fin del combate, sustituciones o siguiente ronda. */
   const afterTurn = async () => {
     const s = battle.current!;
     if (s.winner === 'player') {
@@ -421,7 +456,7 @@ export function BattleScreen() {
       setMessage(tRef.current('battle.pickWhoEntersMsg'));
       setPhase({ kind: 'replace', slot: fallen });
     } else {
-      beginCommands();
+      beginRound();
     }
   };
 
@@ -444,7 +479,7 @@ export function BattleScreen() {
   const s = battle.current;
   // Los rivales van a la derecha: una columna con 1-2, dos columnas con más
   const enemyCols = view && view.enemy.length > 2 ? 2 : 1;
-  const activeSlot = phase.kind === 'menu' || phase.kind === 'moves' || phase.kind === 'target' || phase.kind === 'switch' ? phase.slot : null;
+  const activeSlot = order.current?.startsWith('player:') ? Number(order.current.slice(7)) : null;
   const targeting = phase.kind === 'target';
 
   const playerCards = useMemo(() => (view ? view.player.slice(0, Math.min(PLAYER_ACTIVE, view.player.length)) : []), [view]);
@@ -525,14 +560,12 @@ export function BattleScreen() {
               <button onClick={() => setPhase({ kind: 'moves', slot: phase.slot })}>{t('battle.attack')}</button>
               <button
                 onClick={() => setPhase({ kind: 'switch', slot: phase.slot })}
-                disabled={availableReserve(s, pending.current).length === 0}
+                disabled={liveReserve(s, 'player').length === 0}
               >
                 {t('battle.switch')}
               </button>
+              <button onClick={() => setPhase({ kind: 'items', slot: phase.slot })}>{t('battle.items')}</button>
               <button className="secondary" onClick={flee}>{t('battle.flee')}</button>
-              {commandOrder.current.indexOf(phase.slot) > 0 && (
-                <button className="secondary" onClick={() => back(phase.slot)}>{t('battle.previous')}</button>
-              )}
             </>
           )}
 
@@ -565,7 +598,7 @@ export function BattleScreen() {
             <>
               <p className="battle__ask">{phase.kind === 'switch' ? t('battle.switchFor') : t('battle.pickWhoEnters')}</p>
               <div className="battle__moves">
-                {availableReserve(s, phase.kind === 'switch' ? pending.current : []).map((i) => {
+                {liveReserve(s, 'player').map((i) => {
                   const m = view.player[i];
                   return (
                     <button
@@ -581,6 +614,41 @@ export function BattleScreen() {
               {phase.kind === 'switch' && (
                 <button className="secondary" onClick={() => setPhase({ kind: 'menu', slot: phase.slot })}>{t('common.back')}</button>
               )}
+            </>
+          )}
+
+          {phase.kind === 'items' && (
+            <>
+              <p className="battle__ask">{t('battle.pickItem')}</p>
+              <div className="battle__moves">
+                {ITEMS.filter((it) => (bagView[it.id] ?? 0) > 0).map((it) => (
+                  <button key={it.id} onClick={() => setPhase({ kind: 'itemTarget', slot: phase.slot, itemId: it.id })}>
+                    <span>{t(`item.${it.id}` as TextKey)} ×{bagView[it.id]}</span>
+                    <small>{t(`item.${it.id}.desc` as TextKey)}</small>
+                  </button>
+                ))}
+              </div>
+              {ITEMS.every((it) => (bagView[it.id] ?? 0) <= 0) && <p className="battle__ask">{t('battle.noItems')}</p>}
+              <button className="secondary" onClick={() => setPhase({ kind: 'menu', slot: phase.slot })}>{t('common.back')}</button>
+            </>
+          )}
+
+          {phase.kind === 'itemTarget' && (
+            <>
+              <p className="battle__ask">{t('battle.itemOn', { item: t(`item.${phase.itemId}` as TextKey) })}</p>
+              <div className="battle__moves">
+                {view.player.map((m, i) => {
+                  const def = itemById(phase.itemId);
+                  const ok = !!def && itemUsable(def, s.teams.player[i]);
+                  return (
+                    <button key={i} disabled={!ok} onClick={() => chooseItem(phase.slot, phase.itemId, i)}>
+                      <span>{m.name} {t('level.short', { level: m.level })}</span>
+                      <small>{t('battle.hpShort', { hp: m.hp, max: m.maxHp })}{m.status ? ` · ${t(`battle.badge.${m.status}`)}` : ''}</small>
+                    </button>
+                  );
+                })}
+              </div>
+              <button className="secondary" onClick={() => setPhase({ kind: 'items', slot: phase.slot })}>{t('common.back')}</button>
             </>
           )}
 
@@ -651,12 +719,6 @@ function History({ log, onClose }: { log: LogEntry[]; onClose: () => void }) {
       </div>
     </div>
   );
-}
-
-/** Reservas vivas que aún no se han elegido para cambiar en este turno. */
-function availableReserve(s: BattleState, pending: Action[]): number[] {
-  const used = new Set(pending.filter((a) => a.kind === 'switch').map((a) => (a as { with: number }).with));
-  return liveReserve(s, 'player').filter((i) => !used.has(i));
 }
 
 function HpPlate({ mon }: { mon: Mon }) {

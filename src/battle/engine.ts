@@ -5,6 +5,8 @@
 // Cada turno todos los activos eligen una acción; se ordenan por prioridad y velocidad y se resuelven.
 // De momento los movimientos de estado no hacen nada (los efectos llegarán más adelante).
 
+import { itemById, type ItemDef } from './items.ts';
+
 export type Side = 'player' | 'enemy';
 export type Category = 'physical' | 'special' | 'status';
 
@@ -100,7 +102,9 @@ export type Target = { side: Side; slot: number };
 
 export type Action =
   | { kind: 'move'; slot: number; moveIndex: number; target: Target }
-  | { kind: 'switch'; slot: number; with: number };
+  | { kind: 'switch'; slot: number; with: number }
+  /** Usar un objeto sobre un miembro del propio equipo (`target` = posición en el equipo, 0-7). */
+  | { kind: 'item'; slot: number; itemId: string; target: number };
 
 export type BattleEvent =
   | { type: 'turn'; turn: number }
@@ -125,6 +129,8 @@ export type BattleEvent =
   | { type: 'heal'; side: Side; slot: number; amount: number; hp: number }
   | { type: 'recoil'; side: Side; slot: number; amount: number; hp: number }
   | { type: 'hits'; count: number }
+  | { type: 'item'; side: Side; slot: number; item: string; target: number }
+  | { type: 'revive'; side: Side; slot: number; hp: number }
   | { type: 'end'; winner: Side };
 
 /** El jugador combate con 4 y tiene hasta 4 en reserva. */
@@ -398,38 +404,38 @@ function statusScore(me: Combatant, foe: Combatant, m: BattleMove, chart: Effect
   return score;
 }
 
-/** El enemigo elige, para cada activo vivo, el movimiento más útil (daño esperado o un buen estado) contra un objetivo al azar. */
-export function chooseEnemyActions(state: BattleState, chart: Effectiveness, rng: Rng): Action[] {
-  const actions: Action[] = [];
+/** Elección del enemigo en `slot`: el movimiento más útil (daño esperado o un buen estado) contra un objetivo al azar. */
+export function chooseEnemyAction(state: BattleState, slot: number, chart: Effectiveness, rng: Rng): Action | null {
   const targets = liveActive(state, 'player');
-  if (targets.length === 0) return actions;
+  const me = state.teams.enemy[slot];
+  if (targets.length === 0 || !isAlive(me)) return null;
+  const slotTarget = targets[Math.floor(rng() * targets.length)];
+  const foe = state.teams.player[slotTarget];
 
-  for (const slot of liveActive(state, 'enemy')) {
-    const me = state.teams.enemy[slot];
-    const slotTarget = targets[Math.floor(rng() * targets.length)];
-    const foe = state.teams.player[slotTarget];
-
-    let best = -1;
-    let bestScore = -1;
-    for (const { m, i } of usableMoves(me)) {
-      let score: number;
-      if (m.category === 'status' || !m.power) {
-        score = statusScore(me, foe, m, chart);
-      } else {
-        const acc = (m.accuracy ?? 100) / 100;
-        const stab = me.types.includes(m.type) ? 1.5 : 1;
-        const hits = m.effects ? ((m.effects.minHits ?? 1) + (m.effects.maxHits ?? 1)) / 2 : 1;
-        score = m.power * acc * stab * hits * typeMultiplier(chart, m.type, foe.types);
-        if (m.effects) score += statusScore(me, foe, m, chart) * 0.3;
-      }
-      score *= 0.9 + rng() * 0.2;
-      if (score > bestScore) { bestScore = score; best = i; }
+  let best = -1;
+  let bestScore = -1;
+  for (const { m, i } of usableMoves(me)) {
+    let score: number;
+    if (m.category === 'status' || !m.power) {
+      score = statusScore(me, foe, m, chart);
+    } else {
+      const acc = (m.accuracy ?? 100) / 100;
+      const stab = me.types.includes(m.type) ? 1.5 : 1;
+      const hits = m.effects ? ((m.effects.minHits ?? 1) + (m.effects.maxHits ?? 1)) / 2 : 1;
+      score = m.power * acc * stab * hits * typeMultiplier(chart, m.type, foe.types);
+      if (m.effects) score += statusScore(me, foe, m, chart) * 0.3;
     }
-    // Nada útil que hacer: el primer movimiento con PP (o Forcejeo si no queda ninguno)
-    if (best < 0 || bestScore <= 0) best = usableMoves(me)[0]?.i ?? -1;
-    actions.push({ kind: 'move', slot, moveIndex: best, target: { side: 'player', slot: slotTarget } });
+    score *= 0.9 + rng() * 0.2;
+    if (score > bestScore) { bestScore = score; best = i; }
   }
-  return actions;
+  // Nada útil que hacer: el primer movimiento con PP (o Forcejeo si no queda ninguno)
+  if (best < 0 || bestScore <= 0) best = usableMoves(me)[0]?.i ?? -1;
+  return { kind: 'move', slot, moveIndex: best, target: { side: 'player', slot: slotTarget } };
+}
+
+/** Elecciones de todos los activos enemigos a la vez (para simulaciones). */
+export function chooseEnemyActions(state: BattleState, chart: Effectiveness, rng: Rng): Action[] {
+  return liveActive(state, 'enemy').flatMap((slot) => chooseEnemyAction(state, slot, chart, rng) ?? []);
 }
 
 // ---------- Orden de turno ----------
@@ -533,10 +539,220 @@ function pickTargets(state: BattleState, side: Side, a: Extract<Action, { kind: 
   return [{ side: tSide, slot: tSlot }];
 }
 
+/** ¿Puede usarse el objeto sobre este Pokémon? (la interfaz lo comprueba antes de gastarlo) */
+export function itemUsable(item: ItemDef, c: Combatant | undefined): boolean {
+  if (!c) return false;
+  if (item.kind === 'revive') return c.hp === 0;
+  if (c.hp === 0) return false;
+  if (item.kind === 'heal') return c.hp < c.stats.hp;
+  if (item.cures === 'confusion') return c.confusion > 0;
+  if (item.cures === 'all') return c.status !== null || c.confusion > 0;
+  return c.status === item.cures;
+}
+
+function useItem(state: BattleState, side: Side, a: Extract<Action, { kind: 'item' }>, events: BattleEvent[]) {
+  const item = itemById(a.itemId);
+  const target = state.teams[side][a.target];
+  events.push({ type: 'item', side, slot: a.slot, item: a.itemId, target: a.target });
+  if (!item || !itemUsable(item, target)) {
+    events.push({ type: 'failed', side, slot: a.target });
+    return;
+  }
+  if (item.kind === 'heal') {
+    const amount = Math.min(target.stats.hp - target.hp, item.amount);
+    target.hp += amount;
+    events.push({ type: 'heal', side, slot: a.target, amount, hp: target.hp });
+  } else if (item.kind === 'revive') {
+    target.hp = Math.max(1, Math.floor((target.stats.hp * item.amount) / 100));
+    target.status = null;
+    events.push({ type: 'revive', side, slot: a.target, hp: target.hp });
+  } else {
+    if (target.status && (item.cures === 'all' || item.cures === target.status)) {
+      const ailment = target.status;
+      target.status = null;
+      target.sleepTurns = 0;
+      events.push({ type: 'cured', side, slot: a.target, ailment });
+    }
+    if (target.confusion > 0 && (item.cures === 'all' || item.cures === 'confusion')) {
+      target.confusion = 0;
+      events.push({ type: 'confusionEnd', side, slot: a.target });
+    }
+  }
+}
+
 /**
- * Resuelve un turno completo. `playerActions` puede llevar una acción por cada activo vivo del jugador
- * (los que no tengan acción pasan el turno). Los cambios van siempre antes que los ataques.
- * Modifica `state` y devuelve los sucesos, en orden, para que la interfaz los muestre.
+ * Resuelve UNA acción de un Pokémon (atacar, cambiar o usar un objeto) y añade los sucesos a `events`.
+ * Es lo que usa el combate turno a turno: cada Pokémon actúa cuando le toca.
+ */
+export function performAction(
+  state: BattleState,
+  side: Side,
+  a: Action,
+  chart: Effectiveness,
+  rng: Rng,
+  events: BattleEvent[],
+): void {
+  const team = state.teams[side];
+  const user = team[a.slot];
+  if (!isAlive(user)) return; // lo debilitaron antes de actuar
+
+  if (a.kind === 'switch') {
+    const incoming = team[a.with];
+    if (a.with < state.active[side] || a.with >= MAX_TEAM || !isAlive(incoming)) return;
+    // Al retirarse se pierden los cambios de estadísticas y la confusión (el estado persistente se queda)
+    user.stages = newStages();
+    user.confusion = 0;
+    user.flinched = false;
+    team[a.slot] = incoming;
+    team[a.with] = user;
+    events.push({ type: 'switch', side: side, slot: a.slot, with: a.with, from: user.name, to: incoming.name });
+    return;
+  }
+
+  if (a.kind === 'item') {
+    useItem(state, side, a, events);
+    return;
+  }
+
+  if (!canAct(state, side, a.slot, rng, events)) return;
+  if (state.winner) return;
+
+  // Si hay PP en algún movimiento pero el elegido no tiene, no se hace nada; si no queda ninguno: Forcejeo.
+  const chosen = user.moves[a.moveIndex];
+  const anyPp = usableMoves(user).length > 0;
+  if (chosen && chosen.pp <= 0 && anyPp) {
+    events.push({ type: 'noPp', side: side, slot: a.slot });
+    return;
+  }
+  const move = chosen && chosen.pp > 0 ? chosen : STRUGGLE;
+  if (move !== STRUGGLE) move.pp -= 1;
+  events.push({ type: 'move', side: side, slot: a.slot, move: move.name });
+
+  const targets = pickTargets(state, side, a, move, rng);
+  if (targets.length === 0) return;
+  const fx = move.effects;
+  const damaging = move.category !== 'status' && !!move.power;
+  let acted = false; // ¿hizo algo el movimiento?
+  let totalDamage = 0;
+
+  for (const t of targets) {
+    const target = state.teams[t.side][t.slot];
+    if (!isAlive(target)) continue;
+    const self = t.side === side && t.slot === a.slot;
+
+    // Precisión (los efectos sobre uno mismo no fallan)
+    if (!self && move.accuracy !== null) {
+      const mult = accuracyMultiplier(user.stages.accuracy - target.stages.evasion);
+      if (rng() * 100 >= move.accuracy * mult) {
+        events.push({ type: 'miss', side: side, slot: a.slot });
+        continue;
+      }
+    }
+
+    if (damaging) {
+      const chartFor: Effectiveness = move === STRUGGLE ? () => 1 : chart;
+      const hits = fx && fx.maxHits && fx.maxHits > 1 ? rand(rng, fx.minHits ?? 1, fx.maxHits) : 1;
+      let landed = 0;
+      let dealt = 0;
+      for (let h = 0; h < hits && isAlive(target); h++) {
+        const { damage, effectiveness, crit } = calcDamage(user, target, move, chartFor, rng);
+        if (effectiveness === 0) {
+          if (landed === 0) events.push({ type: 'noEffect', side: t.side, slot: t.slot });
+          break;
+        }
+        dealt += hurt(state, t.side, t.slot, damage, events);
+        landed += 1;
+        events.push({ type: 'damage', side: t.side, slot: t.slot, amount: damage, hp: target.hp, effectiveness, crit });
+      }
+      if (landed === 0) continue;
+      acted = true;
+      totalDamage += dealt;
+      if (landed > 1) events.push({ type: 'hits', count: landed });
+      if (target.hp === 0) {
+        checkFaint(state, t.side, t.slot, events);
+        if (state.winner) break;
+        continue; // un caído no sufre efectos secundarios
+      }
+    }
+
+    // Efectos sobre el objetivo (estado, retroceso, cambios de estadísticas)
+    if (fx) {
+      const sure = !damaging; // los movimientos de estado aplican sus efectos con 100 % si no indican otra cosa
+      const ail = asAilment(fx.ailment);
+      if (ail) {
+        const chance = sure ? fx.ailmentChance || 100 : fx.ailmentChance;
+        if (chance > 0 && rng() * 100 < chance) {
+          if (applyAilment(state, t.side, t.slot, ail, rng, events)) acted = true;
+          else if (sure) events.push({ type: 'failed', side: t.side, slot: t.slot });
+        }
+      }
+      if (damaging && fx.flinchChance > 0 && rng() * 100 < fx.flinchChance) target.flinched = true;
+      if (fx.statChanges.length && fx.statTarget === 'target') {
+        const chance = fx.statChance || 100;
+        if (rng() * 100 < chance) for (const c of fx.statChanges) if (changeStage(state, t.side, t.slot, c.stat, c.change, events)) acted = true;
+      }
+    }
+  }
+  if (state.winner) return;
+
+  // Efectos sobre el propio usuario
+  if (fx && isAlive(user)) {
+    if (fx.statChanges.length && fx.statTarget === 'user' && (!damaging || totalDamage > 0 || targets.some((t) => t.side === side))) {
+      if (rng() * 100 < (fx.statChance || 100)) for (const c of fx.statChanges) if (changeStage(state, side, a.slot, c.stat, c.change, events)) acted = true;
+    }
+    if (fx.healing > 0) {
+      const amount = Math.min(user.stats.hp - user.hp, Math.max(1, Math.floor((user.stats.hp * fx.healing) / 100)));
+      if (amount > 0) { user.hp += amount; events.push({ type: 'heal', side: side, slot: a.slot, amount, hp: user.hp }); acted = true; }
+      else events.push({ type: 'failed', side: side, slot: a.slot });
+    }
+    if (fx.drain !== 0 && totalDamage > 0) {
+      const amount = Math.max(1, Math.floor((totalDamage * Math.abs(fx.drain)) / 100));
+      if (fx.drain > 0) {
+        const gain = Math.min(user.stats.hp - user.hp, amount);
+        if (gain > 0) { user.hp += gain; events.push({ type: 'heal', side: side, slot: a.slot, amount: gain, hp: user.hp }); }
+      } else {
+        const lost = hurt(state, side, a.slot, amount, events);
+        events.push({ type: 'recoil', side: side, slot: a.slot, amount: lost, hp: user.hp });
+        checkFaint(state, side, a.slot, events);
+      }
+    }
+  }
+  if (move === STRUGGLE && totalDamage > 0 && isAlive(user)) {
+    const lost = hurt(state, side, a.slot, Math.max(1, Math.floor(user.stats.hp / 4)), events);
+    events.push({ type: 'recoil', side: side, slot: a.slot, amount: lost, hp: user.hp });
+    checkFaint(state, side, a.slot, events);
+  }
+  if (!damaging && !acted && !fx) events.push({ type: 'status', side: side, slot: a.slot, move: move.name });
+  else if (!damaging && !acted && fx && !events.some((e, i) => i > events.length - 6 && (e.type === 'failed' || e.type === 'miss' || e.type === 'statLimit'))) {
+    events.push({ type: 'status', side: side, slot: a.slot, move: move.name });
+  }
+}
+
+/** Empieza una ronda nueva y devuelve el orden en que actuará cada Pokémon en pie (por velocidad). */
+export function startRound(state: BattleState): { events: BattleEvent[]; order: { side: Side; slot: number }[] } {
+  state.turn += 1;
+  return { events: [{ type: 'turn', turn: state.turn }], order: turnOrder(state) };
+}
+
+/** Fin de ronda: quemaduras y veneno. */
+export function endRound(state: BattleState): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  if (state.winner) return events;
+  for (const o of turnOrder(state)) {
+    const c = state.teams[o.side][o.slot];
+    c.flinched = false;
+    if (!isAlive(c) || (c.status !== 'burn' && c.status !== 'poison')) continue;
+    const amount = hurt(state, o.side, o.slot, Math.max(1, Math.floor(c.stats.hp / (c.status === 'burn' ? 16 : 8))), events);
+    events.push({ type: 'statusDamage', side: o.side, slot: o.slot, ailment: c.status, amount, hp: c.hp });
+    checkFaint(state, o.side, o.slot, events);
+    if (state.winner) break;
+  }
+  return events;
+}
+
+/**
+ * Resuelve un turno completo de golpe (todas las órdenes a la vez). El juego ya no lo usa —va turno a turno
+ * con `performAction`—, pero sirve para simular combates enteros en las pruebas.
  */
 export function resolveTurn(
   state: BattleState,
@@ -545,158 +761,12 @@ export function resolveTurn(
   rng: Rng,
   enemyActions: Action[] = chooseEnemyActions(state, chart, rng),
 ): BattleEvent[] {
-  const events: BattleEvent[] = [];
-  if (state.winner) return events;
-  state.turn += 1;
-  events.push({ type: 'turn', turn: state.turn });
-
-  const queue = buildQueue(state, playerActions, enemyActions).filter((q) => q.action);
-
-  for (const q of queue) {
+  if (state.winner) return [];
+  const { events } = startRound(state);
+  for (const q of buildQueue(state, playerActions, enemyActions).filter((q) => q.action)) {
     if (state.winner) break;
-    const a = q.action!;
-    const team = state.teams[q.side];
-    const user = team[a.slot];
-    if (!isAlive(user)) continue; // lo debilitaron antes de actuar
-
-    if (a.kind === 'switch') {
-      const incoming = team[a.with];
-      if (a.with < state.active[q.side] || a.with >= MAX_TEAM || !isAlive(incoming)) continue;
-      // Al retirarse se pierden los cambios de estadísticas y la confusión (el estado persistente se queda)
-      user.stages = newStages();
-      user.confusion = 0;
-      user.flinched = false;
-      team[a.slot] = incoming;
-      team[a.with] = user;
-      events.push({ type: 'switch', side: q.side, slot: a.slot, with: a.with, from: user.name, to: incoming.name });
-      continue;
-    }
-
-    if (!canAct(state, q.side, a.slot, rng, events)) continue;
-    if (state.winner) break;
-
-    // Si hay PP en algún movimiento pero el elegido no tiene, no se hace nada; si no queda ninguno: Forcejeo.
-    const chosen = user.moves[a.moveIndex];
-    const anyPp = usableMoves(user).length > 0;
-    if (chosen && chosen.pp <= 0 && anyPp) {
-      events.push({ type: 'noPp', side: q.side, slot: a.slot });
-      continue;
-    }
-    const move = chosen && chosen.pp > 0 ? chosen : STRUGGLE;
-    if (move !== STRUGGLE) move.pp -= 1;
-    events.push({ type: 'move', side: q.side, slot: a.slot, move: move.name });
-
-    const targets = pickTargets(state, q.side, a, move, rng);
-    if (targets.length === 0) continue;
-    const fx = move.effects;
-    const damaging = move.category !== 'status' && !!move.power;
-    let acted = false; // ¿hizo algo el movimiento?
-    let totalDamage = 0;
-
-    for (const t of targets) {
-      const target = state.teams[t.side][t.slot];
-      if (!isAlive(target)) continue;
-      const self = t.side === q.side && t.slot === a.slot;
-
-      // Precisión (los efectos sobre uno mismo no fallan)
-      if (!self && move.accuracy !== null) {
-        const mult = accuracyMultiplier(user.stages.accuracy - target.stages.evasion);
-        if (rng() * 100 >= move.accuracy * mult) {
-          events.push({ type: 'miss', side: q.side, slot: a.slot });
-          continue;
-        }
-      }
-
-      if (damaging) {
-        const chartFor: Effectiveness = move === STRUGGLE ? () => 1 : chart;
-        const hits = fx && fx.maxHits && fx.maxHits > 1 ? rand(rng, fx.minHits ?? 1, fx.maxHits) : 1;
-        let landed = 0;
-        let dealt = 0;
-        for (let h = 0; h < hits && isAlive(target); h++) {
-          const { damage, effectiveness, crit } = calcDamage(user, target, move, chartFor, rng);
-          if (effectiveness === 0) {
-            if (landed === 0) events.push({ type: 'noEffect', side: t.side, slot: t.slot });
-            break;
-          }
-          dealt += hurt(state, t.side, t.slot, damage, events);
-          landed += 1;
-          events.push({ type: 'damage', side: t.side, slot: t.slot, amount: damage, hp: target.hp, effectiveness, crit });
-        }
-        if (landed === 0) continue;
-        acted = true;
-        totalDamage += dealt;
-        if (landed > 1) events.push({ type: 'hits', count: landed });
-        if (target.hp === 0) {
-          checkFaint(state, t.side, t.slot, events);
-          if (state.winner) break;
-          continue; // un caído no sufre efectos secundarios
-        }
-      }
-
-      // Efectos sobre el objetivo (estado, retroceso, cambios de estadísticas)
-      if (fx) {
-        const sure = !damaging; // los movimientos de estado aplican sus efectos con 100 % si no indican otra cosa
-        const ail = asAilment(fx.ailment);
-        if (ail) {
-          const chance = sure ? fx.ailmentChance || 100 : fx.ailmentChance;
-          if (chance > 0 && rng() * 100 < chance) {
-            if (applyAilment(state, t.side, t.slot, ail, rng, events)) acted = true;
-            else if (sure) events.push({ type: 'failed', side: t.side, slot: t.slot });
-          }
-        }
-        if (damaging && fx.flinchChance > 0 && rng() * 100 < fx.flinchChance) target.flinched = true;
-        if (fx.statChanges.length && fx.statTarget === 'target') {
-          const chance = fx.statChance || 100;
-          if (rng() * 100 < chance) for (const c of fx.statChanges) if (changeStage(state, t.side, t.slot, c.stat, c.change, events)) acted = true;
-        }
-      }
-    }
-    if (state.winner) break;
-
-    // Efectos sobre el propio usuario
-    if (fx && isAlive(user)) {
-      if (fx.statChanges.length && fx.statTarget === 'user' && (!damaging || totalDamage > 0 || targets.some((t) => t.side === q.side))) {
-        if (rng() * 100 < (fx.statChance || 100)) for (const c of fx.statChanges) if (changeStage(state, q.side, a.slot, c.stat, c.change, events)) acted = true;
-      }
-      if (fx.healing > 0) {
-        const amount = Math.min(user.stats.hp - user.hp, Math.max(1, Math.floor((user.stats.hp * fx.healing) / 100)));
-        if (amount > 0) { user.hp += amount; events.push({ type: 'heal', side: q.side, slot: a.slot, amount, hp: user.hp }); acted = true; }
-        else events.push({ type: 'failed', side: q.side, slot: a.slot });
-      }
-      if (fx.drain !== 0 && totalDamage > 0) {
-        const amount = Math.max(1, Math.floor((totalDamage * Math.abs(fx.drain)) / 100));
-        if (fx.drain > 0) {
-          const gain = Math.min(user.stats.hp - user.hp, amount);
-          if (gain > 0) { user.hp += gain; events.push({ type: 'heal', side: q.side, slot: a.slot, amount: gain, hp: user.hp }); }
-        } else {
-          const lost = hurt(state, q.side, a.slot, amount, events);
-          events.push({ type: 'recoil', side: q.side, slot: a.slot, amount: lost, hp: user.hp });
-          checkFaint(state, q.side, a.slot, events);
-        }
-      }
-    }
-    if (move === STRUGGLE && totalDamage > 0 && isAlive(user)) {
-      const lost = hurt(state, q.side, a.slot, Math.max(1, Math.floor(user.stats.hp / 4)), events);
-      events.push({ type: 'recoil', side: q.side, slot: a.slot, amount: lost, hp: user.hp });
-      checkFaint(state, q.side, a.slot, events);
-    }
-    if (!damaging && !acted && !fx) events.push({ type: 'status', side: q.side, slot: a.slot, move: move.name });
-    else if (!damaging && !acted && fx && !events.some((e, i) => i > events.length - 6 && (e.type === 'failed' || e.type === 'miss' || e.type === 'statLimit'))) {
-      events.push({ type: 'status', side: q.side, slot: a.slot, move: move.name });
-    }
+    performAction(state, q.side, q.action!, chart, rng, events);
   }
-
-  // Fin del turno: quemaduras y veneno; se acaba el retroceso
-  if (!state.winner) {
-    for (const o of turnOrder(state)) {
-      const c = state.teams[o.side][o.slot];
-      c.flinched = false;
-      if (!isAlive(c) || (c.status !== 'burn' && c.status !== 'poison')) continue;
-      const amount = hurt(state, o.side, o.slot, Math.max(1, Math.floor(c.stats.hp / (c.status === 'burn' ? 16 : 8))), events);
-      events.push({ type: 'statusDamage', side: o.side, slot: o.slot, ailment: c.status, amount, hp: c.hp });
-      checkFaint(state, o.side, o.slot, events);
-      if (state.winner) break;
-    }
-  }
+  events.push(...endRound(state));
   return events;
 }
