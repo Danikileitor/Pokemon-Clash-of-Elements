@@ -110,6 +110,18 @@ Mientras no se hayan cargado, el juego usa el identificador en inglés con forma
 movimientos se fijan al cargar un combate o el menú de equipo, así que un cambio de idioma los actualiza en el
 siguiente combate o al reabrir el menú.
 
+### Efectos de los movimientos
+
+Estados alterados (parálisis, quemadura, veneno, sueño, congelación, confusión, retroceso), cambios de
+estadísticas (±6 etapas, incluidas precisión y evasión), drenaje, curación, golpes múltiples y críticos
+elevados salen de los datos de PokéAPI. Se cargan en las columnas de efectos de `moves` con:
+
+```bash
+SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:effects
+```
+
+Sin ese paso los movimientos siguen funcionando, pero sin efectos secundarios.
+
 ## Estructura
 
 | Carpeta | Contenido |
@@ -134,5 +146,5 @@ siguiente combate o al reabrir el menú.
 5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho)
 5b. Menú de equipo en el mapa (botón «Equipo» o Esc): 4 activos y reserva, estadísticas y experiencia, intercambio de puestos guardado en Supabase (función `swap_party_slots`)
 5c. Movimiento por el mapa: WASD/flechas, colisiones, cámara que sigue y animación Idle/Walk en 8 direcciones (hecho; faltan controles táctiles)
-6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Falta: efectos de estado, evoluciones, guardar la vida, objetos
+6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Estados alterados, cambios de estadísticas y barra superior con el orden de turnos hechos. Falta: evoluciones, guardar la vida, objetos
 7. Historia, diálogos y reclutamiento de Pokémon

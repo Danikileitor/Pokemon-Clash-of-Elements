@@ -60,10 +60,19 @@ async function load(table, ids, endpoint) {
   console.log(`${table}: ${ids.length} actualizados, ${withEs} con nombre en español (el resto usará el inglés).`);
 }
 
-const { data: moves, error: me } = await supabase.from('moves').select('id').order('id').limit(5000);
-if (me) throw me;
-const { data: species, error: se } = await supabase.from('species').select('id').order('id').limit(5000);
-if (se) throw se;
+/** Lee todas las filas por páginas (el servidor corta cada respuesta a 1000 filas). */
+async function fetchAll(table, columns) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from(table).select(columns).order('id').range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+
+const moves = await fetchAll('moves', 'id');
+const species = await fetchAll('species', 'id');
 
 console.log('Descargando nombres de movimientos…');
 await load('moves', moves.map((m) => m.id), 'move');

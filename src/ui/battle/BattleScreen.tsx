@@ -3,12 +3,16 @@ import {
   MAX_TEAM,
   PLAYER_ACTIVE,
   autoReplace,
+  chooseEnemyActions,
   createBattle,
   liveActive,
   liveReserve,
+  needsTarget,
   replaceFainted,
   resolveTurn,
+  turnOrder,
   type Action,
+  type Ailment,
   type BattleEvent,
   type BattleState,
   type Combatant,
@@ -21,6 +25,8 @@ import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
 import { typeLabel } from '@/data/typeInfo';
+import { portraitUrl } from '@/lib/sprites';
+import type { TextKey } from '@/i18n';
 
 /** Lo que se ve de cada Pokémon: se actualiza poco a poco mientras se reproducen los sucesos. */
 interface Mon {
@@ -29,10 +35,12 @@ interface Mon {
   level: number;
   hp: number;
   maxHp: number;
+  status: Ailment | null;
+  confused: boolean;
 }
 type View = Record<Side, Mon[]>;
 
-const toMon = (c: Combatant): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp });
+const toMon = (c: Combatant): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp, status: c.status, confused: c.confusion > 0 });
 const snapshot = (s: BattleState): View => ({ player: s.teams.player.map(toMon), enemy: s.teams.enemy.map(toMon) });
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -78,6 +86,14 @@ export function BattleScreen() {
   // Órdenes elegidas en este turno, y reservas ya usadas para cambiar
   const pending = useRef<Action[]>([]);
   const commandOrder = useRef<number[]>([]);
+  /** Lo que hará el enemigo este turno (se decide al empezar la ronda para poder mostrar el orden). */
+  const enemyPlan = useRef<Action[]>([]);
+  /** Barra de orden de turnos: quién actúa y en qué orden; `current` es quien está actuando ahora. */
+  const [order, setOrder] = useState<{ list: { side: Side; slot: number }[]; current: string | null; done: string[] }>({ list: [], current: null, done: [] });
+  const refreshOrder = () => {
+    const st = battle.current;
+    if (st) setOrder({ list: turnOrder(st, pending.current, enemyPlan.current), current: null, done: [] });
+  };
   const alive = useRef(true);
   /** Datos guardados de cada miembro, en el mismo orden que el equipo del motor (se reordena con los cambios). */
   const rows = useRef<PartyRow[]>([]);
@@ -144,6 +160,8 @@ export function BattleScreen() {
   const beginCommands = () => {
     const s = battle.current!;
     pending.current = [];
+    enemyPlan.current = chooseEnemyActions(s, chart.current!, Math.random);
+    refreshOrder();
     commandOrder.current = liveActive(s, 'player');
     const first = commandOrder.current[0];
     setMessage('');
@@ -152,6 +170,7 @@ export function BattleScreen() {
 
   /** Pasa al siguiente Pokémon que debe recibir orden; si no queda ninguno, juega el turno. */
   const nextCommand = (doneSlot: number) => {
+    refreshOrder();
     const order = commandOrder.current;
     const next = order[order.indexOf(doneSlot) + 1];
     if (next === undefined) void playTurn();
@@ -167,6 +186,7 @@ export function BattleScreen() {
       return;
     }
     pending.current = pending.current.filter((a) => a.slot !== order[i - 1]);
+    refreshOrder();
     setPhase({ kind: 'menu', slot: order[i - 1] });
   };
 
@@ -174,8 +194,8 @@ export function BattleScreen() {
     const s = battle.current!;
     const targets = liveActive(s, 'enemy');
     const move = s.teams.player[slot].moves[moveIndex];
-    // Los de estado no necesitan objetivo; con un solo enemigo vivo tampoco se pregunta
-    if (targets.length === 1 || (move && move.category === 'status')) {
+    // Los que no apuntan a un rival concreto no piden objetivo; con un solo enemigo vivo tampoco se pregunta
+    if (targets.length === 1 || (move && !needsTarget(move))) {
       pending.current.push({ kind: 'move', slot, moveIndex, target: { side: 'enemy', slot: targets[0] } });
       nextCommand(slot);
     } else {
@@ -225,12 +245,52 @@ export function BattleScreen() {
         else if (ev.effectiveness < 1) await say(T('battle.notEffective'), 650);
         return;
       }
+      case 'failed':
+        return say(T('battle.failedEffect'), 700);
+      case 'ailment':
+        patchView((n) => (n[ev.side][ev.slot].status = ev.ailment));
+        return say(T(`battle.ailment.${ev.ailment}`, { who: who(ev.side, ev.slot) }), 900);
+      case 'cured':
+        patchView((n) => (n[ev.side][ev.slot].status = null));
+        return say(T(`battle.cured.${ev.ailment}`, { who: who(ev.side, ev.slot) }), 800);
+      case 'confused':
+        patchView((n) => (n[ev.side][ev.slot].confused = true));
+        return say(T('battle.confused', { who: who(ev.side, ev.slot) }), 800);
+      case 'confusionEnd':
+        patchView((n) => (n[ev.side][ev.slot].confused = false));
+        return say(T('battle.confusionEnd', { who: who(ev.side, ev.slot) }), 800);
+      case 'confusionHit':
+        flash(ev.side, ev.slot, 'hit');
+        patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
+        return say(T('battle.confusionHit', { who: who(ev.side, ev.slot), amount: ev.amount }), 900);
+      case 'cantMove':
+        return say(T(`battle.cantMove.${ev.reason}`, { who: who(ev.side, ev.slot) }), 900);
+      case 'statusDamage':
+        flash(ev.side, ev.slot, 'hit');
+        patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
+        return say(T(`battle.statusDamage.${ev.ailment}`, { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
+      case 'stat': {
+        const size = Math.min(3, Math.abs(ev.change));
+        return say(T(`battle.stat.${ev.change > 0 ? 'up' : 'down'}${size}` as TextKey, { who: who(ev.side, ev.slot), stat: T(`battle.statName.${ev.stat}`) }), 800);
+      }
+      case 'statLimit':
+        return say(T(ev.up ? 'battle.stat.maxUp' : 'battle.stat.maxDown', { who: who(ev.side, ev.slot), stat: T(`battle.statName.${ev.stat}`) }), 800);
+      case 'heal':
+        patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
+        return say(T('battle.heal', { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
+      case 'recoil':
+        flash(ev.side, ev.slot, 'hit');
+        patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
+        return say(T('battle.recoil', { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
+      case 'hits':
+        return say(T('battle.hits', { n: ev.count }), 700);
       case 'faint':
         return say(T('battle.fainted', { who: label(ev.side, ev.name) }), 900);
       case 'switch':
         patchView((n) => {
           const team = n[ev.side];
           [team[ev.slot], team[ev.with]] = [team[ev.with], team[ev.slot]];
+          team[ev.with].confused = false;
         });
         if (ev.side === 'player') {
           const r = rows.current;
@@ -245,9 +305,16 @@ export function BattleScreen() {
   const playTurn = async () => {
     const s = battle.current!;
     setPhase({ kind: 'busy' });
-    const events = resolveTurn(s, pending.current, chart.current!, Math.random);
+    const list = turnOrder(s, pending.current, enemyPlan.current);
+    setOrder({ list, current: null, done: [] });
+    const events = resolveTurn(s, pending.current, chart.current!, Math.random, enemyPlan.current);
     for (const ev of events) {
       if (!alive.current) return;
+      // Marca en la barra quién está actuando
+      if ('side' in ev && (ev.type === 'move' || ev.type === 'cantMove' || ev.type === 'switch' || ev.type === 'noPp' || ev.type === 'confusionHit')) {
+        const key = `${ev.side}:${ev.slot}`;
+        setOrder((o) => ({ ...o, current: key, done: o.current && o.current !== key ? [...o.done, o.current] : o.done }));
+      }
       await showEvent(ev);
     }
     if (!alive.current) return;
@@ -398,6 +465,25 @@ export function BattleScreen() {
 
   return (
     <main className={`battle ${enemyCards.length > 4 ? 'battle--crowd' : ''}`}>
+      <ol className="battle__order" aria-label={t('battle.order')}>
+        {order.list.map((o) => {
+          const m = view[o.side][o.slot];
+          if (!m) return null;
+          const key = `${o.side}:${o.slot}`;
+          const cls = [
+            'orderchip',
+            `orderchip--${o.side}`,
+            order.current === key ? 'orderchip--now' : '',
+            order.done.includes(key) ? 'orderchip--done' : '',
+            m.hp === 0 ? 'orderchip--fainted' : '',
+          ].join(' ');
+          return (
+            <li key={key} className={cls} title={label(o.side, m.name)}>
+              <img src={portraitUrl(m.speciesId)} alt="" width={40} height={40} draggable={false} />
+            </li>
+          );
+        })}
+      </ol>
       <section className="battle__field">
         <div className="battle__enemies" style={{ gridTemplateColumns: `repeat(${enemyCols}, minmax(0, 1fr))` }}>
           {enemyCards.map((m, i) => (
@@ -432,12 +518,6 @@ export function BattleScreen() {
       </section>
 
       <section className="battle__panel">
-        <div className="battle__message" aria-live="polite">
-          {message || ' '}
-          <button type="button" className="battle__history-btn" onClick={() => setHistoryOpen(true)}>
-            {t('battle.history')}
-          </button>
-        </div>
         <div className="battle__menu">
           {phase.kind === 'menu' && (
             <>
@@ -513,6 +593,26 @@ export function BattleScreen() {
 
           {phase.kind === 'over' && <button onClick={endBattle}>{t('common.continue')}</button>}
         </div>
+
+        <div className="battle__team" aria-label={t('battle.team')}>
+          {view.player.map((m, i) => (
+            <div
+              key={i}
+              className={`teamchip ${i === activeSlot ? 'teamchip--turn' : ''} ${i >= s.active.player ? 'teamchip--reserve' : ''} ${m.hp === 0 ? 'teamchip--fainted' : ''}`}
+              title={`${m.name} ${t('level.short', { level: m.level })} · ${t('battle.hpShort', { hp: m.hp, max: m.maxHp })}`}
+            >
+              <img src={portraitUrl(m.speciesId)} alt="" width={48} height={48} draggable={false} />
+              <span className="teamchip__hp"><i style={{ width: `${(m.hp / m.maxHp) * 100}%` }} /></span>
+            </div>
+          ))}
+        </div>
+
+        <div className="battle__message" aria-live="polite">
+          {message || ' '}
+          <button type="button" className="battle__history-btn" onClick={() => setHistoryOpen(true)}>
+            {t('battle.history')}
+          </button>
+        </div>
       </section>
 
       {historyOpen && <History log={log} onClose={() => setHistoryOpen(false)} />}
@@ -524,7 +624,10 @@ export function BattleScreen() {
 function History({ log, onClose }: { log: LogEntry[]; onClose: () => void }) {
   const t = useT();
   const end = useRef<HTMLLIElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [log.length]);
+  useEffect(() => {
+    // Sin devolver nada: el valor de scrollIntoView se interpretaría como función de limpieza
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [log.length]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -570,6 +673,12 @@ function HpPlate({ mon }: { mon: Mon }) {
         <div className={`hp__fill hp__fill--${tone}`} style={{ width: `${pct}%` }} />
       </div>
       <div className="hp__num">{mon.hp}/{mon.maxHp}</div>
+      {mon.hp > 0 && (mon.status || mon.confused) && (
+        <div className="hp__badges">
+          {mon.status && <span className={`badge badge--${mon.status}`}>{t(`battle.badge.${mon.status}`)}</span>}
+          {mon.confused && <span className="badge badge--confusion">{t('battle.badge.confusion')}</span>}
+        </div>
+      )}
     </div>
   );
 }

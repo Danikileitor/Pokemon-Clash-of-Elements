@@ -1,6 +1,15 @@
 import { supabase } from '@/lib/supabase';
 import { localName } from '@/data/names';
-import { calcStats, type BattleMove, type Combatant, type Effectiveness } from '@/battle/engine';
+import {
+  calcStats,
+  newVolatile,
+  type BattleMove,
+  type Combatant,
+  type Effectiveness,
+  type MoveEffects,
+  type MoveTarget,
+  type StageStat,
+} from '@/battle/engine';
 
 function client() {
   if (!supabase) throw new Error('Supabase no está configurado.');
@@ -45,6 +54,72 @@ interface MoveRow {
   accuracy: number | null;
   pp: number;
   priority: number;
+  ailment: string | null;
+  ailment_chance: number | null;
+  flinch_chance: number | null;
+  stat_chance: number | null;
+  stat_changes: { stat: string; change: number }[] | null;
+  effect_category: string | null;
+  target: string | null;
+  drain: number | null;
+  healing: number | null;
+  crit_rate: number | null;
+  min_hits: number | null;
+  max_hits: number | null;
+}
+
+const MOVE_COLUMNS =
+  'id, name, name_es, name_en, type, category, power, accuracy, pp, priority, ailment, ailment_chance, flinch_chance, stat_chance, stat_changes, effect_category, target, drain, healing, crit_rate, min_hits, max_hits';
+
+const STAT_NAMES: Record<string, StageStat> = {
+  attack: 'attack',
+  defense: 'defense',
+  'special-attack': 'spAttack',
+  'special-defense': 'spDefense',
+  speed: 'speed',
+  accuracy: 'accuracy',
+  evasion: 'evasion',
+};
+
+function mapTarget(t: string | null): MoveTarget {
+  switch (t) {
+    case 'user':
+    case 'user-or-ally':
+    case 'users-field':
+      return 'user';
+    case 'all-opponents':
+    case 'all-other-pokemon':
+    case 'all-pokemon':
+      return 'all-opponents';
+    case 'random-opponent':
+      return 'random-opponent';
+    default:
+      return 'selected';
+  }
+}
+
+/** Convierte las columnas de efectos de un movimiento en lo que entiende el motor. */
+function toEffects(m: MoveRow): MoveEffects {
+  const target = mapTarget(m.target);
+  const cat = m.effect_category ?? '';
+  const statChanges = (m.stat_changes ?? []).flatMap((c) => {
+    const stat = STAT_NAMES[c.stat];
+    return stat && c.change ? [{ stat, change: c.change }] : [];
+  });
+  return {
+    target,
+    ailment: m.ailment && m.ailment !== 'none' ? m.ailment : null,
+    ailmentChance: m.ailment_chance ?? 0,
+    flinchChance: m.flinch_chance ?? 0,
+    statChanges,
+    statChance: m.stat_chance ?? 0,
+    statTarget: cat === 'damage+raise' ? 'user' : cat === 'damage+lower' ? 'target' : target === 'user' ? 'user' : 'target',
+    drain: m.drain ?? 0,
+    healing: m.healing ?? 0,
+    critRate: m.crit_rate ?? 0,
+    minHits: m.min_hits,
+    maxHits: m.max_hits,
+  };
 }
 
 /** Hasta 4 movimientos: los últimos que habría aprendido a ese nivel, con al menos uno ofensivo si lo tiene. */
@@ -69,6 +144,7 @@ function pickMoves(learned: { level: number; move: MoveRow }[], level: number): 
     pp: m.pp,
     maxPp: m.pp,
     priority: m.priority,
+    effects: toEffects(m),
   }));
 }
 
@@ -78,20 +154,17 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
   const ids = [...new Set(specs.map((s) => s.speciesId))];
   const db = client();
 
-  const [speciesRes, movesRes] = await Promise.all([
+  // Una consulta por especie: cada una cabe de sobra en el límite de 1000 filas de la API
+  const [speciesRes, ...movesRes] = await Promise.all([
     db.from('species').select('id, name, name_es, name_en, types, hp, attack, defense, sp_attack, sp_defense, speed').in('id', ids),
-    db
-      .from('species_moves')
-      .select('species_id, learn_level, moves(id, name, name_es, name_en, type, category, power, accuracy, pp, priority)')
-      .in('species_id', ids)
-      .limit(5000),
+    ...ids.map((id) => db.from('species_moves').select(`species_id, learn_level, moves(${MOVE_COLUMNS})`).eq('species_id', id)),
   ]);
   if (speciesRes.error) throw new Error(speciesRes.error.message);
-  if (movesRes.error) throw new Error(movesRes.error.message);
+  for (const r of movesRes) if (r.error) throw new Error(r.error.message);
 
   const bySpecies = new Map(speciesRes.data.map((s) => [s.id, s]));
   const learnsets = new Map<number, { level: number; move: MoveRow }[]>();
-  for (const row of movesRes.data) {
+  for (const row of movesRes.flatMap((r) => r.data ?? [])) {
     const move = row.moves as unknown as MoveRow | null;
     if (!move) continue;
     const list = learnsets.get(row.species_id) ?? [];
@@ -107,6 +180,7 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
       level,
     );
     return {
+      ...newVolatile(),
       speciesId,
       name: localName(sp),
       types: sp.types,

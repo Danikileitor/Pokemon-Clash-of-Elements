@@ -25,9 +25,18 @@ let speciesNames: Promise<Map<number, NameSet>> | null = null;
 export function loadSpeciesNames(): Promise<Map<number, NameSet>> {
   speciesNames ??= (async () => {
     if (!supabase) throw new Error('Supabase no está configurado.');
-    const { data, error } = await supabase.from('species').select('id, name, name_es, name_en').order('id').limit(2000);
-    if (error) throw new Error(error.message);
-    return new Map(data.map((r) => [r.id, r as NameSet]));
+    // El servidor corta cada respuesta a 1000 filas: se lee por páginas
+    const map = new Map<number, NameSet>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from('species')
+        .select('id, name, name_es, name_en')
+        .order('id')
+        .range(from, from + 999);
+      if (error) throw new Error(error.message);
+      for (const r of data) map.set(r.id, r as NameSet);
+      if (data.length < 1000) return map;
+    }
   })().catch((e) => {
     speciesNames = null;
     throw e;
