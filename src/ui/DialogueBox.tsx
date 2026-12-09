@@ -6,6 +6,7 @@ import { CAST } from '@/story/cast';
 import type { Text } from '@/story/types';
 import { Portrait } from '@/ui/Portrait';
 import { sfx } from '@/game/sfx';
+import { KeyText, plainKeys } from '@/ui/KeyText';
 
 /** Velocidad de la máquina de escribir (caracteres por segundo). */
 const CPS = 42;
@@ -26,7 +27,8 @@ export function DialogueBox() {
   const starterId = useGame((s) => s.starterId);
 
   const step = runner?.current ?? null;
-  const full = step?.kind === 'say' ? storyText(step.text, lang, hero) : '';
+  const raw = step?.kind === 'say' ? storyText(step.text, lang, hero) : '';
+  const full = plainKeys(raw); // sin marcas de tecla: sirve para medir cuánto texto falta por escribir
   const [shown, setShown] = useState(0);
   const done = shown >= full.length;
   const doneRef = useRef(done);
@@ -87,11 +89,11 @@ export function DialogueBox() {
   if (step.kind === 'choice') {
     return (
       <div className="dialogue dialogue--choice" role="dialog">
-        {step.prompt && <p className="dialogue__prompt">{storyText(step.prompt, lang, hero)}</p>}
+        {step.prompt && <p className="dialogue__prompt"><KeyText text={storyText(step.prompt, lang, hero)} /></p>}
         <div className="dialogue__options">
           {step.options.map((o, i) => (
             <button key={i} onClick={() => pick(i)}>
-              <kbd>{i + 1}</kbd> {storyText(o.text, lang, hero)}
+              <kbd className="key">{i + 1}</kbd> <KeyText text={storyText(o.text, lang, hero)} />
             </button>
           ))}
         </div>
@@ -106,7 +108,7 @@ export function DialogueBox() {
   if (step.who === 'narrator') {
     return (
       <div className="dialogue dialogue--narrator" role="dialog" onClick={advanceOrFinish}>
-        <p>{full.slice(0, shown)}</p>
+        <p><KeyText text={raw} limit={shown} /></p>
         {done && <span className="dialogue__more" aria-hidden="true">▼</span>}
       </div>
     );
@@ -119,7 +121,7 @@ export function DialogueBox() {
       )}
       <div className="dialogue__body">
         {name && <div className="dialogue__name">{name}</div>}
-        <p>{full.slice(0, shown)}</p>
+        <p><KeyText text={raw} limit={shown} /></p>
         {done && <span className="dialogue__more" aria-hidden="true">▼</span>}
       </div>
     </div>

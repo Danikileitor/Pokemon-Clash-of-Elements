@@ -423,7 +423,6 @@ html, body, #root {
   cursor: pointer;
 }
 .team-button:hover { background: rgba(30, 40, 72, 0.95); }
-.team-button kbd { padding: 0 0.35rem; border: 1px solid #3a4468; border-radius: 4px; font-size: 0.7rem; opacity: 0.7; }
 
 .team {
   position: fixed;
@@ -630,7 +629,6 @@ html, body, #root {
 .dialogue__prompt { font-weight: 700; }
 .dialogue__options { display: flex; flex-direction: column; gap: 0.4rem; }
 .dialogue__options button { text-align: left; }
-.dialogue kbd { display: inline-block; min-width: 1.4em; margin-right: 0.4rem; padding: 0 0.3em; text-align: center; border: 1px solid #3a4468; border-radius: 4px; background: #1b2340; font-size: 0.8em; }
 @keyframes dialogue-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .dialogue--narrator { animation: dialogue-fade 0.6s ease-out; }
 @keyframes dialogue-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -639,7 +637,6 @@ html, body, #root {
 
 /* Aviso de interacción en el mundo */
 .world-prompt { position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%); z-index: 20; padding: 0.35rem 0.9rem; border-radius: 999px; background: #0b1226e6; border: 1px solid #ffcb05; font-size: 0.9rem; pointer-events: none; }
-.world-prompt kbd { display: inline-block; min-width: 1.4em; margin-right: 0.3rem; padding: 0 0.3em; text-align: center; border: 1px solid #ffcb05; border-radius: 4px; color: #ffcb05; font-weight: 700; }
 
 /* «Cargando…» centrado en la pantalla */
 .loading-center { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; opacity: 0.8; pointer-events: none; }
@@ -677,3 +674,8 @@ html, body, #root {
 .evo__buttons button { padding: 0.5rem 1rem; border: 0; border-radius: 8px; background: #ffb347; color: #1a1204; font: inherit; cursor: pointer; }
 .evo__buttons button.secondary { background: #1b2340; color: #f2f4ff; border: 1px solid #3a4468; }
 @media (prefers-reduced-motion: reduce) { .evo__stage--anim .evo__sprite { animation: none; } }
+
+/* Badge de tecla (el mismo en el aviso «E · Hablar», los diálogos y los menús) */
+kbd { display: inline-block; min-width: 1.4em; margin: 0 0.15em; padding: 0 0.3em; text-align: center; border: 1px solid #ffcb05; border-radius: 4px; color: #ffcb05; font-family: inherit; font-size: 0.85em; font-weight: 700; line-height: 1.4; }
+.world-prompt kbd, .dialogue__options kbd { margin-right: 0.3rem; }
+.count-badge { display: inline-block; margin-left: 0.3rem; padding: 0 0.45rem; border: 1px solid #3a4468; border-radius: 999px; background: #1b2340; font-size: 0.75em; opacity: 0.9; }

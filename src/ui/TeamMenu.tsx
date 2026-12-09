@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
 import { dialogueActive } from '@/game/dialogue';
 import { cleanNickname, loadPartyInfo, NICKNAME_MAX, saveHeldItem, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
@@ -6,8 +6,8 @@ import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
 import { HELD_ITEMS, ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
-import { MAX_ACTIVE } from '@/data/types';
-import { useT, type TextKey } from '@/i18n';
+import { MAX_ACTIVE, MAX_PARTY } from '@/data/types';
+import { useLang, useT, type TextKey } from '@/i18n';
 
 const STAT_LABELS: [keyof PartyMemberInfo['stats'], TextKey][] = [
   ['hp', 'stat.hp'],
@@ -27,6 +27,7 @@ export function TeamMenu() {
   const setOpen = useGame((s) => s.setTeamOpen);
   const saveId = useGame((s) => s.saveId);
   const t = useT();
+  const lang = useLang((s) => s.lang);
 
   const [party, setParty] = useState<PartyMemberInfo[] | null>(null);
   /** Pokémon cuyos datos se ven (pinchar solo selecciona). */
@@ -60,6 +61,14 @@ export function TeamMenu() {
     setParty(null);
     void reload();
   }, [open, reload]);
+
+  // Los nombres de especies y habilidades se leen ya traducidos: al cambiar de idioma con el menú abierto se recargan
+  const lastLang = useRef(lang);
+  useEffect(() => {
+    if (lastLang.current === lang) return;
+    lastLang.current = lang;
+    if (open) void reload();
+  }, [lang, open, reload]);
 
   // Esc abre y cierra; al salir del mapa el menú se cierra
   useEffect(() => {
@@ -196,8 +205,8 @@ export function TeamMenu() {
             {party && (
               <div className="team__body">
                 <div className="team__lists">
-                  <Section title={t('team.active')} members={active} selected={selected} swapping={swapping} onPick={pick} />
-                  <Section title={t('team.reserve')} members={reserve} selected={selected} swapping={swapping} onPick={pick} empty={t('team.noReserve')} />
+                  <Section title={t('team.active')} max={MAX_ACTIVE} members={active} selected={selected} swapping={swapping} onPick={pick} />
+                  <Section title={t('team.reserve')} max={MAX_PARTY - MAX_ACTIVE} members={reserve} selected={selected} swapping={swapping} onPick={pick} empty={t('team.noReserve')} />
                   <h3 className="team__section">{t('team.items')}</h3>
                   <div className="team__items">
                     {ITEMS.filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (
@@ -257,6 +266,7 @@ export function TeamMenu() {
 
 function Section({
   title,
+  max,
   members,
   selected,
   swapping,
@@ -264,6 +274,8 @@ function Section({
   empty,
 }: {
   title: string;
+  /** Plazas de la sección (para mostrar «ocupadas/plazas»). */
+  max: number;
   members: PartyMemberInfo[];
   selected: string | null;
   swapping: boolean;
@@ -273,7 +285,7 @@ function Section({
   const t = useT();
   return (
     <section>
-      <h3 className="team__section">{title}</h3>
+      <h3 className="team__section">{title} <span className="count-badge">{members.length}/{max}</span></h3>
       {members.length === 0 && empty && <p className="team__empty">{empty}</p>}
       <div className="team__grid">
         {members.map((m) => (
