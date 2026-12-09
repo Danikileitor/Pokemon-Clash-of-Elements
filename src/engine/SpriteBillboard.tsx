@@ -71,6 +71,7 @@ function useSpriteMaterial(anim: SpriteAnim | null) {
     m.alphaTest = 0.5;
     m.cull = CULLFACE_NONE;
     m.update();
+    applyFrame(anim, m, 0, 0); // desde el primer instante se ve un solo frame (no la hoja entera)
     return m;
   }, [anim, app]);
 
@@ -112,41 +113,38 @@ function applyFrame(a: SpriteAnim, m: StandardMaterial, index: number, dir: numb
  */
 export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'MainCamera' }: Props) {
   const app = useApp();
-  const [idle, setIdle] = useState<SpriteAnim | null>(null);
-  const [walk, setWalk] = useState<SpriteAnim | null>(null);
-  const [hop, setHop] = useState<SpriteAnim | null>(null);
+  // Las tres animaciones se cambian a la vez, y solo cuando ya han cargado todas: mientras tanto sigue
+  // viéndose el sprite anterior (nada de hojas a medio cargar al cambiar de Pokémon).
+  const [anims, setAnims] = useState<{ idle: SpriteAnim | null; walk: SpriteAnim | null; hop: SpriteAnim | null }>({
+    idle: null,
+    walk: null,
+    hop: null,
+  });
+  const { idle, walk, hop } = anims;
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    setIdle(null);
-    setWalk(null);
-    setHop(null);
     setFailed(false);
-    loadSpriteAnim(dexId, ['Idle', 'Walk'])
-      .then((a) => !cancelled && setIdle(a))
+    Promise.all([
+      loadSpriteAnim(dexId, ['Idle', 'Walk']),
+      // Walk y Hop son opcionales: sin Walk se anda con Idle; sin Hop, el salto solo sube y baja.
+      loadSpriteAnim(dexId, ['Walk']).catch(() => null),
+      loadSpriteAnim(dexId, ['Hop']).catch(() => null),
+    ])
+      .then(([i, w, h]) => {
+        if (cancelled) return;
+        actor.hopSeconds = h ? h.durations.reduce((sum, d) => sum + d, 0) / 60 : undefined;
+        setAnims({ idle: i, walk: w, hop: h });
+      })
       .catch((e) => {
         console.warn(`[SpriteBillboard] ${e instanceof Error ? e.message : e}`);
         if (!cancelled) setFailed(true);
       });
-    // Walk es opcional: si falta, se anda con la animación Idle.
-    loadSpriteAnim(dexId, ['Walk'])
-      .then((a) => !cancelled && setWalk(a))
-      .catch(() => {});
-    // Hop (el salto) también es opcional: sin ella se sube y baja con la animación actual.
-    loadSpriteAnim(dexId, ['Hop'])
-      .then((a) => {
-        if (cancelled) return;
-        actor.hopSeconds = a.durations.reduce((sum, d) => sum + d, 0) / 60;
-        setHop(a);
-      })
-      .catch(() => {
-        actor.hopSeconds = undefined;
-      });
     return () => {
       cancelled = true;
     };
-  }, [dexId]);
+  }, [dexId, actor]);
 
   const idleMaterial = useSpriteMaterial(idle);
   const walkMaterial = useSpriteMaterial(walk);
@@ -158,6 +156,11 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
   const walkRef = useRef<PcEntity>(null);
   const hopRef = useRef<PcEntity>(null);
   const state = useRef({ mode: 'idle' as Mode, index: 0, ticks: 0, lastDir: -1 });
+
+  // Con un Pokémon nuevo la animación empieza de cero
+  useEffect(() => {
+    state.current = { mode: 'idle', index: 0, ticks: 0, lastDir: -1 };
+  }, [anims]);
 
   // El callback de 'update' se registra una sola vez: todo lo que cambia se lee desde esta ref.
   const live = useRef({ idle, walk, hop, idleMaterial, walkMaterial, hopMaterial });

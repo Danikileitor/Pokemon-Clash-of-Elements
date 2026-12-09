@@ -219,6 +219,7 @@ segundo, el tercero vuelve a 0.
 | 0.23 | Sistema de diálogos: retratos con expresión, máquina de escribir, elecciones, banderas de historia guardadas |
 | 0.24 | Capítulo 1 «El Eco del Prado»: PNJ (E para hablar), Círculo de Piedra y escenas disparadas por casilla |
 | 0.25 | Menú de equipo: seleccionar sin cambiar + botón «Cambiar de puesto», barra de vida, habilidad y objeto equipado (Restos, Baya Aranja). Mundo: salto con Espacio y sprite del Pokémon líder. Combate: equipos abajo, botones de colores y mensaje siempre visible. «Cargando» centrado |
+| 0.25.1 | Al cambiar el Pokémon líder, el sprite nuevo solo aparece cuando ha cargado entero (sin ver la hoja de frames) |
 
 ## Diálogos e historia
 
