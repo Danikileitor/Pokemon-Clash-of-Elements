@@ -26,6 +26,7 @@
   --font-dialog: 'Pixelify Sans', system-ui, sans-serif;
   --font-subtitle: 'Pokemon GB', 'Pixelify Sans', monospace;
   font-family: var(--font-dialog);
+  font-feature-settings: "frac" 0;
 }
 
 button, input { font-family: inherit; }
