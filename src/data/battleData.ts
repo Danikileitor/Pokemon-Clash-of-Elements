@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { localName } from '@/data/names';
 import { STARTER_KIT } from '@/battle/items';
+import { applyMoveOrder } from '@/battle/moveOrder';
 import type { DropRow } from '@/battle/loot';
 import {
   calcStats,
@@ -195,6 +196,12 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
   });
 }
 
+/** Los movimientos de un miembro del equipo (los que usa en combate), en el orden elegido por el jugador. */
+export async function loadMemberMoves(speciesId: number, level: number, order: number[] | null): Promise<BattleMove[]> {
+  const [c] = await loadCombatants([{ speciesId, level }]);
+  return applyMoveOrder(c.moves, order);
+}
+
 /** Un Pokémon del equipo tal y como está guardado. */
 export interface PartyRow {
   id: string;
@@ -217,7 +224,7 @@ export interface PartyRow {
 export async function loadPlayerParty(saveId: string): Promise<{ combatants: Combatant[]; rows: PartyRow[] }> {
   const { data, error } = await client()
     .from('party_members')
-    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item')
+    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, move_order')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
@@ -229,6 +236,7 @@ export async function loadPlayerParty(saveId: string): Promise<{ combatants: Com
     rows[i].hp = c.hp;
     if (rows[i].nickname) c.name = rows[i].nickname!;
     c.heldItem = rows[i].heldItem;
+    c.moves = applyMoveOrder(c.moves, data[i].move_order); // el orden elegido en el menú de equipo
     // Los caídos no arrastran estados; quien se durmió sigue dormido unos turnos más
     c.status = c.hp > 0 ? rows[i].status : null;
     if (c.status === 'sleep') c.sleepTurns = 2;

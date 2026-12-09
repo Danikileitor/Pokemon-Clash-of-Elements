@@ -223,6 +223,7 @@ segundo, el tercero vuelve a 0.
 | 0.26 | Evoluciones: al terminar un combate evolucionan quienes han subido de nivel y lo alcanzan (con elección si hay varias ramas, y botón Parar) |
 | 0.26.1 | Teclas como badge (`[[E]]` en los textos, igual que «E · Hablar»), contadores 1/4 en En combate y Reserva, y las habilidades y nombres del menú de equipo se traducen al cambiar de idioma con el menú abierto |
 | 0.27 | Liberar Pokémon desde el menú de equipo (no el inicial —ni evolucionado—, ni los unidos por la historia; el objeto equipado vuelve a la mochila) |
+| 0.28 | Menú de equipo con páginas (Datos / Movimientos): se ven los movimientos de cada Pokémon y se reordenan; el orden se guarda y sale así en combate |
 
 ## Diálogos e historia
 

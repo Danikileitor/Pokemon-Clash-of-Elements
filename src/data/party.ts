@@ -32,6 +32,8 @@ export interface PartyMemberInfo {
   ability: { name: string; desc: string | null } | null;
   /** Objeto equipado (id del catálogo) o null. */
   heldItem: string | null;
+  /** Orden elegido de sus movimientos (ids), o null = el de por defecto. */
+  moveOrder: number[] | null;
   /** El Pokémon inicial: no se puede liberar. */
   isStarter: boolean;
   /** Unido por la historia: no se puede liberar. */
@@ -79,7 +81,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
   const db = client();
   const { data: rows, error } = await db
     .from('party_members')
-    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, is_starter, story_locked')
+    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, is_starter, story_locked, move_order')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
@@ -114,6 +116,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
       ),
       ability: abilities.get(r.species_id) ?? null,
       heldItem: (r.held_item as string | null) ?? null,
+      moveOrder: (r.move_order as number[] | null) ?? null,
       isStarter: r.is_starter,
       storyLocked: r.story_locked,
       status: r.current_hp > 0 ? ((r.status as Ailment | null) ?? null) : null,
@@ -176,5 +179,11 @@ export async function loadLeadSpecies(saveId: string): Promise<number | null> {
 /** Libera a un miembro del equipo (su objeto equipado vuelve a la mochila y los huecos se recolocan). */
 export async function releaseMember(id: string): Promise<void> {
   const { error } = await client().rpc('release_party_member', { p_member: id });
+  if (error) throw new Error(error.message);
+}
+
+/** Guarda el orden de los movimientos de un miembro del equipo. */
+export async function saveMoveOrder(id: string, order: number[]): Promise<void> {
+  const { error } = await client().from('party_members').update({ move_order: order }).eq('id', id);
   if (error) throw new Error(error.message);
 }

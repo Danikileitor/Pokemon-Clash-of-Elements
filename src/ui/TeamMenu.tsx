@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
 import { dialogueActive } from '@/game/dialogue';
-import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveHeldItem, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
-import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
+import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveHeldItem, saveMemberState, saveMoveOrder, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { loadBag, loadMemberMoves, saveItemQuantity, type Bag } from '@/data/battleData';
+import type { BattleMove } from '@/battle/engine';
 import { HELD_ITEMS, ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
@@ -274,6 +275,7 @@ export function TeamMenu() {
                     }}
                     onEquip={(id) => void equip(detail, id)}
                     onRelease={() => void release(detail)}
+                    onMoveOrder={(order) => setParty((p) => p && p.map((m) => (m.id === detail.id ? { ...m, moveOrder: order } : m)))}
                     onlyOne={party.length <= 1}
                     onRename={(name) => void rename(detail, name)}
                   />
@@ -338,6 +340,7 @@ function Detail({
   onSwap,
   onEquip,
   onRelease,
+  onMoveOrder,
   onlyOne,
   onRename,
 }: {
@@ -347,6 +350,7 @@ function Detail({
   onSwap: () => void;
   onEquip: (itemId: string | null) => void;
   onRelease: () => void;
+  onMoveOrder: (order: number[]) => void;
   /** Es el último Pokémon del equipo. */
   onlyOne: boolean;
   onRename: (name: string) => void;
@@ -354,6 +358,7 @@ function Detail({
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [page, setPage] = useState<'info' | 'moves'>('info');
   const protectedReason = member.isStarter ? t('team.releaseStarter') : member.storyLocked ? t('team.releaseStory') : onlyOne ? t('team.releaseLast') : null;
   const [draft, setDraft] = useState(member.nickname ?? '');
   const commit = () => {
@@ -366,6 +371,15 @@ function Detail({
   const pct = Math.min(100, Math.round(((member.exp - member.expThis) / span) * 100));
   return (
     <aside className="team__detail">
+      <div className="team__tabs" role="tablist">
+        {(['info', 'moves'] as const).map((p) => (
+          <button key={p} type="button" role="tab" aria-selected={page === p} className={page === p ? 'team__tab team__tab--on' : 'team__tab'} onClick={() => setPage(p)}>
+            {t(p === 'info' ? 'team.tab.info' : 'team.tab.moves')}
+          </button>
+        ))}
+      </div>
+      {page === 'moves' ? <MovesPage member={member} onOrder={onMoveOrder} /> : (
+      <>
       <Portrait speciesId={member.speciesId} size={96} hp={member.hp} maxHp={member.stats.hp} status={member.status} />
       {editing ? (
         <form
@@ -449,6 +463,8 @@ function Detail({
         <div className="hp__row"><span>{t('team.exp')}</span><span>{member.exp - member.expThis}/{span}</span></div>
         <div className="hp__bar"><div className="hp__fill hp__fill--ok" style={{ width: `${pct}%`, background: '#4aa8ff' }} /></div>
       </div>
+      </>
+      )}
       <button type="button" className="team__swap" onClick={onSwap}>{swapping ? t('team.swapCancel') : t('team.swap')}</button>
       {protectedReason ? (
         <p className="team__protected">{protectedReason}</p>
@@ -464,5 +480,64 @@ function Detail({
         <button type="button" className="team__release" onClick={() => setConfirming(true)}>{t('team.release')}</button>
       )}
     </aside>
+  );
+}
+
+/** Página «Movimientos»: los que usa en combate, con sus datos, y flechas para cambiarles el orden. */
+function MovesPage({ member, onOrder }: { member: PartyMemberInfo; onOrder: (order: number[]) => void }) {
+  const t = useT();
+  const [moves, setMoves] = useState<BattleMove[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadMemberMoves(member.speciesId, member.level, member.moveOrder)
+      .then((m) => !cancelled && setMoves(m))
+      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      cancelled = true;
+    };
+    // Solo al abrir la página: el orden se mantiene en el estado local mientras se reordena
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [member.id, member.speciesId, member.level]);
+
+  const move = async (from: number, to: number) => {
+    if (!moves || to < 0 || to >= moves.length) return;
+    const next = [...moves];
+    [next[from], next[to]] = [next[to], next[from]];
+    setMoves(next);
+    const order = next.map((m) => m.id);
+    onOrder(order);
+    try {
+      await saveMoveOrder(member.id, order);
+    } catch (e) {
+      setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
+    }
+  };
+
+  if (error) return <p className="quiz__msg quiz__msg--error">{error}</p>;
+  if (!moves) return <p>{t('common.loading')}</p>;
+  if (moves.length === 0) return <p className="team__empty">{t('moves.none')}</p>;
+  return (
+    <div className="team__moves">
+      <p className="team__movehint">{t('moves.hint')}</p>
+      <ol>
+        {moves.map((m, i) => (
+          <li key={m.id}>
+            <div className="team__moveinfo">
+              <span className="team__movename">{m.name}</span>
+              <span className="chip" style={{ background: typeColor(m.type) }}>{typeLabel(m.type)}</span>
+              <small>
+                {t(`moves.cat.${m.category}` as TextKey)} · {t('moves.power')} {m.power ?? '—'} · {t('moves.accuracy')} {m.accuracy ?? '—'} · {t('moves.pp')} {m.maxPp}
+              </small>
+            </div>
+            <div className="team__movebtns">
+              <button type="button" title={t('moves.up')} aria-label={t('moves.up')} disabled={i === 0} onClick={() => void move(i, i - 1)}>▲</button>
+              <button type="button" title={t('moves.down')} aria-label={t('moves.down')} disabled={i === moves.length - 1} onClick={() => void move(i, i + 1)}>▼</button>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

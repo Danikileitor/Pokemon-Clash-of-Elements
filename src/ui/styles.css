@@ -688,3 +688,19 @@ kbd { display: inline-block; min-width: 1.4em; margin: 0 0.15em; padding: 0 0.3e
 .team__confirm p { margin: 0 0 0.5rem; }
 .team__danger { padding: 0.3rem 0.7rem; border: 0; border-radius: 6px; background: #e5484d; color: #fff; font: inherit; cursor: pointer; }
 .team__notice { margin: 0 0 0.5rem; padding: 0.4rem 0.7rem; border-radius: 8px; background: #1b2340; font-size: 0.85rem; }
+
+/* Menú de equipo: páginas y movimientos */
+.team__tabs { display: flex; gap: 0.25rem; margin-bottom: 0.6rem; }
+.team__tab { flex: 1; padding: 0.3rem 0.4rem; border: 1px solid #3a4468; border-radius: 8px; background: #1b2340; color: #f2f4ff; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.team__tab--on { background: #ffb347; color: #1a1204; border-color: #ffb347; }
+.team__moves { text-align: left; }
+.team__movehint { margin: 0 0 0.5rem; font-size: 0.72rem; opacity: 0.7; }
+.team__moves ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.team__moves li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.5rem; border: 1px solid #3a4468; border-radius: 8px; background: #151d38; }
+.team__moveinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-width: 0; }
+.team__movename { font-size: 0.9rem; }
+.team__moveinfo small { flex-basis: 100%; opacity: 0.7; font-size: 0.68rem; }
+.team__movebtns { display: flex; flex-direction: column; gap: 0.15rem; }
+.team__movebtns button { width: 1.8rem; height: 1.4rem; padding: 0; border: 1px solid #3a4468; border-radius: 6px; background: #1b2340; color: #f2f4ff; font-size: 0.7rem; cursor: pointer; }
+.team__movebtns button:hover:not(:disabled) { background: #26305a; }
+.team__movebtns button:disabled { opacity: 0.3; cursor: default; }
