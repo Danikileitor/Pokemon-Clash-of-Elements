@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `PokemonSolid.ttf` + `PokemonHollow.ttf` | Logo del título: Solid en amarillo (relleno) y Hollow en azul (contorno), superpuestas | Fuentes de fans. Sin licencia incluida en el paquete descargado; ver nota |
 | `PokemonGB.ttf` | Subtítulo «Clash of Elements» | Fuente de fans. Sin licencia incluida en el paquete descargado; ver nota |
-| `PixelifySans-Variable.ttf` | Diálogos e interfaz | SIL Open Font License 1.1 (`PixelifySans-OFL.txt`) |
+| `PixelifyDNK-Variable.ttf` | Diálogos e interfaz | SIL Open Font License 1.1 (`PixelifySans-OFL.txt`) |
 
 **Nota sobre las fuentes de Pokémon:** los paquetes de los que proceden no incluyen una licencia
 (solo el aviso genérico de que una descarga gratuita no siempre permite redistribuir). Se usan en

@@ -16,15 +16,15 @@
 }
 @font-face {
   font-family: 'Pixelify Sans';
-  src: url('../assets/fonts/PixelifySans-Variable.ttf') format('truetype');
+  src: url('../assets/fonts/PixelifyDNK-Variable.ttf') format('truetype');
   font-weight: 400 700;
   font-display: swap;
 }
 
 :root {
   color-scheme: dark;
-  --font-dialog: 'Pixelify Sans', system-ui, sans-serif;
-  --font-subtitle: 'Pokemon GB', 'Pixelify Sans', monospace;
+  --font-dialog: 'Pixelify DNK', system-ui, sans-serif;
+  --font-subtitle: 'Pokemon GB', 'Pixelify DNK', monospace;
   font-family: var(--font-dialog);
 }
 
