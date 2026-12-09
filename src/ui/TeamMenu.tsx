@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
 import { dialogueActive } from '@/game/dialogue';
-import { cleanNickname, loadPartyInfo, NICKNAME_MAX, saveHeldItem, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveHeldItem, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
 import { HELD_ITEMS, ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
@@ -35,6 +35,8 @@ export function TeamMenu() {
   /** Modo «cambiar de puesto»: el siguiente Pokémon que se toque intercambia su hueco con el seleccionado. */
   const [swapping, setSwapping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Aviso informativo (p. ej. «X vuelve a la naturaleza»). */
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bag, setBag] = useState<Bag>({});
   /** Objeto de curación elegido: el siguiente miembro que se toque lo recibe. */
@@ -57,6 +59,7 @@ export function TeamMenu() {
     if (!open) return;
     setSelected(null);
     setSwapping(false);
+    setNotice(null);
     setItem(null);
     setParty(null);
     void reload();
@@ -155,6 +158,23 @@ export function TeamMenu() {
     }
   };
 
+  /** Libera a un miembro del equipo. */
+  const release = async (member: PartyMemberInfo) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await releaseMember(member.id);
+      setSelected(null);
+      setSwapping(false);
+      setNotice(t('team.released', { name: member.name }));
+      await reload(); // los huecos se recolocan y el objeto equipado vuelve a la mochila
+    } catch (e) {
+      setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /** Equipa un objeto (o quita el actual con null): el anterior vuelve a la mochila y todo se guarda. */
   const equip = async (member: PartyMemberInfo, itemId: string | null) => {
     if (!saveId || busy) return;
@@ -200,6 +220,7 @@ export function TeamMenu() {
             </header>
 
             {error && <p className="quiz__msg quiz__msg--error" role="alert">{error}</p>}
+            {notice && !error && <p className="team__notice" role="status">{notice}</p>}
             {!party && !error && <p>{t('common.loading')}</p>}
 
             {party && (
@@ -252,6 +273,8 @@ export function TeamMenu() {
                       setSwapping(!swapping);
                     }}
                     onEquip={(id) => void equip(detail, id)}
+                    onRelease={() => void release(detail)}
+                    onlyOne={party.length <= 1}
                     onRename={(name) => void rename(detail, name)}
                   />
                 )}
@@ -314,6 +337,8 @@ function Detail({
   swapping,
   onSwap,
   onEquip,
+  onRelease,
+  onlyOne,
   onRename,
 }: {
   member: PartyMemberInfo;
@@ -321,10 +346,15 @@ function Detail({
   swapping: boolean;
   onSwap: () => void;
   onEquip: (itemId: string | null) => void;
+  onRelease: () => void;
+  /** Es el último Pokémon del equipo. */
+  onlyOne: boolean;
   onRename: (name: string) => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const protectedReason = member.isStarter ? t('team.releaseStarter') : member.storyLocked ? t('team.releaseStory') : onlyOne ? t('team.releaseLast') : null;
   const [draft, setDraft] = useState(member.nickname ?? '');
   const commit = () => {
     setEditing(false);
@@ -420,6 +450,19 @@ function Detail({
         <div className="hp__bar"><div className="hp__fill hp__fill--ok" style={{ width: `${pct}%`, background: '#4aa8ff' }} /></div>
       </div>
       <button type="button" className="team__swap" onClick={onSwap}>{swapping ? t('team.swapCancel') : t('team.swap')}</button>
+      {protectedReason ? (
+        <p className="team__protected">{protectedReason}</p>
+      ) : confirming ? (
+        <div className="team__confirm" role="alertdialog">
+          <p>{t('team.releaseAsk', { name: member.name })}</p>
+          <div>
+            <button type="button" className="team__danger" onClick={onRelease}>{t('team.releaseConfirm')}</button>
+            <button type="button" className="team__mini" onClick={() => setConfirming(false)}>{t('team.releaseCancel')}</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="team__release" onClick={() => setConfirming(true)}>{t('team.release')}</button>
+      )}
     </aside>
   );
 }

@@ -679,3 +679,12 @@ html, body, #root {
 kbd { display: inline-block; min-width: 1.4em; margin: 0 0.15em; padding: 0 0.3em; text-align: center; border: 1px solid #ffcb05; border-radius: 4px; color: #ffcb05; font-family: inherit; font-size: 0.85em; font-weight: 700; line-height: 1.4; }
 .world-prompt kbd, .dialogue__options kbd { margin-right: 0.3rem; }
 .count-badge { display: inline-block; margin-left: 0.3rem; padding: 0 0.45rem; border: 1px solid #3a4468; border-radius: 999px; background: #1b2340; font-size: 0.75em; opacity: 0.9; }
+
+/* Liberar Pokémon */
+.team__release { width: 100%; margin-top: 0.5rem; padding: 0.4rem; border: 1px solid #7a2e33; border-radius: 8px; background: transparent; color: #ff8a8f; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.team__release:hover { background: #3a1519; }
+.team__protected { margin: 0.5rem 0 0; font-size: 0.75rem; opacity: 0.65; }
+.team__confirm { margin-top: 0.5rem; padding: 0.5rem; border: 1px solid #7a2e33; border-radius: 8px; background: #2a1014; font-size: 0.85rem; }
+.team__confirm p { margin: 0 0 0.5rem; }
+.team__danger { padding: 0.3rem 0.7rem; border: 0; border-radius: 6px; background: #e5484d; color: #fff; font: inherit; cursor: pointer; }
+.team__notice { margin: 0 0 0.5rem; padding: 0.4rem 0.7rem; border-radius: 8px; background: #1b2340; font-size: 0.85rem; }

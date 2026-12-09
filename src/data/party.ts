@@ -32,6 +32,10 @@ export interface PartyMemberInfo {
   ability: { name: string; desc: string | null } | null;
   /** Objeto equipado (id del catálogo) o null. */
   heldItem: string | null;
+  /** El Pokémon inicial: no se puede liberar. */
+  isStarter: boolean;
+  /** Unido por la historia: no se puede liberar. */
+  storyLocked: boolean;
 }
 
 interface AbilityRow {
@@ -75,7 +79,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
   const db = client();
   const { data: rows, error } = await db
     .from('party_members')
-    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item')
+    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, is_starter, story_locked')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
@@ -110,6 +114,8 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
       ),
       ability: abilities.get(r.species_id) ?? null,
       heldItem: (r.held_item as string | null) ?? null,
+      isStarter: r.is_starter,
+      storyLocked: r.story_locked,
       status: r.current_hp > 0 ? ((r.status as Ailment | null) ?? null) : null,
       hp: Math.max(0, Math.min(r.current_hp, calcStats({ hp: sp.hp, attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 }, r.level).hp)),
     };
@@ -165,4 +171,10 @@ export async function loadLeadSpecies(saveId: string): Promise<number | null> {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data?.species_id as number | undefined) ?? null;
+}
+
+/** Libera a un miembro del equipo (su objeto equipado vuelve a la mochila y los huecos se recolocan). */
+export async function releaseMember(id: string): Promise<void> {
+  const { error } = await client().rpc('release_party_member', { p_member: id });
+  if (error) throw new Error(error.message);
 }

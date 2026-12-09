@@ -44,6 +44,7 @@ export async function createNewGame(starter: StarterCandidate, playerName: strin
     level: 5,
     exp: 0,
     current_hp: startingHp(starter.stats.hp),
+    is_starter: true, // el inicial nunca se puede liberar (ni al evolucionar: sigue siendo el mismo miembro)
   });
   if (memberError) {
     await db.from('saves').delete().eq('id', save.id); // no dejar una partida sin Pokémon
