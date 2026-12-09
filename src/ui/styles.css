@@ -21,10 +21,6 @@
   font-display: swap;
 }
 
-* {
-  font-feature-settings: "frac" 0;
-}
-
 :root {
   color-scheme: dark;
   --font-dialog: 'Pixelify Sans', system-ui, sans-serif;
