@@ -24,6 +24,7 @@ import {
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
 import { ITEMS, itemById } from '@/battle/items';
 import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/battle/effects';
+import { sfx } from '@/game/sfx';
 import { playCry, preloadCries } from '@/game/cries';
 import { rollLoot } from '@/battle/loot';
 import { addToBag, loadBag, loadDropTables, maxHpAt, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
@@ -323,12 +324,14 @@ export function BattleScreen() {
       case 'move': {
         lastMove.current = { type: ev.moveType };
         flash(ev.side, ev.slot, 'attack');
+        sfx.cast(ev.moveType, ev.category);
         const casting = cast(ev);
         await say(T('battle.used', { who: who(ev.side, ev.slot), move: ev.move === 'struggle' ? T('battle.struggle') : ev.move }));
         await casting;
         return;
       }
       case 'miss':
+        sfx.cue('miss');
         return say(T('battle.missed'), 650);
       case 'noPp':
         return say(T('battle.noPp'), 650);
@@ -338,6 +341,7 @@ export function BattleScreen() {
         return say(T('battle.noEffect', { who: who(ev.side, ev.slot) }), 900);
       case 'damage': {
         flash(ev.side, ev.slot, 'hit');
+        sfx.hit(ev.effectiveness, ev.crit);
         {
           const at = spot(ev.side, ev.slot);
           if (fxLayer.current && at) void burst(fxLayer.current, at, lastMove.current.type, ev.effectiveness > 1 ? 1.5 : ev.effectiveness < 1 ? 0.6 : 1, ev.crit);
@@ -351,24 +355,29 @@ export function BattleScreen() {
         return;
       }
       case 'item': {
+        sfx.cue('item');
         const item = itemById(ev.item);
         return say(T('battle.itemUsed', { who: who(ev.side, ev.slot), item: T(`item.${ev.item}` as TextKey) }), item ? 800 : 400);
       }
       case 'revive':
+        sfx.cue('revive');
         glow(ev.side, ev.slot, '✚', '#ffe27a');
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T('battle.revived', { who: who(ev.side, ev.slot) }), 900);
       case 'failed':
         return say(T('battle.failedEffect'), 700);
       case 'ailment':
+        sfx.cue('ailment');
         glow(ev.side, ev.slot, AILMENT_FX[ev.ailment].glyph, AILMENT_FX[ev.ailment].color);
         patchView((n) => (n[ev.side][ev.slot].status = ev.ailment));
         return say(T(`battle.ailment.${ev.ailment}`, { who: who(ev.side, ev.slot) }), 900);
       case 'cured':
+        sfx.cue('cured');
         glow(ev.side, ev.slot, '✦', '#ffffff');
         patchView((n) => (n[ev.side][ev.slot].status = null));
         return say(T(`battle.cured.${ev.ailment}`, { who: who(ev.side, ev.slot) }), 800);
       case 'confused':
+        sfx.cue('confused');
         glow(ev.side, ev.slot, AILMENT_FX.confusion.glyph, AILMENT_FX.confusion.color);
         patchView((n) => (n[ev.side][ev.slot].confused = true));
         return say(T('battle.confused', { who: who(ev.side, ev.slot) }), 800);
@@ -382,6 +391,7 @@ export function BattleScreen() {
       case 'cantMove':
         return say(T(`battle.cantMove.${ev.reason}`, { who: who(ev.side, ev.slot) }), 900);
       case 'statusDamage':
+        sfx.cue('burnTick');
         flash(ev.side, ev.slot, 'hit');
         {
           const at = spot(ev.side, ev.slot);
@@ -390,6 +400,7 @@ export function BattleScreen() {
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T(`battle.statusDamage.${ev.ailment}`, { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
       case 'stat': {
+        sfx.cue(ev.change > 0 ? 'statUp' : 'statDown');
         glow(ev.side, ev.slot, ev.change > 0 ? '▲' : '▼', ev.change > 0 ? '#5ed17a' : '#ff6b6b', ev.change > 0 ? -1 : 1);
         const size = Math.min(3, Math.abs(ev.change));
         return say(T(`battle.stat.${ev.change > 0 ? 'up' : 'down'}${size}` as TextKey, { who: who(ev.side, ev.slot), stat: T(`battle.statName.${ev.stat}`) }), 800);
@@ -397,6 +408,7 @@ export function BattleScreen() {
       case 'statLimit':
         return say(T(ev.up ? 'battle.stat.maxUp' : 'battle.stat.maxDown', { who: who(ev.side, ev.slot), stat: T(`battle.statName.${ev.stat}`) }), 800);
       case 'heal':
+        sfx.cue('heal');
         glow(ev.side, ev.slot, '+', '#5ed17a');
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T('battle.heal', { who: who(ev.side, ev.slot), amount: ev.amount }), 800);

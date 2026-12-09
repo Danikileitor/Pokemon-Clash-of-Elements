@@ -157,6 +157,14 @@ menor si poco eficaz y con destello si es crítico). Cada tipo tiene sus colores
 que suben, gotas que caen, rayos, hojas, esquirlas de hielo, estrellas, anillos… Los estados, las subidas y
 bajadas de estadísticas y la curación tienen su símbolo flotante. Se desactivan con «reducir movimiento» del sistema.
 
+## Efectos de sonido
+
+Los sonidos de combate (`src/game/sfx.ts`) se sintetizan con Web Audio, sin archivos ni licencias: cada tipo
+de ataque tiene su timbre (soplido de fuego, burbujas de agua, chispazos eléctricos, crujido de roca…), los golpes
+suenan más fuertes si son supereficaces y más flojos si no lo son, con un chasquido extra en los críticos, y hay
+sonidos para fallos, estados, subidas y bajadas de estadísticas, curación y objetos. Siguen el volumen y el
+silencio del botón de música.
+
 ## Retratos con expresión
 
 Cada retrato (combate y menú de equipo) cambia de expresión con el Pokémon: normal con más de la mitad de la
@@ -200,3 +208,4 @@ segundo, el tercero vuelve a 0.
 | 0.18 | Gritos de los Pokémon (inicio de turno y al debilitarse) |
 | 0.19 | Retratos con expresión según la vida y el estado alterado |
 | 0.20 | Efectos visuales de los ataques |
+| 0.21 | Efectos de sonido de los ataques |
