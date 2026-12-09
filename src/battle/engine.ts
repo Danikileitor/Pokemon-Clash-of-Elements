@@ -108,7 +108,7 @@ export type Action =
 
 export type BattleEvent =
   | { type: 'turn'; turn: number }
-  | { type: 'move'; side: Side; slot: number; move: string }
+  | { type: 'move'; side: Side; slot: number; move: string; moveType: string; category: Category; targets: { side: Side; slot: number }[] }
   | { type: 'miss'; side: Side; slot: number }
   | { type: 'damage'; side: Side; slot: number; amount: number; hp: number; effectiveness: number; crit: boolean }
   | { type: 'noEffect'; side: Side; slot: number }
@@ -626,9 +626,8 @@ export function performAction(
   }
   const move = chosen && chosen.pp > 0 ? chosen : STRUGGLE;
   if (move !== STRUGGLE) move.pp -= 1;
-  events.push({ type: 'move', side: side, slot: a.slot, move: move.name });
-
   const targets = pickTargets(state, side, a, move, rng);
+  events.push({ type: 'move', side, slot: a.slot, move: move.name, moveType: move.type, category: move.category, targets });
   if (targets.length === 0) return;
   const fx = move.effects;
   const damaging = move.category !== 'status' && !!move.power;

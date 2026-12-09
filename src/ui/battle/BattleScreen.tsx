@@ -23,6 +23,7 @@ import {
 } from '@/battle/engine';
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
 import { ITEMS, itemById } from '@/battle/items';
+import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/battle/effects';
 import { playCry, preloadCries } from '@/game/cries';
 import { rollLoot } from '@/battle/loot';
 import { addToBag, loadBag, loadDropTables, maxHpAt, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
@@ -48,6 +49,7 @@ type View = Record<Side, Mon[]>;
 const toMon = (c: Combatant): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp, status: c.status, confused: c.confusion > 0 });
 const snapshot = (s: BattleState): View => ({ player: s.teams.player.map(toMon), enemy: s.teams.enemy.map(toMon) });
 
+const fxColor = (type: string) => TYPE_FX[type]?.colors[0] ?? '#ffffff';
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const STEP_MS = 750;
 
@@ -87,6 +89,9 @@ export function BattleScreen() {
   const [log, setLog] = useState<LogEntry[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const addLog = useCallback((text: string, kind: LogEntry['kind'] = 'line') => setLog((l) => [...l, { text, kind }]), []);
+  const fxLayer = useRef<HTMLDivElement>(null);
+  /** Tipo del último movimiento lanzado: da color al estallido de su golpe. */
+  const lastMove = useRef<{ type: string }>({ type: 'normal' });
   const [fx, setFx] = useState<{ side: Side; slot: number; kind: 'attack' | 'hit'; n: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -276,6 +281,35 @@ export function BattleScreen() {
   };
 
   // ---------- Reproducción del turno ----------
+  /** Centro del sprite de un Pokémon, dentro de la capa de efectos. */
+  const spot = (side: Side, slot: number): Point | null => {
+    const layer = fxLayer.current;
+    const el = layer?.parentElement?.querySelector(`[data-mon="${side}:${slot}"]`);
+    if (!layer || !el) return null;
+    const r = el.getBoundingClientRect();
+    const l = layer.getBoundingClientRect();
+    return { x: r.left - l.left + r.width / 2, y: r.top - l.top + r.height * 0.5 };
+  };
+  /** Efecto de aura (símbolo flotante) sobre un Pokémon. */
+  const glow = (side: Side, slot: number, glyph: string, color: string, rise = -1) => {
+    const at = spot(side, slot);
+    if (fxLayer.current && at) void aura(fxLayer.current, at, glyph, color, rise);
+  };
+  /** Lanzamiento de un movimiento: proyectil hasta cada objetivo (los físicos solo embisten) o aura si es sobre sí mismo. */
+  const cast = (ev: Extract<BattleEvent, { type: 'move' }>): Promise<unknown> => {
+    const layer = fxLayer.current;
+    const from = spot(ev.side, ev.slot);
+    if (!layer || !from) return Promise.resolve();
+    return Promise.all(
+      ev.targets.map((t) => {
+        const to = spot(t.side, t.slot);
+        if (!to) return undefined;
+        if (t.side === ev.side && t.slot === ev.slot) return aura(layer, to, '✦', fxColor(ev.moveType));
+        return ev.category === 'physical' ? undefined : projectile(layer, from, to, ev.moveType);
+      }),
+    );
+  };
+
   const flash = (side: Side, slot: number, kind: 'attack' | 'hit') => setFx({ side, slot, kind, n: Math.random() });
 
   const showEvent = async (ev: BattleEvent) => {
@@ -286,9 +320,14 @@ export function BattleScreen() {
       case 'turn':
         addLog(T('battle.turn', { n: ev.turn }), 'turn');
         return;
-      case 'move':
+      case 'move': {
+        lastMove.current = { type: ev.moveType };
         flash(ev.side, ev.slot, 'attack');
-        return say(T('battle.used', { who: who(ev.side, ev.slot), move: ev.move === 'struggle' ? T('battle.struggle') : ev.move }));
+        const casting = cast(ev);
+        await say(T('battle.used', { who: who(ev.side, ev.slot), move: ev.move === 'struggle' ? T('battle.struggle') : ev.move }));
+        await casting;
+        return;
+      }
       case 'miss':
         return say(T('battle.missed'), 650);
       case 'noPp':
@@ -299,6 +338,10 @@ export function BattleScreen() {
         return say(T('battle.noEffect', { who: who(ev.side, ev.slot) }), 900);
       case 'damage': {
         flash(ev.side, ev.slot, 'hit');
+        {
+          const at = spot(ev.side, ev.slot);
+          if (fxLayer.current && at) void burst(fxLayer.current, at, lastMove.current.type, ev.effectiveness > 1 ? 1.5 : ev.effectiveness < 1 ? 0.6 : 1, ev.crit);
+        }
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         addLog(T('battle.damage', { who: who(ev.side, ev.slot), amount: ev.amount, hp: ev.hp, max: v[ev.side][ev.slot].maxHp }), 'detail');
         await wait(500);
@@ -312,17 +355,21 @@ export function BattleScreen() {
         return say(T('battle.itemUsed', { who: who(ev.side, ev.slot), item: T(`item.${ev.item}` as TextKey) }), item ? 800 : 400);
       }
       case 'revive':
+        glow(ev.side, ev.slot, '✚', '#ffe27a');
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T('battle.revived', { who: who(ev.side, ev.slot) }), 900);
       case 'failed':
         return say(T('battle.failedEffect'), 700);
       case 'ailment':
+        glow(ev.side, ev.slot, AILMENT_FX[ev.ailment].glyph, AILMENT_FX[ev.ailment].color);
         patchView((n) => (n[ev.side][ev.slot].status = ev.ailment));
         return say(T(`battle.ailment.${ev.ailment}`, { who: who(ev.side, ev.slot) }), 900);
       case 'cured':
+        glow(ev.side, ev.slot, '✦', '#ffffff');
         patchView((n) => (n[ev.side][ev.slot].status = null));
         return say(T(`battle.cured.${ev.ailment}`, { who: who(ev.side, ev.slot) }), 800);
       case 'confused':
+        glow(ev.side, ev.slot, AILMENT_FX.confusion.glyph, AILMENT_FX.confusion.color);
         patchView((n) => (n[ev.side][ev.slot].confused = true));
         return say(T('battle.confused', { who: who(ev.side, ev.slot) }), 800);
       case 'confusionEnd':
@@ -336,15 +383,21 @@ export function BattleScreen() {
         return say(T(`battle.cantMove.${ev.reason}`, { who: who(ev.side, ev.slot) }), 900);
       case 'statusDamage':
         flash(ev.side, ev.slot, 'hit');
+        {
+          const at = spot(ev.side, ev.slot);
+          if (fxLayer.current && at) void burst(fxLayer.current, at, AILMENT_FX[ev.ailment].type, 0.6);
+        }
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T(`battle.statusDamage.${ev.ailment}`, { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
       case 'stat': {
+        glow(ev.side, ev.slot, ev.change > 0 ? '▲' : '▼', ev.change > 0 ? '#5ed17a' : '#ff6b6b', ev.change > 0 ? -1 : 1);
         const size = Math.min(3, Math.abs(ev.change));
         return say(T(`battle.stat.${ev.change > 0 ? 'up' : 'down'}${size}` as TextKey, { who: who(ev.side, ev.slot), stat: T(`battle.statName.${ev.stat}`) }), 800);
       }
       case 'statLimit':
         return say(T(ev.up ? 'battle.stat.maxUp' : 'battle.stat.maxDown', { who: who(ev.side, ev.slot), stat: T(`battle.statName.${ev.stat}`) }), 800);
       case 'heal':
+        glow(ev.side, ev.slot, '+', '#5ed17a');
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T('battle.heal', { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
       case 'recoil':
@@ -588,7 +641,7 @@ export function BattleScreen() {
               disabled={!(targeting && m.hp > 0)}
               onClick={() => phase.kind === 'target' && chooseTarget(phase.slot, phase.moveIndex, i)}
             >
-              <div className={`mon__sprite ${FxClass('enemy', i)}`} key={fx?.side === 'enemy' && fx.slot === i ? fx.n : 'x'}>
+              <div data-mon={`enemy:${i}`} className={`mon__sprite ${FxClass('enemy', i)}`} key={fx?.side === 'enemy' && fx.slot === i ? fx.n : 'x'}>
                 <SpriteCanvas dexId={m.speciesId} direction={6} scale={enemyCards.length > 4 ? 1 : 2} />
               </div>
               <HpPlate mon={m} />
@@ -602,13 +655,14 @@ export function BattleScreen() {
               key={`p${i}`}
               className={`mon mon--player ${m.hp === 0 ? 'mon--fainted' : ''} ${activeSlot === i ? 'mon--acting' : ''}`}
             >
-              <div className={`mon__sprite ${FxClass('player', i)}`} key={fx?.side === 'player' && fx.slot === i ? fx.n : 'x'}>
+              <div data-mon={`player:${i}`} className={`mon__sprite ${FxClass('player', i)}`} key={fx?.side === 'player' && fx.slot === i ? fx.n : 'x'}>
                 <SpriteCanvas dexId={m.speciesId} direction={2} scale={2} />
               </div>
               <HpPlate mon={m} />
             </div>
           ))}
         </div>
+        <div className="fxlayer" ref={fxLayer} aria-hidden="true" />
       </section>
 
       <section className="battle__panel">

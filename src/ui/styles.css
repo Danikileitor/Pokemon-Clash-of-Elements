@@ -591,3 +591,7 @@ html, body, #root {
 /* Versión del juego, arriba a la izquierda del título */
 .version-badge { position: fixed; top: 0.6rem; left: 0.75rem; display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; opacity: 0.8; z-index: 5; }
 .version-badge img { display: block; }
+
+/* Capa de efectos visuales sobre el campo de batalla */
+.battle__field { position: relative; }
+.fxlayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }

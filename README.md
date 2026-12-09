@@ -149,6 +149,14 @@ Sin ese paso los movimientos siguen funcionando, pero sin efectos secundarios.
 6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Combate turno a turno (cada Pokémon actúa cuando le toca según su velocidad; la barra superior muestra el orden), estados alterados, cambios de estadísticas y la vida se guarda entre combates (si pierdes todo el equipo se recupera por completo; fuera de combate se cura con objetos desde el menú de equipo) botín por especie (tabla `drop_tables`: materiales de su tipo, consumibles y objetos raros; los legendarios sueltan mucho más) y objetos (Poción, Superpoción, Antídoto, Cura Total, Revivir; mochila en la tabla `save_items`, con un kit inicial la primera vez). Falta: evoluciones
 7. Historia, diálogos y reclutamiento de Pokémon
 
+## Efectos visuales
+
+Cada ataque tiene su animación (`src/ui/battle/effects.ts`): los especiales y de estado lanzan un proyectil del
+color de su tipo y todos los golpes terminan en un estallido de partículas (más grande si es supereficaz,
+menor si poco eficaz y con destello si es crítico). Cada tipo tiene sus colores y forma de partícula: llamas
+que suben, gotas que caen, rayos, hojas, esquirlas de hielo, estrellas, anillos… Los estados, las subidas y
+bajadas de estadísticas y la curación tienen su símbolo flotante. Se desactivan con «reducir movimiento» del sistema.
+
 ## Retratos con expresión
 
 Cada retrato (combate y menú de equipo) cambia de expresión con el Pokémon: normal con más de la mitad de la
@@ -191,3 +199,4 @@ segundo, el tercero vuelve a 0.
 | 0.17 | Botín por especie (drop tables) y número de versión |
 | 0.18 | Gritos de los Pokémon (inicio de turno y al debilitarse) |
 | 0.19 | Retratos con expresión según la vida y el estado alterado |
+| 0.20 | Efectos visuales de los ataques |
