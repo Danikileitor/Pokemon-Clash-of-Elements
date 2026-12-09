@@ -23,8 +23,8 @@
 
 :root {
   color-scheme: dark;
-  --font-dialog: 'Pixelify DNK', system-ui, sans-serif;
-  --font-subtitle: 'Pokemon GB', 'Pixelify DNK', monospace;
+  --font-dialog: 'Pixelify Sans', system-ui, sans-serif;
+  --font-subtitle: 'Pokemon GB', 'Pixelify Sans', monospace;
   font-family: var(--font-dialog);
 }
 
