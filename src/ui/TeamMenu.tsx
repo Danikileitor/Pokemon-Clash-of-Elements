@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
+import { dialogueActive } from '@/game/dialogue';
 import { cleanNickname, loadPartyInfo, NICKNAME_MAX, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
 import { ITEMS, MATERIALS } from '@/battle/items';
@@ -59,7 +60,7 @@ export function TeamMenu() {
   // Esc abre y cierra; al salir del mapa el menú se cierra
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape' || isTyping(e.target)) return;
+      if (e.code !== 'Escape' || isTyping(e.target) || dialogueActive()) return;
       setOpen(!useGame.getState().teamOpen);
     };
     window.addEventListener('keydown', onKey);

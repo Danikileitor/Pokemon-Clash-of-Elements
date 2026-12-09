@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import { emotionChain, emotionFor, type PortraitState } from '@/lib/emotion';
+import { emotionChain, emotionFor, explicitChain, type PortraitState } from '@/lib/emotion';
 import { portraitUrl } from '@/lib/sprites';
 
 interface Props extends Partial<PortraitState> {
   speciesId: number;
   size: number;
   className?: string;
+  /** Expresión concreta (diálogos); si se indica, se ignoran la vida y los estados. */
+  emotion?: string;
 }
 
 /**
  * Retrato de un Pokémon cuya expresión depende de su vida y su estado alterado. Si la especie no tiene
  * esa expresión se prueba con una parecida y, al final, con «Normal».
  */
-export function Portrait({ speciesId, size, className, hp = 1, maxHp = 1, status, confused }: Props) {
-  const emotion = emotionFor({ hp, maxHp, status, confused });
+export function Portrait({ speciesId, size, className, emotion: explicit, hp = 1, maxHp = 1, status, confused }: Props) {
+  const emotion = explicit ?? emotionFor({ hp, maxHp, status, confused });
   // La clave reinicia los intentos cada vez que cambia la especie o la expresión
-  return <Attempts key={`${speciesId}-${emotion}`} speciesId={speciesId} size={size} className={className} chain={emotionChain(emotion)} />;
+  return <Attempts key={`${speciesId}-${emotion}`} speciesId={speciesId} size={size} className={className} chain={explicit ? explicitChain(explicit) : emotionChain(emotion as Parameters<typeof emotionChain>[0])} />;
 }
 
 function Attempts({ speciesId, size, className, chain }: { speciesId: number; size: number; className?: string; chain: string[] }) {

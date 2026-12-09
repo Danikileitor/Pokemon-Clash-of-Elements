@@ -1,0 +1,25 @@
+/** Texto en las dos lenguas del juego. Puede llevar `{hero}` (el mote del protagonista). */
+export interface Text {
+  es: string;
+  en: string;
+}
+
+/** Atajo para escribir un texto bilingüe. */
+export const L = (es: string, en: string): Text => ({ es, en });
+
+/** Quién habla: `narrator` es La Voz (sin retrato) y `hero` el protagonista. */
+export type SpeakerId = 'narrator' | 'hero' | 'aska' | 'boreal' | 'lumen' | 'brasa';
+
+/** Una pieza de un guion. */
+export type Step =
+  /** Una línea de diálogo. `emotion` es la expresión del retrato (SpriteCollab): Normal, Happy, Worried, Determined… */
+  | { kind: 'say'; who: SpeakerId; text: Text; emotion?: string }
+  /** El jugador elige entre varias respuestas; cada una sigue su propio guion y luego se continúa. */
+  | { kind: 'choice'; prompt?: Text; options: { text: Text; then: Step[] }[] }
+  /** Marca una bandera de la historia (se guarda en la partida). */
+  | { kind: 'flag'; flag: string };
+
+export type Script = Step[];
+
+export const say = (who: SpeakerId, text: Text, emotion?: string): Step => ({ kind: 'say', who, text, emotion });
+export const flag = (name: string): Step => ({ kind: 'flag', flag: name });

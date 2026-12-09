@@ -169,10 +169,13 @@ export function hitSound(o: Out, effectiveness: number, crit: boolean): void {
 
 // ---------- Otros sucesos ----------
 
-export type Cue = 'miss' | 'ailment' | 'statUp' | 'statDown' | 'heal' | 'cured' | 'item' | 'burnTick' | 'confused' | 'revive';
+export type Cue = 'blip' | 'miss' | 'ailment' | 'statUp' | 'statDown' | 'heal' | 'cured' | 'item' | 'burnTick' | 'confused' | 'revive';
 
 export function cueSound(o: Out, cue: Cue): void {
   switch (cue) {
+    case 'blip':
+      tone(o, 'square', 480 + Math.random() * 90, 440, 0.035, 0.05);
+      break;
     case 'miss':
       hiss(o, 'bandpass', 2400, 500, 0.2, 0.3, 0, 1.5);
       break;

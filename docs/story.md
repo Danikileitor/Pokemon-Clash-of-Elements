@@ -1,0 +1,122 @@
+# Pokémon: Clash of Elements — Biblia de la historia
+
+> Tono: **épico**. Frases cortas y solemnes, imágenes de los elementos (brasa, escarcha, trueno, marea), un narrador
+> que habla como una leyenda y personajes que se toman en serio el peso del mundo. El humor existe, pero es el
+> respiro entre truenos, nunca el protagonista.
+>
+> Todo el texto del juego está en **español (castellano) e inglés**. Esta biblia está en español; los guiones
+> definitivos viven en `src/story/` con las dos lenguas.
+
+## 1. El mundo: Eldara
+
+Eldara es una tierra que respira por sus elementos: el fuego en sus volcanes, el hielo en sus cumbres, el trueno
+en sus tormentas, el agua en sus mares. Mientras los seis Guardianes los sostuvieron, las estaciones giraron, los
+ríos cantaron y los Pokémon vivieron sin miedo. Los viejos lo llamaban **la Armonía**.
+
+### Los Seis Guardianes
+
+| Elemento | Del Cielo (las Aves, «los Primeros») | De la Tierra (las Bestias, «los Renacidos») |
+| --- | --- | --- |
+| Fuego | **Moltres**, la Llama que Despierta el Alba | **Entei**, el Volcán que Camina |
+| Hielo y Agua | **Articuno**, la Escarcha Eterna | **Suicune**, la Aurora de las Aguas |
+| Rayo | **Zapdos**, el Trueno que Rasga el Cielo | **Raikou**, la Tormenta Encarnada |
+
+- Las **Aves** nacieron con el viento, antes que nada. Gobiernan desde las alturas y creen que el mundo se sostiene
+  mirando desde arriba.
+- Las **Bestias** fueron tres Pokémon sin nombre que murieron en el incendio de la Torre Ceniza. Una llama sagrada
+  los devolvió a la vida como Guardianes de la tierra. Creen que el mundo se sostiene pisándolo.
+- Cada elemento tiene dos voluntades: una en el cielo y otra en el suelo. Mientras se escuchaban, eran un solo
+  elemento. El día que dejaron de hacerlo, el mundo se partió.
+
+### El Día Partido
+
+Las Aves dijeron que lo nacido del fuego de otro no puede sostener el mundo. Las Bestias respondieron que quien
+vive en las nubes ha olvidado el suelo. La primera palabra dura se convirtió en la primera tormenta. Ese día el cielo
+se abrió de horizonte a horizonte, y el trueno, la escarcha y la llama cayeron a la vez sobre Eldara.
+
+Desde entonces el equilibrio está roto: llueve fuego en las laderas, los ríos se congelan en pleno verano, el
+trueno nace sin nubes. Los Pokémon salvajes se vuelven inquietos. Las gentes se dividen entre quienes miran al
+cielo y quienes miran al suelo.
+
+### Facciones
+
+- **Los Vigías del Cielo**: devotos de las Aves. Austeros, disciplinados, convencidos de que el orden viene de arriba.
+- **La Manada de las Brasas**: devotos de las Bestias. Cálidos, leales, convencidos de que el mundo se defiende desde abajo.
+- **Los Sin Cielo ni Suelo**: quienes solo quieren que acabe la tormenta. Son la mayoría y no tienen voz.
+- **El Silencio** (amenaza oculta): una presencia que se alimenta de la discordia y que solo necesita que los Seis
+  sigan sin hablarse. Se revela en el acto II.
+
+## 2. El protagonista: el Eco
+
+**El jugador es su Pokémon inicial.** No hay entrenador humano: el protagonista es un Pokémon joven que nació la
+hora exacta del Día Partido. El día en que el cielo se rompió, él rompió el cascarón.
+
+Por eso lleva en su interior **el Eco**: una resonancia con los seis elementos a la vez. El Eco le permite:
+
+- **Oír a los Guardianes** (y entender lo que ninguno de ellos puede decirse entre sí).
+- **Ganarse a otros Pokémon**: quien se acerca al Eco siente el mundo en armonía y quiere caminar a su lado. Así se
+  explican los reclutamientos y el equipo.
+- **Curarse con las pausas del mundo**: nada épico es gratuito, pero el Eco lo hace resistente.
+
+El nombre del protagonista es **el mote que elige el jugador** (o su especie). En los textos se escribe `{héroe}`.
+
+### Reparto
+
+| Personaje | Especie (retrato) | Papel |
+| --- | --- | --- |
+| **Aska** | Ninetales | Anciana guardiana del Prado Albor. Mil años de memoria. Severa, cálida, nunca grita porque nunca lo ha necesitado. Habla con proverbios del fuego. |
+| **Boreal** | Pidgeotto | Explorador de las corrientes. Vuela entre el cielo y la tierra con noticias. Nervioso, honesto, valiente cuando importa. Habla rápido y mira siempre al horizonte. |
+| **Lumen** | Eevee | Amigo y rival del protagonista. Nació el mismo día y también lleva un eco, más pequeño y sin dirección. Su evolución será una elección de elemento (fuego, agua o rayo): el Choque de los Elementos hecho persona. Orgulloso, leal, mal perdedor. |
+| **Brasa** | Growlithe | Cachorro de la Manada. Idolatra a Entei. Más ruido que miedo. |
+| **Los Seis Guardianes** | Moltres, Articuno, Zapdos, Entei, Suicune, Raikou | Cada uno tiene su santuario y su prueba (ver actos). |
+| **La Voz** | — | Narrador de la leyenda. Sin retrato: texto sobre fondo oscuro. |
+
+## 3. Estructura
+
+### Acto I — El Eco
+1. **El Eco del Prado** (Prado Albor). El protagonista despierta, conoce a Aska y a Boreal, y el cielo le muestra, por
+   primera vez, el Día Partido. *(Capítulo 1: ya jugable.)*
+2. **La Aldea de Ceniza**. Primer pueblo de la Manada de las Brasas. Primer encuentro con Lumen y con el fuego de Entei.
+3. **El Paso de los Vigías**. Primer pueblo de los Vigías. Las Aves hablan a través de sus devotos.
+
+### Acto II — Los Seis Santuarios
+4–9. Un santuario por Guardián (Moltres, Entei, Articuno, Suicune, Zapdos, Raikou). Cada uno pone a prueba al
+   protagonista y le entrega una **Brasa del Eco**. Con cada una el Eco crece y la verdad se aclara: los Guardianes no
+   se odian; **se han dejado de oír**.
+10. **La Voz que Calla**. Se revela El Silencio.
+
+### Acto III — La Armonía
+11. **El Choque**. Las Aves y las Bestias se enfrentan por fin en el Día Partido, ahora entero. El protagonista, con
+    las seis Brasas, debe elegir: imponer, mediar o escuchar.
+12. **Eldara Respira**. Desenlace (varios finales según las decisiones del viaje).
+
+## 4. Capítulo 1 — «El Eco del Prado» (guion de escenas)
+
+Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos, con combates salvajes de por medio.
+
+1. **Prólogo (La Voz).** Pantalla oscura. Texto de leyenda: los Seis, la Armonía, el Día Partido. Termina con la
+   frase que da título al juego: *el choque de los elementos*.
+2. **El despertar.** El protagonista abre los ojos en el Prado. Monólogo breve, con su retrato. Siente un latido que no
+   es suyo: el Eco.
+3. **Aska.** La anciana Ninetales espera junto al camino. Le reconoce («Naciste con el cielo roto»). Le explica qué es
+   el Eco y le encomienda una misión: llegar al **Círculo de Piedra**, al norte, antes de que anochezca.
+4. **Boreal.** El explorador baja del cielo con noticias: las corrientes han cambiado, hay luces en el Círculo. Da un
+   consejo sobre combatir (ligado a la mecánica: el orden de turnos y las expresiones de los retratos).
+5. **Camino al norte.** Combates salvajes. El mundo es inquieto: es el Día Partido que aún respira.
+6. **El Círculo de Piedra.** Al pisar el círculo, el Eco se enciende. Visión: seis luces, tres arriba y tres abajo,
+   se enfrentan sobre Eldara. Una voz (sin nombre) dice la frase del Eco.
+7. **Aska, de vuelta.** Cierra el capítulo: el protagonista debe salir del Prado y buscar a los Guardianes.
+   Final del capítulo: **«Continuará…»** hasta que existan los siguientes mapas.
+
+### Banderas de historia (se guardan en la partida)
+
+`prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`.
+
+## 5. Guía de estilo para los textos
+
+- Dialogo en **segunda persona** cuando se dirigen al protagonista; narrador en **tercera**, tiempo presente.
+- Frases breves. Una imagen por frase. Nada de jerga moderna.
+- Mayúsculas solo para nombres propios y conceptos fundacionales (el Eco, la Armonía, el Día Partido, los Seis).
+- Cada personaje con su manera de hablar (Aska: proverbios; Boreal: rápido; Lumen: orgulloso).
+- Español de España («vosotros» si hubiera plural), sin voseo; inglés neutro.
+- Nunca se revela El Silencio antes del acto II.

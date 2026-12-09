@@ -48,3 +48,6 @@ export function emotionFor({ hp, maxHp, status, confused }: PortraitState): Emot
   if (pct < 0.5) return 'Worried';
   return 'Normal';
 }
+
+/** Expresiones explícitas (diálogos): la pedida y, si la especie no la tiene, «Normal». */
+export const explicitChain = (emotion: string): string[] => (emotion === 'Normal' ? ['Normal'] : [emotion, 'Normal']);

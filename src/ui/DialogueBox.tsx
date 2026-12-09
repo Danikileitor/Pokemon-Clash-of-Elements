@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react';
+import { useDialogue } from '@/game/dialogue';
+import { useGame } from '@/game/store';
+import { useLang } from '@/i18n';
+import { CAST } from '@/story/cast';
+import type { Text } from '@/story/types';
+import { Portrait } from '@/ui/Portrait';
+import { sfx } from '@/game/sfx';
+
+/** Velocidad de la máquina de escribir (caracteres por segundo). */
+const CPS = 42;
+
+/** Texto en el idioma actual, con `{hero}` sustituido por el mote del protagonista. */
+export const storyText = (text: Text, lang: 'es' | 'en', hero: string): string => text[lang].replaceAll('{hero}', hero);
+
+/**
+ * Caja de diálogo: retrato a la izquierda, nombre y texto que se va escribiendo. Espacio, Enter, E o un clic
+ * completan la línea y, si ya está completa, pasan a la siguiente. La Voz (narrador) sale centrada sobre fondo oscuro.
+ */
+export function DialogueBox() {
+  const runner = useDialogue((s) => s.runner);
+  const next = useDialogue((s) => s.next);
+  const pick = useDialogue((s) => s.pick);
+  const lang = useLang((s) => s.lang);
+  const hero = useGame((s) => s.heroName) ?? '…';
+  const starterId = useGame((s) => s.starterId);
+
+  const step = runner?.current ?? null;
+  const full = step?.kind === 'say' ? storyText(step.text, lang, hero) : '';
+  const [shown, setShown] = useState(0);
+  const done = shown >= full.length;
+  const doneRef = useRef(done);
+  doneRef.current = done;
+
+  // Máquina de escribir: se reinicia con cada línea nueva
+  useEffect(() => {
+    setShown(0);
+    if (!full) return;
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      setShown(full.length);
+      return;
+    }
+    const started = performance.now();
+    let last = 0;
+    const id = window.setInterval(() => {
+      const n = Math.min(full.length, Math.floor(((performance.now() - started) / 1000) * CPS));
+      if (n !== last) {
+        if (n % 3 === 0 && full[n - 1]?.trim()) sfx.cue('blip');
+        last = n;
+        setShown((prev) => Math.max(prev, n));
+      }
+      if (n >= full.length) window.clearInterval(id);
+    }, 20);
+    return () => window.clearInterval(id);
+  }, [step, full]);
+
+  const advanceOrFinish = () => {
+    if (!doneRef.current) setShown(full.length);
+    else next();
+  };
+
+  // Teclado
+  useEffect(() => {
+    if (!step) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (step.kind === 'choice') {
+        const n = Number(e.key);
+        if (n >= 1 && n <= step.options.length) {
+          e.preventDefault();
+          pick(n - 1);
+        }
+        return;
+      }
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
+        e.preventDefault();
+        e.stopPropagation();
+        advanceOrFinish();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+
+  if (!step) return null;
+
+  if (step.kind === 'choice') {
+    return (
+      <div className="dialogue dialogue--choice" role="dialog">
+        {step.prompt && <p className="dialogue__prompt">{storyText(step.prompt, lang, hero)}</p>}
+        <div className="dialogue__options">
+          {step.options.map((o, i) => (
+            <button key={i} onClick={() => pick(i)}>
+              <kbd>{i + 1}</kbd> {storyText(o.text, lang, hero)}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const speaker = CAST[step.who];
+  const speciesId = step.who === 'hero' ? starterId : speaker.speciesId;
+  const name = step.who === 'hero' ? hero : speaker.name?.[lang] ?? null;
+
+  if (step.who === 'narrator') {
+    return (
+      <div className="dialogue dialogue--narrator" role="dialog" onClick={advanceOrFinish}>
+        <p>{full.slice(0, shown)}</p>
+        {done && <span className="dialogue__more" aria-hidden="true">▼</span>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="dialogue" role="dialog" onClick={advanceOrFinish}>
+      {speciesId !== null && (
+        <Portrait speciesId={speciesId} size={112} emotion={step.emotion ?? 'Normal'} className="dialogue__portrait" />
+      )}
+      <div className="dialogue__body">
+        {name && <div className="dialogue__name">{name}</div>}
+        <p>{full.slice(0, shown)}</p>
+        {done && <span className="dialogue__more" aria-hidden="true">▼</span>}
+      </div>
+    </div>
+  );
+}

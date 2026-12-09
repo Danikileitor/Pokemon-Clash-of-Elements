@@ -604,3 +604,24 @@ html, body, #root {
 .team__rename { display: flex; gap: 0.4rem; margin: 0.4rem 0; }
 .team__rename input { flex: 1; min-width: 0; }
 .team__species { margin: 0; opacity: 0.65; font-size: 0.8rem; }
+
+/* Diálogos */
+.dialogue { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); width: min(52rem, calc(100vw - 2rem)); z-index: 30; display: flex; gap: 1rem; align-items: stretch; padding: 0.9rem 1.1rem; background: #0b1226f2; border: 2px solid #ffcb05; border-radius: 14px; box-shadow: 0 0 0 4px #0b1226, 0 10px 40px #000a; cursor: pointer; animation: dialogue-in 0.25s ease-out; }
+.dialogue__portrait { flex: none; width: 112px; height: 112px; border-radius: 10px; border: 2px solid #3a4468; background: #0b1226; image-rendering: pixelated; }
+.dialogue__body { position: relative; flex: 1; min-height: 5.5rem; }
+.dialogue__name { display: inline-block; margin-bottom: 0.3rem; padding: 0 0.6rem; background: #ffcb05; color: #1a1204; font-weight: 700; border-radius: 6px; }
+.dialogue p { margin: 0; line-height: 1.5; font-size: 1.05rem; white-space: pre-wrap; }
+.dialogue__more { position: absolute; right: 0; bottom: 0; color: #ffcb05; animation: dialogue-blink 0.9s infinite; }
+.dialogue--narrator { inset: 0; left: 0; bottom: 0; transform: none; width: auto; border: 0; border-radius: 0; box-shadow: none; background: radial-gradient(circle at 50% 40%, #131c3a 0%, #05070f 80%); justify-content: center; align-items: center; text-align: center; padding: 2rem 12vw; z-index: 40; }
+.dialogue--narrator p { font-size: clamp(1.15rem, 2.4vw, 1.6rem); line-height: 1.7; letter-spacing: 0.02em; max-width: 44rem; }
+.dialogue--narrator .dialogue__more { right: 2rem; bottom: 2rem; position: fixed; }
+.dialogue--choice { flex-direction: column; gap: 0.6rem; cursor: default; }
+.dialogue__prompt { font-weight: 700; }
+.dialogue__options { display: flex; flex-direction: column; gap: 0.4rem; }
+.dialogue__options button { text-align: left; }
+.dialogue kbd { display: inline-block; min-width: 1.4em; margin-right: 0.4rem; padding: 0 0.3em; text-align: center; border: 1px solid #3a4468; border-radius: 4px; background: #1b2340; font-size: 0.8em; }
+@keyframes dialogue-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.dialogue--narrator { animation: dialogue-fade 0.6s ease-out; }
+@keyframes dialogue-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialogue-blink { 50% { opacity: 0.2; } }
+@media (max-width: 640px) { .dialogue__portrait { width: 72px; height: 72px; } .dialogue p { font-size: 0.95rem; } }

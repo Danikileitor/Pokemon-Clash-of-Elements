@@ -4,6 +4,7 @@ import { takePendingPlay, useAuth } from '@/game/auth';
 import { enterGame } from '@/game/flow';
 import { TitleScreen } from '@/ui/TitleScreen';
 import { NicknameScreen } from '@/ui/NicknameScreen';
+import { DialogueBox } from '@/ui/DialogueBox';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
@@ -88,6 +89,7 @@ function Screens() {
       </div>
       {screen === 'battle' && <BattleScreen />}
       {screen === 'world' && <TeamMenu />}
+      <DialogueBox />
     </>
   );
 }

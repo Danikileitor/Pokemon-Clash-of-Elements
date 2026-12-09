@@ -216,3 +216,10 @@ segundo, el tercero vuelve a 0.
 | 0.20 | Efectos visuales de los ataques |
 | 0.21 | Efectos de sonido de los ataques (0.21.1: los estados alterados se guardan entre combates) |
 | 0.22 | Motes: se elige tras el cuestionario y se cambia desde el menú de equipo |
+| 0.23 | Sistema de diálogos: retratos con expresión, máquina de escribir, elecciones, banderas de historia guardadas |
+
+## Diálogos e historia
+
+- Los guiones viven en `src/story/` (texto bilingüe `L(es, en)`, `{hero}` = mote del protagonista) y se reproducen con `playScript()`.
+- La caja de diálogo avanza con Espacio, Enter, E o clic; las elecciones, con 1–9. La Voz (narrador) sale a pantalla completa.
+- El progreso se guarda como banderas en `saves.story_flags`. La biblia de la historia está en `docs/story.md`.

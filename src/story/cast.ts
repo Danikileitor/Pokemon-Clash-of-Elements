@@ -1,0 +1,19 @@
+import type { SpeakerId, Text } from './types.ts';
+import { L } from './types.ts';
+
+export interface Speaker {
+  /** Nombre que se muestra (`null` = sin nombre, como La Voz). El héroe usa su mote. */
+  name: Text | null;
+  /** Especie del retrato; el héroe usa su especie inicial y La Voz no tiene retrato. */
+  speciesId: number | null;
+}
+
+/** Reparto: los personajes son Pokémon y hablan con sus retratos de SpriteCollab. */
+export const CAST: Record<SpeakerId, Speaker> = {
+  narrator: { name: null, speciesId: null },
+  hero: { name: null, speciesId: null },
+  aska: { name: L('Aska', 'Aska'), speciesId: 38 }, // Ninetales
+  boreal: { name: L('Boreal', 'Boreal'), speciesId: 17 }, // Pidgeotto
+  lumen: { name: L('Lumen', 'Lumen'), speciesId: 133 }, // Eevee
+  brasa: { name: L('Brasa', 'Ember'), speciesId: 58 }, // Growlithe
+};
