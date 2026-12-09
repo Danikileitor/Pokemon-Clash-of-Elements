@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
-import { loadPartyInfo, saveMemberHp, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { loadPartyInfo, saveMemberState, swapPartySlots, type PartyMemberInfo } from '@/data/party';
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
 import { ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
@@ -69,21 +69,28 @@ export function TeamMenu() {
     };
   }, [setOpen]);
 
-  /** Usa el objeto elegido sobre un miembro: solo sirve si le falta vida (o está debilitado, con Revivir). */
+  /** Usa el objeto elegido sobre un miembro: solo sirve si le falta vida, está debilitado (Revivir) o tiene el estado que cura. */
   const applyItem = async (member: PartyMemberInfo) => {
     const def = ITEMS.find((i) => i.id === item);
     if (!def || !saveId || (bag[def.id] ?? 0) <= 0) return;
     const max = member.stats.hp;
-    const ok = def.kind === 'revive' ? member.hp === 0 : def.kind === 'heal' && member.hp > 0 && member.hp < max;
-    if (!ok) return;
-    const hp = def.kind === 'revive' ? Math.max(1, Math.floor((max * def.amount) / 100)) : Math.min(max, member.hp + def.amount);
+    let next: { hp: number; status: PartyMemberInfo['status'] } | null = null;
+    if (def.kind === 'revive' && member.hp === 0) {
+      next = { hp: Math.max(1, Math.floor((max * def.amount) / 100)), status: null };
+    } else if (def.kind === 'heal' && member.hp > 0 && member.hp < max) {
+      next = { hp: Math.min(max, member.hp + def.amount), status: member.status };
+    } else if (def.kind === 'cure' && member.hp > 0 && member.status && (def.cures === 'all' || def.cures === member.status)) {
+      next = { hp: member.hp, status: null };
+    }
+    if (!next) return;
+    const { hp, status } = next;
     const left = bag[def.id] - 1;
     setBusy(true);
-    setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, hp } : m)));
+    setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, hp, status } : m)));
     setBag((b) => ({ ...b, [def.id]: left }));
     if (left <= 0) setItem(null);
     try {
-      await Promise.all([saveMemberHp(member.id, hp), saveItemQuantity(saveId, def.id, left)]);
+      await Promise.all([saveMemberState(member.id, { hp, status }), saveItemQuantity(saveId, def.id, left)]);
     } catch (e) {
       setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
       await reload();
@@ -145,7 +152,7 @@ export function TeamMenu() {
                   <Section title={t('team.reserve')} members={reserve} selected={selected} onPick={pick} empty={t('team.noReserve')} />
                   <h3 className="team__section">{t('team.items')}</h3>
                   <div className="team__items">
-                    {ITEMS.filter((i) => i.kind !== 'cure' && (bag[i.id] ?? 0) > 0).map((i) => (
+                    {ITEMS.filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (
                       <button
                         key={i.id}
                         type="button"
@@ -159,7 +166,7 @@ export function TeamMenu() {
                         <small>{t(`item.${i.id}.desc` as TextKey)}</small>
                       </button>
                     ))}
-                    {ITEMS.every((i) => i.kind === 'cure' || (bag[i.id] ?? 0) <= 0) && <p className="team__empty">{t('team.noItems')}</p>}
+                    {ITEMS.every((i) => (bag[i.id] ?? 0) <= 0) && <p className="team__empty">{t('team.noItems')}</p>}
                   </div>
                   {MATERIALS.some((m) => (bag[m.id] ?? 0) > 0) && (
                     <>
@@ -212,9 +219,12 @@ function Section({
             className={`team__card ${selected === m.id ? 'team__card--selected' : ''}`}
             onClick={() => onPick(m)}
           >
-            <Portrait speciesId={m.speciesId} size={48} hp={m.hp} maxHp={m.stats.hp} />
+            <Portrait speciesId={m.speciesId} size={48} hp={m.hp} maxHp={m.stats.hp} status={m.status} />
             <span className="team__name">{m.name}</span>
-            <span className="team__lv">{t('level.short', { level: m.level })} · {m.hp === 0 ? t('team.fainted') : t('battle.hpShort', { hp: m.hp, max: m.stats.hp })}</span>
+            <span className="team__lv">
+              {t('level.short', { level: m.level })} · {m.hp === 0 ? t('team.fainted') : t('battle.hpShort', { hp: m.hp, max: m.stats.hp })}
+              {m.status && <span className={`badge badge--${m.status}`}>{t(`battle.badge.${m.status}`)}</span>}
+            </span>
           </button>
         ))}
       </div>
@@ -228,7 +238,7 @@ function Detail({ member }: { member: PartyMemberInfo }) {
   const pct = Math.min(100, Math.round(((member.exp - member.expThis) / span) * 100));
   return (
     <aside className="team__detail">
-      <Portrait speciesId={member.speciesId} size={96} hp={member.hp} maxHp={member.stats.hp} />
+      <Portrait speciesId={member.speciesId} size={96} hp={member.hp} maxHp={member.stats.hp} status={member.status} />
       <h3>{member.name} <span>{t('level.short', { level: member.level })}</span></h3>
       <div className="team__types">
         {member.types.map((t) => (

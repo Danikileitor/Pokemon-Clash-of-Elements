@@ -595,3 +595,4 @@ html, body, #root {
 /* Capa de efectos visuales sobre el campo de batalla */
 .battle__field { position: relative; }
 .fxlayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.team__lv .badge { margin-left: 0.4rem; }

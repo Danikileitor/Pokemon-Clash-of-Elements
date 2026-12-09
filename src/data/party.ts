@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { calcStats, type Stats } from '@/battle/engine';
+import { calcStats, type Ailment, type Stats } from '@/battle/engine';
 import { expForLevel, totalExp } from '@/battle/progress';
 import { localName } from '@/data/names';
 
@@ -13,7 +13,10 @@ export interface PartyMemberInfo {
   id: string;
   slot: number;
   speciesId: number;
+  /** Lo que se muestra: el mote si lo tiene o el nombre de la especie. */
   name: string;
+  speciesName: string;
+  nickname: string | null;
   types: string[];
   level: number;
   /** Experiencia total y la necesaria para el nivel actual y el siguiente. */
@@ -23,6 +26,7 @@ export interface PartyMemberInfo {
   stats: Stats;
   /** PS actuales guardados. */
   hp: number;
+  status: Ailment | null;
 }
 
 /** Equipo guardado, ordenado por hueco (0-3 activos, 4-7 reserva). */
@@ -30,7 +34,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
   const db = client();
   const { data: rows, error } = await db
     .from('party_members')
-    .select('id, slot, species_id, level, exp, current_hp')
+    .select('id, slot, species_id, level, exp, current_hp, status, nickname')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
@@ -50,7 +54,9 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
       id: r.id,
       slot: r.slot,
       speciesId: r.species_id,
-      name: localName(sp),
+      name: r.nickname ?? localName(sp),
+      speciesName: localName(sp),
+      nickname: r.nickname,
       types: sp.types,
       level: r.level,
       exp: totalExp(r.level, r.exp),
@@ -60,15 +66,36 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
         { hp: sp.hp, attack: sp.attack, defense: sp.defense, spAttack: sp.sp_attack, spDefense: sp.sp_defense, speed: sp.speed },
         r.level,
       ),
+      status: r.current_hp > 0 ? ((r.status as Ailment | null) ?? null) : null,
       hp: Math.max(0, Math.min(r.current_hp, calcStats({ hp: sp.hp, attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 }, r.level).hp)),
     };
   });
 }
 
-/** Guarda los PS actuales de un miembro del equipo. */
-export async function saveMemberHp(id: string, hp: number): Promise<void> {
-  const { error } = await client().from('party_members').update({ current_hp: hp }).eq('id', id);
+/** Guarda la vida y el estado alterado de un miembro del equipo. */
+export async function saveMemberState(id: string, state: { hp: number; status: Ailment | null }): Promise<void> {
+  const { error } = await client()
+    .from('party_members')
+    .update({ current_hp: state.hp, status: state.hp > 0 ? state.status : null })
+    .eq('id', id);
   if (error) throw new Error(error.message);
+}
+
+/** Pone o quita el mote de un miembro del equipo (vacío = vuelve al nombre de la especie). */
+export async function saveNickname(id: string, nickname: string): Promise<string | null> {
+  const clean = cleanNickname(nickname);
+  const { error } = await client().from('party_members').update({ nickname: clean }).eq('id', id);
+  if (error) throw new Error(error.message);
+  return clean;
+}
+
+export const NICKNAME_MAX = 16;
+
+/** Mote saneado: sin espacios de más ni caracteres de control, de 1 a 16 letras; null si queda vacío. */
+export function cleanNickname(raw: string): string | null {
+  // eslint-disable-next-line no-control-regex
+  const clean = raw.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NICKNAME_MAX).trim();
+  return clean || null;
 }
 
 /** Intercambia dos miembros de hueco (atómico, en el servidor). */

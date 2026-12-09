@@ -9,6 +9,7 @@ import {
   type Combatant,
   type Effectiveness,
   type MoveEffects,
+  type Ailment,
   type MoveTarget,
   type StageStat,
 } from '@/battle/engine';
@@ -203,6 +204,8 @@ export interface PartyRow {
   exp: number;
   /** PS actuales guardados. */
   hp: number;
+  status: Ailment | null;
+  nickname: string | null;
 }
 
 /**
@@ -212,25 +215,29 @@ export interface PartyRow {
 export async function loadPlayerParty(saveId: string): Promise<{ combatants: Combatant[]; rows: PartyRow[] }> {
   const { data, error } = await client()
     .from('party_members')
-    .select('id, slot, species_id, level, exp, current_hp')
+    .select('id, slot, species_id, level, exp, current_hp, status, nickname')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
-  const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp, hp: m.current_hp }));
+  const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp, hp: m.current_hp, status: (m.status as Ailment | null) ?? null, nickname: m.nickname }));
   const combatants = await loadCombatants(rows.map((r) => ({ speciesId: r.speciesId, level: r.level })));
   // La vida guardada nunca pasa del máximo (por ejemplo, si el nivel cambió)
   combatants.forEach((c, i) => {
     c.hp = Math.max(0, Math.min(c.stats.hp, rows[i].hp));
     rows[i].hp = c.hp;
+    if (rows[i].nickname) c.name = rows[i].nickname!;
+    // Los caídos no arrastran estados; quien se durmió sigue dormido unos turnos más
+    c.status = c.hp > 0 ? rows[i].status : null;
+    if (c.status === 'sleep') c.sleepTurns = 2;
   });
   return { combatants, rows };
 }
 
 /** Guarda nivel, experiencia y vida de varios miembros del equipo. */
-export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp' | 'hp'>[]): Promise<void> {
+export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp' | 'hp' | 'status'>[]): Promise<void> {
   const db = client();
   const results = await Promise.all(
-    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp, current_hp: r.hp }).eq('id', r.id)),
+    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp, current_hp: r.hp, status: r.hp > 0 ? r.status : null }).eq('id', r.id)),
   );
   const failed = results.find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
@@ -249,7 +256,7 @@ export async function recruitToParty(saveId: string, current: PartyRow[], specie
     .select('id')
     .single();
   if (error) throw new Error(error.message);
-  return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp };
+  return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp, status: null, nickname: null };
 }
 
 // ---------- Encuentros salvajes ----------

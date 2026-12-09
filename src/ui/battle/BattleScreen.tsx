@@ -444,8 +444,9 @@ export function BattleScreen() {
     const list = rows.current.map((r, i) => {
       const c = s.teams.player[i]; // los reclutados en este combate no están en el motor: ya van con la vida llena
       const hp = c ? (heal ? c.stats.hp : c.hp) : r.hp;
-      rows.current[i] = { ...r, hp };
-      return { id: r.id, level: r.level, exp: r.exp, hp };
+      const status = c && !heal ? c.status : null; // tras la recuperación total no queda ningún estado
+      rows.current[i] = { ...r, hp, status };
+      return { id: r.id, level: r.level, exp: r.exp, hp, status };
     });
     try {
       await savePartyProgress(list);
