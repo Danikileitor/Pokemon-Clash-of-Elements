@@ -3,13 +3,22 @@ import type { Ailment } from './engine.ts';
 /** Objetos que se pueden usar en combate. El catálogo vive aquí; en Supabase solo se guardan las cantidades. */
 export interface ItemDef {
   id: string;
-  kind: 'heal' | 'cure' | 'revive';
+  kind: 'heal' | 'cure' | 'revive' | 'material';
   /** heal: PS que devuelve · revive: % de PS máximos con que vuelve. */
   amount: number;
   /** cure: qué quita (`all` = estado y confusión). */
   cures?: 'all' | Ailment | 'confusion';
 }
 
+/** Tipos de Pokémon: cada uno tiene su material, que cae como botín (`mat-<tipo>`). */
+export const MATERIAL_TYPES = [
+  'normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground',
+  'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy',
+] as const;
+
+export const MATERIALS: ItemDef[] = MATERIAL_TYPES.map((t) => ({ id: `mat-${t}`, kind: 'material' as const, amount: 0 }));
+
+/** Objetos que se usan (en combate o en el menú de equipo). */
 export const ITEMS: ItemDef[] = [
   { id: 'potion', kind: 'heal', amount: 20 },
   { id: 'super-potion', kind: 'heal', amount: 60 },
@@ -18,7 +27,10 @@ export const ITEMS: ItemDef[] = [
   { id: 'revive', kind: 'revive', amount: 50 },
 ];
 
-export const itemById = (id: string): ItemDef | undefined => ITEMS.find((i) => i.id === id);
+/** Todo lo que puede haber en la mochila. */
+export const ALL_ITEMS: ItemDef[] = [...ITEMS, ...MATERIALS];
+
+export const itemById = (id: string): ItemDef | undefined => ALL_ITEMS.find((i) => i.id === id);
 
 /** Mochila con la que empieza cada partida. */
 export const STARTER_KIT: Record<string, number> = {

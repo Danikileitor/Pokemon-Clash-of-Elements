@@ -146,5 +146,32 @@ Sin ese paso los movimientos siguen funcionando, pero sin efectos secundarios.
 5. Sprites animados de PMDCollab como billboards en el mundo 3D (hecho)
 5b. Menú de equipo en el mapa (botón «Equipo» o Esc): 4 activos y reserva, estadísticas y experiencia, intercambio de puestos guardado en Supabase (función `swap_party_slots`)
 5c. Movimiento por el mapa: WASD/flechas, colisiones, cámara que sigue y animación Idle/Walk en 8 direcciones (hecho; faltan controles táctiles)
-6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Combate turno a turno (cada Pokémon actúa cuando le toca según su velocidad; la barra superior muestra el orden), estados alterados, cambios de estadísticas y la vida se guarda entre combates (si pierdes todo el equipo se recupera por completo; fuera de combate se cura con objetos desde el menú de equipo) y objetos (Poción, Superpoción, Antídoto, Cura Total, Revivir; mochila en la tabla `save_items`, con un kit inicial la primera vez). Falta: evoluciones
+6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Combate turno a turno (cada Pokémon actúa cuando le toca según su velocidad; la barra superior muestra el orden), estados alterados, cambios de estadísticas y la vida se guarda entre combates (si pierdes todo el equipo se recupera por completo; fuera de combate se cura con objetos desde el menú de equipo) botín por especie (tabla `drop_tables`: materiales de su tipo, consumibles y objetos raros; los legendarios sueltan mucho más) y objetos (Poción, Superpoción, Antídoto, Cura Total, Revivir; mochila en la tabla `save_items`, con un kit inicial la primera vez). Falta: evoluciones
 7. Historia, diálogos y reclutamiento de Pokémon
+
+## Versiones
+
+El número (`0.mayor.menor`) está en `package.json` y se ve arriba a la izquierda del título.
+El `0` inicial indica que el juego sigue en desarrollo; el segundo número sube con cada cambio mayor
+(una funcionalidad nueva) y el tercero con cada cambio menor (correcciones y ajustes). Al subir el
+segundo, el tercero vuelve a 0.
+
+| Versión | Contenido |
+| --- | --- |
+| 0.1 | Esqueleto: Vite, React, TypeScript, PlayCanvas, Netlify |
+| 0.2 | Esquema de Supabase y carga de especies (0.2.1–0.2.4: permisos y script) |
+| 0.3 | Cuestionario del Pokémon inicial |
+| 0.4 | Cuentas (correo y Google) y partidas guardadas |
+| 0.5 | Sprites animados en el mundo 3D |
+| 0.6 | Política de privacidad y condiciones |
+| 0.7 | Movimiento por el prado (0.7.1: script de movimientos) |
+| 0.8 | Motor de combate por turnos (0.8.1–0.8.2: música, favicon y fondo) |
+| 0.9 | Reproductor de música (0.9.1–0.9.2: enemigos 1–8, volumen) |
+| 0.10 | Pantalla de combate (0.10.1–0.10.2: arreglo de pantalla en blanco, izquierda/derecha) |
+| 0.11 | Experiencia y reclutamiento |
+| 0.12 | Menú de equipo |
+| 0.13 | Idiomas e historial de combate |
+| 0.14 | Estados alterados, estadísticas y barra de orden |
+| 0.15 | Combate turno a turno, objetos y mochila |
+| 0.16 | Vida guardada entre combates y curación fuera del combate |
+| 0.17 | Botín por especie (drop tables) y número de versión |

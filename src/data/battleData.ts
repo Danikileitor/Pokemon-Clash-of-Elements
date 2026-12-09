@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { localName } from '@/data/names';
 import { STARTER_KIT } from '@/battle/items';
+import type { DropRow } from '@/battle/loot';
 import {
   calcStats,
   newVolatile,
@@ -318,4 +319,26 @@ export async function saveItemQuantity(saveId: string, itemId: string, quantity:
     .from('save_items')
     .upsert({ save_id: saveId, item_id: itemId, quantity }, { onConflict: 'save_id,item_id' });
   if (error) throw new Error(error.message);
+}
+
+// ---------- Botín ----------
+
+/** Tablas de botín de varias especies. */
+export async function loadDropTables(speciesIds: number[]): Promise<DropRow[]> {
+  const ids = [...new Set(speciesIds)];
+  if (ids.length === 0) return [];
+  const { data, error } = await client()
+    .from('drop_tables')
+    .select('species_id, item_id, chance, min_qty, max_qty')
+    .in('species_id', ids);
+  if (error) throw new Error(error.message);
+  return data.map((r) => ({ speciesId: r.species_id, itemId: r.item_id, chance: Number(r.chance), minQty: r.min_qty, maxQty: r.max_qty }));
+}
+
+/** Suma objetos a la mochila (en Supabase) y devuelve las cantidades resultantes. */
+export async function addToBag(saveId: string, current: Bag, loot: Record<string, number>): Promise<Bag> {
+  const next: Bag = { ...current };
+  const entries = Object.entries(loot);
+  await Promise.all(entries.map(([id, qty]) => saveItemQuantity(saveId, id, (next[id] = (current[id] ?? 0) + qty))));
+  return next;
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
 import { loadPartyInfo, saveMemberHp, swapPartySlots, type PartyMemberInfo } from '@/data/party';
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
-import { ITEMS } from '@/battle/items';
+import { ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
 import { portraitUrl } from '@/lib/sprites';
 import { MAX_ACTIVE } from '@/data/types';
@@ -161,6 +161,16 @@ export function TeamMenu() {
                     ))}
                     {ITEMS.every((i) => i.kind === 'cure' || (bag[i.id] ?? 0) <= 0) && <p className="team__empty">{t('team.noItems')}</p>}
                   </div>
+                  {MATERIALS.some((m) => (bag[m.id] ?? 0) > 0) && (
+                    <>
+                      <h3 className="team__section">{t('team.materials')}</h3>
+                      <div className="team__items">
+                        {MATERIALS.filter((m) => (bag[m.id] ?? 0) > 0).map((m) => (
+                          <span key={m.id} className="team__item team__item--static">{t(`item.${m.id}` as TextKey)} ×{bag[m.id]}</span>
+                        ))}
+                      </div>
+                    </>
+                  )}
                   <p className="team__hint">
                     {item ? t('team.hintItem') : selected ? t('team.hintSwap') : t('team.hintPick')}
                   </p>

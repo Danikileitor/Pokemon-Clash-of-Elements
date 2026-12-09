@@ -4,6 +4,7 @@ import { enterGame } from '@/game/flow';
 import { signOut } from '@/data/auth';
 import emblem from '@/assets/title-emblem.webp';
 import { LegalLinks } from '@/ui/LegalLinks';
+import { VersionBadge } from '@/ui/VersionBadge';
 import { useT } from '@/i18n';
 
 export function TitleScreen() {
@@ -39,6 +40,7 @@ export function TitleScreen() {
         </p>
       )}
       <LegalLinks />
+      <VersionBadge />
     </main>
   );
 }

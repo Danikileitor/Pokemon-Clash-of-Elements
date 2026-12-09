@@ -23,7 +23,8 @@ import {
 } from '@/battle/engine';
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
 import { ITEMS, itemById } from '@/battle/items';
-import { loadBag, maxHpAt, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
+import { rollLoot } from '@/battle/loot';
+import { addToBag, loadBag, loadDropTables, maxHpAt, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
@@ -437,6 +438,21 @@ export function BattleScreen() {
       }
     }
     await persistParty();
+
+    // Botín: cada rival derrotado puede soltar objetos según su tabla
+    try {
+      const ids = defeated.map((e) => e.speciesId);
+      const loot = rollLoot(ids, await loadDropTables(ids), Math.random);
+      const found = Object.entries(loot);
+      if (found.length > 0 && saveId) {
+        bag.current = await addToBag(saveId, bag.current, loot);
+        setBagView(bag.current);
+        await say(tRef.current('battle.loot'), 800);
+        for (const [id, n] of found) await say(tRef.current('battle.lootItem', { n, item: tRef.current(`item.${id}` as TextKey) }), 900);
+      }
+    } catch (e) {
+      console.error('[Combate] No se pudo repartir el botín:', e);
+    }
 
     offers.current = defeated.filter(() => Math.random() < RECRUIT_CHANCE);
     await nextOffer();

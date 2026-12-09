@@ -541,7 +541,7 @@ function pickTargets(state: BattleState, side: Side, a: Extract<Action, { kind: 
 
 /** ¿Puede usarse el objeto sobre este Pokémon? (la interfaz lo comprueba antes de gastarlo) */
 export function itemUsable(item: ItemDef, c: Combatant | undefined): boolean {
-  if (!c) return false;
+  if (!c || item.kind === 'material') return false;
   if (item.kind === 'revive') return c.hp === 0;
   if (c.hp === 0) return false;
   if (item.kind === 'heal') return c.hp < c.stats.hp;

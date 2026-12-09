@@ -11,3 +11,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Versión del juego (package.json), inyectada por Vite. */
+declare const __APP_VERSION__: string;
