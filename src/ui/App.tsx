@@ -3,6 +3,7 @@ import { useGame } from '@/game/store';
 import { takePendingPlay, useAuth } from '@/game/auth';
 import { enterGame } from '@/game/flow';
 import { TitleScreen } from '@/ui/TitleScreen';
+import { NicknameScreen } from '@/ui/NicknameScreen';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
@@ -61,7 +62,7 @@ function Screens() {
       // Tras iniciar sesión en la pantalla de acceso, o al volver de Google, se entra al juego.
       const pending = takePendingPlay();
       if (screen === 'auth' || pending) void enterGame();
-    } else if (status === 'signedOut' && (screen === 'quiz' || screen === 'world' || screen === 'battle')) {
+    } else if (status === 'signedOut' && (screen === 'quiz' || screen === 'nickname' || screen === 'world' || screen === 'battle')) {
       setScreen('title'); // se cerró la sesión
     }
     // Solo reacciona a cambios de sesión; `screen` se lee en ese momento a propósito.
@@ -74,6 +75,7 @@ function Screens() {
   // Quiz y mundo solo con sesión completa.
   if (status !== 'ready' || screen === 'title') return <TitleScreen />;
   if (screen === 'quiz') return <QuizScreen />;
+  if (screen === 'nickname') return <NicknameScreen />;
 
   // El mundo 3D se queda montado durante el combate (oculto y sin dibujar): desmontar PlayCanvas
   // a mitad de partida da errores al liberar la GPU y deja la pantalla en blanco.

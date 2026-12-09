@@ -596,3 +596,11 @@ html, body, #root {
 .battle__field { position: relative; }
 .fxlayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
 .team__lv .badge { margin-left: 0.4rem; }
+.nickname__portrait { image-rendering: pixelated; border-radius: 12px; border: 2px solid #3a4468; background: #0b1226; }
+
+/* Renombrar desde el menú de equipo */
+.team__edit { margin-left: 0.4rem; background: none; border: 1px solid #3a4468; color: inherit; border-radius: 6px; cursor: pointer; font-size: 0.85rem; padding: 0 0.35rem; }
+.team__edit:hover { background: #26305a; }
+.team__rename { display: flex; gap: 0.4rem; margin: 0.4rem 0; }
+.team__rename input { flex: 1; min-width: 0; }
+.team__species { margin: 0; opacity: 0.65; font-size: 0.8rem; }

@@ -103,3 +103,9 @@ export async function swapPartySlots(a: string, b: string): Promise<void> {
   const { error } = await client().rpc('swap_party_slots', { a, b });
   if (error) throw new Error(error.message);
 }
+
+/** Nombre del protagonista: el mote (o la especie) de tu Pokémon inicial. */
+export async function loadHeroName(saveId: string, starterSpeciesId: number): Promise<string | null> {
+  const info = await loadPartyInfo(saveId);
+  return (info.find((m) => m.speciesId === starterSpeciesId) ?? info[0])?.name ?? null;
+}

@@ -2,12 +2,15 @@ import { create } from 'zustand';
 
 import type { Combatant } from '@/battle/engine';
 
-export type Screen = 'title' | 'auth' | 'quiz' | 'world' | 'battle';
+export type Screen = 'title' | 'auth' | 'quiz' | 'nickname' | 'world' | 'battle';
 
 interface GameState {
   screen: Screen;
   starterId: number | null;
   saveId: string | null;
+  /** Cómo se llama el Pokémon inicial (su mote o el nombre de su especie): es el protagonista de la historia. */
+  heroName: string | null;
+  setHeroName: (name: string | null) => void;
   /** Aviso para mostrar en el título (p. ej. un error al cargar la partida). */
   notice: string | null;
   /** Enemigos del combate en curso (null fuera de combate). */
@@ -27,6 +30,8 @@ export const useGame = create<GameState>((set) => ({
   screen: 'title',
   starterId: null,
   saveId: null,
+  heroName: null,
+  setHeroName: (heroName) => set({ heroName }),
   notice: null,
   enemies: null,
   teamOpen: false,

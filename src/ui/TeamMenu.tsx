@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
-import { loadPartyInfo, saveMemberState, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { cleanNickname, loadPartyInfo, NICKNAME_MAX, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
 import { ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
@@ -99,6 +99,22 @@ export function TeamMenu() {
     }
   };
 
+  /** Cambia el mote de un miembro (vacío = vuelve al nombre de su especie). */
+  const rename = async (member: PartyMemberInfo, raw: string) => {
+    setBusy(true);
+    try {
+      const saved = await saveNickname(member.id, raw);
+      const name = saved ?? member.speciesName;
+      setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, nickname: saved, name } : m)));
+      // Si es el Pokémon inicial, también cambia cómo te llaman en la historia
+      if (member.speciesId === useGame.getState().starterId) useGame.getState().setHeroName(name);
+    } catch (e) {
+      setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const pick = async (member: PartyMemberInfo) => {
     if (busy || !party) return;
     if (item) return void applyItem(member);
@@ -183,7 +199,7 @@ export function TeamMenu() {
                   </p>
                 </div>
 
-                {detail && <Detail member={detail} />}
+                {detail && <Detail key={detail.id} member={detail} onRename={(name) => void rename(detail, name)} />}
               </div>
             )}
           </div>
@@ -232,14 +248,50 @@ function Section({
   );
 }
 
-function Detail({ member }: { member: PartyMemberInfo }) {
+function Detail({ member, onRename }: { member: PartyMemberInfo; onRename: (name: string) => void }) {
   const t = useT();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(member.nickname ?? '');
+  const commit = () => {
+    setEditing(false);
+    if ((cleanNickname(draft) ?? null) !== member.nickname) onRename(draft);
+  };
   const span = Math.max(1, member.expNext - member.expThis);
   const pct = Math.min(100, Math.round(((member.exp - member.expThis) / span) * 100));
   return (
     <aside className="team__detail">
       <Portrait speciesId={member.speciesId} size={96} hp={member.hp} maxHp={member.stats.hp} status={member.status} />
-      <h3>{member.name} <span>{t('level.short', { level: member.level })}</span></h3>
+      {editing ? (
+        <form
+          className="team__rename"
+          onSubmit={(e) => {
+            e.preventDefault();
+            commit();
+          }}
+        >
+          <input
+            value={draft}
+            maxLength={NICKNAME_MAX}
+            autoFocus
+            placeholder={member.speciesName}
+            aria-label={t('team.nickPlaceholder')}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.code === 'Escape') {
+                setDraft(member.nickname ?? '');
+                setEditing(false);
+              }
+            }}
+          />
+          <button type="submit">{t('team.save')}</button>
+        </form>
+      ) : (
+        <h3>
+          {member.name} <span>{t('level.short', { level: member.level })}</span>
+          <button type="button" className="team__edit" title={t('team.rename')} aria-label={t('team.rename')} onClick={() => setEditing(true)}>✎</button>
+        </h3>
+      )}
+      {member.nickname && !editing && <p className="team__species">{member.speciesName}</p>}
       <div className="team__types">
         {member.types.map((t) => (
           <span key={t} className="chip" style={{ background: typeColor(t) }}>{typeLabel(t)}</span>

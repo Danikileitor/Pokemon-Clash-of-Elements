@@ -28,6 +28,7 @@ function Portrait({ id, name }: { id: number; name: string }) {
 export function QuizScreen() {
   const setScreen = useGame((s) => s.setScreen);
   const setStarter = useGame((s) => s.setStarter);
+  const setHeroName = useGame((s) => s.setHeroName);
   const setSaveId = useGame((s) => s.setSaveId);
   const username = useAuth((s) => s.username);
   const t = useT();
@@ -76,7 +77,8 @@ export function QuizScreen() {
       const save = await createNewGame(c, username ?? t('quiz.defaultName'));
       setSaveId(save.id);
       setStarter(c.id);
-      setScreen('world');
+      setHeroName(nameOf(c));
+      setScreen('nickname'); // antes de salir al mundo se le pone mote
     } catch (e) {
       setSaveError(t('quiz.saveError', { error: e instanceof Error ? e.message : String(e) }));
       setSaving(false);

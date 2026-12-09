@@ -149,6 +149,12 @@ Sin ese paso los movimientos siguen funcionando, pero sin efectos secundarios.
 6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Combate turno a turno (cada Pokémon actúa cuando le toca según su velocidad; la barra superior muestra el orden), estados alterados, cambios de estadísticas y la vida y el estado alterado se guardan entre combates (Antídoto y Cura Total los quitan desde el menú de equipo; si pierdes todo el equipo se recupera por completo; fuera de combate se cura con objetos desde el menú de equipo) botín por especie (tabla `drop_tables`: materiales de su tipo, consumibles y objetos raros; los legendarios sueltan mucho más) y objetos (Poción, Superpoción, Antídoto, Cura Total, Revivir; mochila en la tabla `save_items`, con un kit inicial la primera vez). Falta: evoluciones
 7. Historia, diálogos y reclutamiento de Pokémon
 
+## Motes
+
+El jugador se identifica con su Pokémon inicial: tras el cuestionario le pone un mote (de 1 a 16 caracteres, o se
+queda con el nombre de la especie) y desde el menú de equipo (Esc, botón ✎) se puede cambiar el de cualquier
+miembro. El mote se ve en el combate, en el menú y en la historia (el protagonista se llama como el inicial).
+
 ## Efectos visuales
 
 Cada ataque tiene su animación (`src/ui/battle/effects.ts`): los especiales y de estado lanzan un proyectil del
@@ -209,3 +215,4 @@ segundo, el tercero vuelve a 0.
 | 0.19 | Retratos con expresión según la vida y el estado alterado |
 | 0.20 | Efectos visuales de los ataques |
 | 0.21 | Efectos de sonido de los ataques (0.21.1: los estados alterados se guardan entre combates) |
+| 0.22 | Motes: se elige tras el cuestionario y se cambia desde el menú de equipo |

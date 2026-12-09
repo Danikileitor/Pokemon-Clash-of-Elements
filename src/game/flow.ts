@@ -1,5 +1,6 @@
 import { useGame } from '@/game/store';
 import { loadLatestSave } from '@/data/saves';
+import { loadHeroName } from '@/data/party';
 import { t } from '@/i18n';
 
 /**
@@ -15,6 +16,7 @@ export async function enterGame() {
     if (save?.starterSpeciesId) {
       game.setSaveId(save.id);
       game.setStarter(save.starterSpeciesId);
+      game.setHeroName(await loadHeroName(save.id, save.starterSpeciesId).catch(() => null));
       game.setScreen('world');
     } else {
       game.setScreen('quiz');

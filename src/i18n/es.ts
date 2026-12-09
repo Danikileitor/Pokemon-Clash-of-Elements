@@ -62,6 +62,15 @@ export const es = {
   'quiz.chooseOne': 'Elige uno',
   'quiz.loadError': 'No se han podido cargar los Pokémon iniciales.',
   'quiz.saveError': 'No se pudo guardar tu partida: {error}',
+  'nickname.title': "¿Cómo te llamarás?",
+  'nickname.sub': "Eres {species}, y esta aventura es tuya. Puedes darte un mote; podrás cambiarlo cuando quieras desde el menú (Esc).",
+  'nickname.label': "Mote",
+  'nickname.hint': "Hasta {max} caracteres.",
+  'nickname.confirm': "Este es mi nombre",
+  'nickname.skip': "Prefiero seguir siendo {species}",
+  'team.rename': "Cambiar mote",
+  'team.nickPlaceholder': "Mote (vacío = nombre de la especie)",
+  'team.save': "Guardar",
   'quiz.defaultName': 'Entrenador',
 
   // Avisos y errores del juego
