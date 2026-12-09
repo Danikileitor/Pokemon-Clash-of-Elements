@@ -149,6 +149,12 @@ Sin ese paso los movimientos siguen funcionando, pero sin efectos secundarios.
 6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Combate turno a turno (cada Pokémon actúa cuando le toca según su velocidad; la barra superior muestra el orden), estados alterados, cambios de estadísticas y la vida se guarda entre combates (si pierdes todo el equipo se recupera por completo; fuera de combate se cura con objetos desde el menú de equipo) botín por especie (tabla `drop_tables`: materiales de su tipo, consumibles y objetos raros; los legendarios sueltan mucho más) y objetos (Poción, Superpoción, Antídoto, Cura Total, Revivir; mochila en la tabla `save_items`, con un kit inicial la primera vez). Falta: evoluciones
 7. Historia, diálogos y reclutamiento de Pokémon
 
+## Gritos
+
+Los gritos son los de PokéAPI (`cries/pokemon/latest/<nº>.ogg`, repositorio público PokeAPI/cries) y suenan al
+empezar el turno de cada Pokémon y, más graves, al debilitarse. Siguen el volumen y el silencio del botón de
+música. Se pueden servir desde otra ruta con `VITE_CRIES_BASE_URL`.
+
 ## Versiones
 
 El número (`0.mayor.menor`) está en `package.json` y se ve arriba a la izquierda del título.
@@ -175,3 +181,4 @@ segundo, el tercero vuelve a 0.
 | 0.15 | Combate turno a turno, objetos y mochila |
 | 0.16 | Vida guardada entre combates y curación fuera del combate |
 | 0.17 | Botín por especie (drop tables) y número de versión |
+| 0.18 | Gritos de los Pokémon (inicio de turno y al debilitarse) |

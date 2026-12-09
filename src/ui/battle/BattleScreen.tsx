@@ -23,6 +23,7 @@ import {
 } from '@/battle/engine';
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
 import { ITEMS, itemById } from '@/battle/items';
+import { playCry, preloadCries } from '@/game/cries';
 import { rollLoot } from '@/battle/loot';
 import { addToBag, loadBag, loadDropTables, maxHpAt, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
 import { useGame } from '@/game/store';
@@ -144,6 +145,7 @@ export function BattleScreen() {
         if (!alive.current) return;
         chart.current = typeChart;
         bag.current = items;
+        preloadCries([...party.combatants, ...enemiesInput].map((c) => c.speciesId));
         setBagView(items);
         rows.current = party.rows;
         battle.current = createBattle(party.combatants, enemiesInput);
@@ -213,12 +215,14 @@ export function BattleScreen() {
       if (s.teams[q.side][q.slot]?.hp <= 0) continue; // lo debilitaron antes de que le tocara
       const done = queue.current.slice(0, qIndex.current).map(keyOf);
       setOrder((o) => ({ ...o, current: keyOf(q), done }));
+      playCry(s.teams[q.side][q.slot].speciesId); // el grito marca el comienzo de su turno
       if (q.side === 'player') {
         setMessage('');
         setPhase({ kind: 'menu', slot: q.slot });
         return;
       }
       setPhase({ kind: 'busy' });
+      await wait(550); // deja oír el grito antes de que actúe
       const action = chooseEnemyAction(s, q.slot, chart.current!, Math.random);
       if (action) await runAction('enemy', action);
     }
@@ -350,6 +354,7 @@ export function BattleScreen() {
       case 'hits':
         return say(T('battle.hits', { n: ev.count }), 700);
       case 'faint':
+        playCry(battle.current!.teams[ev.side][ev.slot].speciesId, { faint: true });
         return say(T('battle.fainted', { who: label(ev.side, ev.name) }), 900);
       case 'switch':
         patchView((n) => {
