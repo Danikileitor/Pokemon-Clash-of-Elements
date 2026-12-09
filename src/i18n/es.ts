@@ -78,6 +78,7 @@ export const es = {
   'err.encounter': 'No se pudo iniciar el combate: {error}',
 
   // Equipo
+  'world.talk': 'Hablar',
   'team.button': 'Equipo',
   'team.title': 'Tu equipo',
   'team.active': 'En combate (4)',

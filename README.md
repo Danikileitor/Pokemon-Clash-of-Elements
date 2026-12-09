@@ -217,9 +217,15 @@ segundo, el tercero vuelve a 0.
 | 0.21 | Efectos de sonido de los ataques (0.21.1: los estados alterados se guardan entre combates) |
 | 0.22 | Motes: se elige tras el cuestionario y se cambia desde el menú de equipo |
 | 0.23 | Sistema de diálogos: retratos con expresión, máquina de escribir, elecciones, banderas de historia guardadas |
+| 0.24 | Capítulo 1 «El Eco del Prado»: PNJ (E para hablar), Círculo de Piedra y escenas disparadas por casilla |
 
 ## Diálogos e historia
 
 - Los guiones viven en `src/story/` (texto bilingüe `L(es, en)`, `{hero}` = mote del protagonista) y se reproducen con `playScript()`.
 - La caja de diálogo avanza con Espacio, Enter, E o clic; las elecciones, con 1–9. La Voz (narrador) sale a pantalla completa.
 - El progreso se guarda como banderas en `saves.story_flags`. La biblia de la historia está en `docs/story.md`.
+
+### Personajes y escenas del mundo
+
+- `src/world/npcs.ts` define los personajes (Pokémon quietos, sólidos, con aviso «E · Hablar») y las zonas que lanzan escenas; ambos dependen de las banderas de historia.
+- Capítulo 1: prólogo al empezar, Aska y Boreal en el prado, y la visión al pisar el Círculo de Piedra (norte). Guiones en `src/story/chapter1.ts`.

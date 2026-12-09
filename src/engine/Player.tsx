@@ -3,11 +3,14 @@ import { Entity as PcEntity } from 'playcanvas';
 import { useApp, useAppEvent } from '@playcanvas/react/hooks';
 import { SpriteBillboard } from '@/engine/SpriteBillboard';
 import { attachKeyboard, readMoveInput } from '@/game/input';
-import { stepActor, type Actor } from '@/game/movement';
+import { directionToward, stepActor, type Actor } from '@/game/movement';
 import { tileAt, tileToWorld, type WorldMapData } from '@/world/map';
 import { useGame } from '@/game/store';
-import { dialogueActive } from '@/game/dialogue';
-import { worldPosition } from '@/game/worldState';
+import { dialogueActive, playScript } from '@/game/dialogue';
+import { useStory } from '@/game/story';
+import { useNearby, worldPosition } from '@/game/worldState';
+import { activeNpcs } from '@/engine/Npcs';
+import { MEADOW_TRIGGERS } from '@/world/npcs';
 import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
 
 /** Cámara respecto al jugador (mira un poco hacia abajo, estilo RPG). */
@@ -19,6 +22,9 @@ const CAMERA_STIFFNESS = 8;
 /** Probabilidad de encuentro por cada casilla de hierba recorrida, y casillas de gracia tras un combate. */
 const ENCOUNTER_CHANCE = 0.09;
 const GRACE_STEPS = -6;
+/** Distancia (en casillas) a la que se puede hablar con un personaje, y a la que choca con él. */
+const TALK_RANGE = 1.5;
+const NPC_RADIUS = 0.7;
 
 interface Props {
   dexId: number;
@@ -59,13 +65,75 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
 
   useEffect(() => attachKeyboard(), []);
 
+  // Tecla E: hablar con quien esté cerca (se atiende en el siguiente frame)
+  const wantsTalk = useRef(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target;
+      const typing = el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+      if (e.code === 'KeyE' && !e.repeat && !typing) wantsTalk.current = true;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const lastTile = useRef({ tx: -1, tz: -1 });
+  useEffect(() => () => useNearby.setState({ npcId: null }), []);
+
   useAppEvent('update', (dt: number) => {
     // En combate o con el menú de equipo abierto el mundo está en pausa
     const game = useGame.getState();
-    if (game.screen !== 'world' || game.teamOpen || dialogueActive()) return;
+    if (game.screen !== 'world' || game.teamOpen || dialogueActive()) {
+      wantsTalk.current = false;
+      actor.current.moving = false;
+      return;
+    }
     // Un frame largo (pestaña en segundo plano) no debe atravesar paredes.
     const step = Math.min(dt, 0.05);
+    const prev = { x: actor.current.x, z: actor.current.z };
     stepActor(map, actor.current, readMoveInput(), step);
+
+    // Los personajes son sólidos: se desliza por un eje si el otro choca.
+    const hitsNpc = (x: number, z: number) => activeNpcs.current.some((n) => Math.hypot(n.actor.x - x, n.actor.z - z) < NPC_RADIUS);
+    if (hitsNpc(actor.current.x, actor.current.z)) {
+      if (!hitsNpc(actor.current.x, prev.z)) actor.current.z = prev.z;
+      else if (!hitsNpc(prev.x, actor.current.z)) actor.current.x = prev.x;
+      else Object.assign(actor.current, prev);
+    }
+
+    // ¿Hay alguien al alcance? (aviso «E · Hablar»)
+    let near: (typeof activeNpcs.current)[number] | null = null;
+    let nearDist = TALK_RANGE;
+    for (const n of activeNpcs.current) {
+      const d = Math.hypot(n.actor.x - actor.current.x, n.actor.z - actor.current.z);
+      if (d < nearDist) {
+        near = n;
+        nearDist = d;
+      }
+    }
+    if (useNearby.getState().npcId !== (near?.def.id ?? null)) useNearby.setState({ npcId: near?.def.id ?? null });
+    if (wantsTalk.current) {
+      wantsTalk.current = false;
+      if (near) {
+        near.actor.direction = directionToward(actor.current.x - near.actor.x, actor.current.z - near.actor.z, near.actor.direction);
+        actor.current.moving = false;
+        void playScript(near.def.talk(useStory.getState().flags));
+        return;
+      }
+    }
+
+    // Disparadores de escena: al entrar en una casilla nueva
+    const tileX = Math.floor(actor.current.x + map.width / 2);
+    const tileZ = Math.floor(actor.current.z + map.height / 2);
+    if (tileX !== lastTile.current.tx || tileZ !== lastTile.current.tz) {
+      lastTile.current = { tx: tileX, tz: tileZ };
+      const flags = useStory.getState().flags;
+      const hit = MEADOW_TRIGGERS.find((t) => tileX >= t.tx0 && tileX <= t.tx1 && tileZ >= t.tz0 && tileZ <= t.tz1 && t.when(flags));
+      if (hit) {
+        actor.current.moving = false;
+        void playScript(hit.script);
+        return;
+      }
+    }
 
     // Encuentros salvajes: cada casilla de hierba recorrida tiene una pequeña probabilidad
     const g = grass.current;

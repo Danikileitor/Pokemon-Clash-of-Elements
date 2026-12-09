@@ -60,9 +60,9 @@ export const tileAt = (map: WorldMapData, x: number, z: number): Tile | null =>
 /** Prado inicial: la primera zona del juego (el nombre definitivo llegará con la historia). */
 export const MEADOW = parseMap('Prado inicial', [
   '############################',
-  '#..........................#',
-  '#.####..*....:*....~~~~....#',
-  '#.####...##..:....~~~~~~...#',
+  '#..........o...o...........#',
+  '#.####..*..o.:*o...~~~~....#',
+  '#.####...##o.:.o..~~~~~~...#',
   '#.####...##.*:...~~~~~~~~..#',
   '#........##*.:*..~~~~~~~~..#',
   '#............:.o..~~~~~~...#',

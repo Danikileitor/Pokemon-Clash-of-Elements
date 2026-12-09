@@ -7,6 +7,7 @@ import { useGame } from '@/game/store';
 import { MEADOW } from '@/world/map';
 import { WorldMap } from '@/engine/WorldMap';
 import { Player } from '@/engine/Player';
+import { Npcs } from '@/engine/Npcs';
 
 // Constantes para que React no vuelva a aplicar la transformación (la cámara la mueve el jugador).
 const CAMERA_START: [number, number, number] = [0, 5.5, 7];
@@ -49,6 +50,7 @@ export function GameScene() {
       </Entity>
 
       <WorldMap map={MEADOW} />
+      <Npcs map={MEADOW} />
       {starterId !== null && <Player dexId={starterId} map={MEADOW} />}
     </Application>
   );

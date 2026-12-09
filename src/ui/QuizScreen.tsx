@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useStory } from '@/game/story';
 import { useGame } from '@/game/store';
 import { useAuth } from '@/game/auth';
 import { QUIZ, optionText, questionText, rankStarters } from '@/game/starterQuiz';
@@ -75,6 +76,7 @@ export function QuizScreen() {
     setSaveError(null);
     try {
       const save = await createNewGame(c, username ?? t('quiz.defaultName'));
+      useStory.getState().setAll({}); // partida nueva: la historia empieza de cero
       setSaveId(save.id);
       setStarter(c.id);
       setHeroName(nameOf(c));

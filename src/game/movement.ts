@@ -80,3 +80,12 @@ export function stepActor(map: WorldMapData, actor: Actor, input: MoveInput, dt:
   const nextZ = actor.z + (input.z / len) * step;
   if (!collides(map, actor.x, nextZ)) actor.z = nextZ;
 }
+
+/** Fila de la hoja de sprites para mirar hacia un punto (ocho direcciones). */
+export function directionToward(dx: number, dz: number, fallback = 0): number {
+  const len = Math.hypot(dx, dz);
+  if (len === 0) return fallback;
+  const sx = Math.abs(dx / len) > 0.38 ? Math.sign(dx) : 0;
+  const sz = Math.abs(dz / len) > 0.38 ? Math.sign(dz) : 0;
+  return directionFromVector(sx, sz, fallback);
+}

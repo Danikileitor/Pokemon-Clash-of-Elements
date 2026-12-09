@@ -71,6 +71,7 @@ export const en: Record<TextKey, string> = {
 
   'err.loadSave': 'Your saved game could not be loaded: {error}',
   'err.encounter': 'The battle could not be started: {error}',
+  'world.talk': 'Talk',
 
   'team.button': 'Team',
   'team.title': 'Your team',

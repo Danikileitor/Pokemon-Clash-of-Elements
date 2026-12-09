@@ -5,6 +5,8 @@ import { enterGame } from '@/game/flow';
 import { TitleScreen } from '@/ui/TitleScreen';
 import { NicknameScreen } from '@/ui/NicknameScreen';
 import { DialogueBox } from '@/ui/DialogueBox';
+import { StoryDirector } from '@/ui/StoryDirector';
+import { WorldPrompt } from '@/ui/WorldPrompt';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
@@ -89,6 +91,8 @@ function Screens() {
       </div>
       {screen === 'battle' && <BattleScreen />}
       {screen === 'world' && <TeamMenu />}
+      {screen === 'world' && <StoryDirector />}
+      {screen === 'world' && <WorldPrompt />}
       <DialogueBox />
     </>
   );

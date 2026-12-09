@@ -13,6 +13,7 @@ export const hasFlag = (flag: string): boolean => !!useStory.getState().flags[fl
 
 /** Carga las banderas de una partida. */
 export async function loadStory(saveId: string): Promise<void> {
+  useStory.getState().setAll({});
   if (!supabase) return;
   const { data, error } = await supabase.from('saves').select('story_flags').eq('id', saveId).single();
   if (error) throw new Error(error.message);
