@@ -87,6 +87,13 @@ export const en: Record<TextKey, string> = {
   'team.equipPick': "Equip:",
   'team.noHeldInBag': "You have no equippable items.",
   'team.hp': "HP",
+  'evo.asking': "{name} is evolving!",
+  'evo.choose': "Choose what it evolves into:",
+  'evo.evolveTo': "Evolve into {to}",
+  'evo.stop': "Stop",
+  'evo.evolving': "{name} is changing…!",
+  'evo.done': "{name} evolved into {to}!",
+  'evo.error': "The evolution could not be saved: {error}",
   'world.talk': 'Talk',
 
   'team.button': 'Team',

@@ -27,12 +27,13 @@ import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/b
 import { sfx } from '@/game/sfx';
 import { playCry, preloadCries } from '@/game/cries';
 import { rollLoot } from '@/battle/loot';
-import { addToBag, loadBag, loadDropTables, maxHpAt, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
+import { addToBag, evolveMember, loadBag, loadDropTables, loadEvolutionOptions, maxHpAt, type EvolutionOption, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
 import { typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
+import { EvolutionScreen } from '@/ui/battle/EvolutionScreen';
 import type { TextKey } from '@/i18n';
 
 /** Lo que se ve de cada Pokémon: se actualiza poco a poco mientras se reproducen los sucesos. */
@@ -109,6 +110,9 @@ export function BattleScreen() {
   const rows = useRef<PartyRow[]>([]);
   const offers = useRef<Combatant[]>([]);
   const offer = useRef<Combatant | null>(null);
+  /** Posiciones del equipo que han subido de nivel en este combate (pueden evolucionar al terminar). */
+  const leveled = useRef(new Set<number>());
+  const [evolving, setEvolving] = useState<{ name: string; fromId: number; options: EvolutionOption[]; perform: (to: EvolutionOption) => Promise<void>; done: () => void } | null>(null);
 
   const setViewBoth = (v: View) => {
     viewRef.current = v;
@@ -492,6 +496,7 @@ export function BattleScreen() {
       const before = rows.current[i];
       rows.current[i] = { ...before, level: result.level, exp: result.exp };
       if (result.gained > 0) {
+        leveled.current.add(i);
         // Al subir de nivel los PS máximos aumentan y la diferencia se suma a los actuales
         const c = s.teams.player[i];
         try {
@@ -530,11 +535,47 @@ export function BattleScreen() {
     await nextOffer();
   };
 
+  /** Al terminar la victoria, los que han subido de nivel evolucionan si les toca (el jugador puede parar o elegir). */
+  const runEvolutions = async () => {
+    for (const i of [...leveled.current].sort((a, b) => a - b)) {
+      const row = rows.current[i];
+      if (!row || row.hp <= 0) continue;
+      let options: EvolutionOption[] = [];
+      try {
+        options = await loadEvolutionOptions(row.speciesId, row.level);
+      } catch (e) {
+        console.error('[Combate] No se pudo comprobar la evolución:', e);
+      }
+      if (options.length === 0) continue;
+      const name = viewRef.current?.player[i]?.name ?? '';
+      await new Promise<void>((resolve) => {
+        setEvolving({
+          name,
+          fromId: row.speciesId,
+          options,
+          perform: async (to) => {
+            const hp = await evolveMember(row, to.id);
+            rows.current[i] = { ...row, speciesId: to.id, hp };
+            const c = battle.current?.teams.player[i];
+            if (c) c.hp = hp;
+          },
+          done: () => {
+            setEvolving(null);
+            resolve();
+          },
+        });
+      });
+    }
+    leveled.current.clear();
+  };
+
   /** Pasa por los rivales que piden unirse; con el equipo lleno solo se avisa. */
   const nextOffer = async () => {
     for (;;) {
       const o = offers.current.shift();
       if (!o) {
+        setPhase({ kind: 'busy' });
+        await runEvolutions();
         setMessage(tRef.current('battle.won'));
         setPhase({ kind: 'over', won: true });
         return;
@@ -626,6 +667,9 @@ export function BattleScreen() {
 
   return (
     <main className={`battle ${enemyCards.length > 4 ? 'battle--crowd' : ''}`}>
+      {evolving && (
+        <EvolutionScreen name={evolving.name} fromId={evolving.fromId} options={evolving.options} perform={evolving.perform} onDone={evolving.done} />
+      )}
       <ol className="battle__order" aria-label={t('battle.order')}>
         {order.list.map((o) => {
           const m = view[o.side][o.slot];

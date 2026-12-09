@@ -220,6 +220,7 @@ segundo, el tercero vuelve a 0.
 | 0.24 | Capítulo 1 «El Eco del Prado»: PNJ (E para hablar), Círculo de Piedra y escenas disparadas por casilla |
 | 0.25 | Menú de equipo: seleccionar sin cambiar + botón «Cambiar de puesto», barra de vida, habilidad y objeto equipado (Restos, Baya Aranja). Mundo: salto con Espacio y sprite del Pokémon líder. Combate: equipos abajo, botones de colores y mensaje siempre visible. «Cargando» centrado |
 | 0.25.1 | Al cambiar el Pokémon líder, el sprite nuevo solo aparece cuando ha cargado entero (sin ver la hoja de frames) |
+| 0.26 | Evoluciones: al terminar un combate evolucionan quienes han subido de nivel y lo alcanzan (con elección si hay varias ramas, y botón Parar) |
 
 ## Diálogos e historia
 
@@ -236,3 +237,8 @@ segundo, el tercero vuelve a 0.
 
 - `npm run seed:abilities` carga las habilidades de PokéAPI (nombres y descripciones en es/en) y las de cada especie; se muestra la primera habilidad normal.
 - Un objeto equipado por Pokémon (`party_members.held_item`): Restos (1/16 de PS por ronda) y Baya Aranja (cura 1/4 con la mitad de PS o menos y se gasta). Se encuentran como botín y vienen 1 y 2 en el kit inicial de partidas nuevas.
+
+### Evoluciones
+
+- `npm run seed:evolutions` carga `species.evolution_level` desde las cadenas de PokéAPI: nivel real si la evolución es por nivel; si es por piedra, intercambio, amistad u otro método, un nivel fijo (16 desde una cría, 30 en la 2.ª etapa, 40 desde la 3.ª).
+- Tras ganar, el que ha subido de nivel y cumple el requisito evoluciona (si hay varias ramas, como Eevee, el jugador elige; «Parar» cancela). Conserva mote, nivel y experiencia; los PS máximos que gana se suman a los actuales.

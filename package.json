@@ -1,7 +1,7 @@
 {
   "name": "pokemon-clash-of-elements",
   "private": true,
-  "version": "0.25.1",
+  "version": "0.26.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,8 @@
     "seed:moves": "node scripts/seed-moves.mjs",
     "seed:names": "node scripts/seed-names.mjs",
     "seed:effects": "node scripts/seed-move-effects.mjs",
-    "seed:abilities": "node scripts/seed-abilities.mjs"
+    "seed:abilities": "node scripts/seed-abilities.mjs",
+    "seed:evolutions": "node scripts/seed-evolutions.mjs"
   },
   "dependencies": {
     "@playcanvas/react": "^0.11.7",

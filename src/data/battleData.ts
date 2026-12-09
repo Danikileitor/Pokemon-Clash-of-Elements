@@ -305,6 +305,42 @@ export async function maxHpAt(speciesId: number, level: number): Promise<number>
   return calcStats({ hp: data.hp, attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 }, level).hp;
 }
 
+// ---------- Evoluciones ----------
+
+export interface EvolutionOption {
+  id: number;
+  name: string;
+}
+
+/**
+ * En qué puede evolucionar una especie a este nivel: las especies que evolucionan de ella (`evolves_from`)
+ * cuyo nivel de evolución (`evolution_level`, cargado con `npm run seed:evolutions`) ya se ha alcanzado.
+ * Sin datos cargados no hay opciones y nada evoluciona.
+ */
+export async function loadEvolutionOptions(speciesId: number, level: number): Promise<EvolutionOption[]> {
+  const { data, error } = await client()
+    .from('species')
+    .select('id, name, name_es, name_en, evolution_level')
+    .eq('evolves_from', speciesId)
+    .not('evolution_level', 'is', null)
+    .lte('evolution_level', level)
+    .order('id');
+  if (error) throw new Error(error.message);
+  return data.map((r) => ({ id: r.id, name: localName(r) }));
+}
+
+/**
+ * Evoluciona a un miembro del equipo: cambia su especie (mote, nivel y experiencia se conservan). Sus PS
+ * máximos suben y la diferencia se suma a los actuales. Devuelve los PS nuevos.
+ */
+export async function evolveMember(row: PartyRow, toSpeciesId: number): Promise<number> {
+  const [oldMax, newMax] = await Promise.all([maxHpAt(row.speciesId, row.level), maxHpAt(toSpeciesId, row.level)]);
+  const hp = row.hp > 0 ? Math.min(newMax, row.hp + Math.max(0, newMax - oldMax)) : 0;
+  const { error } = await client().from('party_members').update({ species_id: toSpeciesId, current_hp: hp }).eq('id', row.id);
+  if (error) throw new Error(error.message);
+  return hp;
+}
+
 // ---------- Mochila ----------
 
 export type Bag = Record<string, number>;

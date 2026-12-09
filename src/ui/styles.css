@@ -655,3 +655,25 @@ html, body, #root {
 .team__mini:hover { background: #26305a; }
 .team__swap { width: 100%; margin-top: 0.75rem; padding: 0.45rem; border: 0; border-radius: 8px; background: #ffb347; color: #1a1204; font: inherit; cursor: pointer; }
 .team__card--swapping { outline: 2px dashed #ffb347; }
+
+/* Evolución */
+.evo { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: radial-gradient(circle at 50% 40%, #1b2a55 0%, #05070f 75%); }
+.evo__stage { display: grid; place-items: center; min-height: 14rem; }
+.evo__sprite { display: grid; place-items: center; }
+.evo__stage--anim .evo__sprite { animation: evo-flash 2.6s ease-in-out both; }
+@keyframes evo-flash {
+  0% { filter: brightness(1); transform: scale(1); }
+  20% { filter: brightness(0) invert(1) drop-shadow(0 0 12px #fff); transform: scale(1.05); }
+  40% { filter: brightness(0) invert(1) drop-shadow(0 0 24px #fff); transform: scale(0.9); }
+  50% { filter: brightness(0) invert(1) drop-shadow(0 0 40px #fff); transform: scale(1.25); }
+  60% { filter: brightness(0) invert(1) drop-shadow(0 0 24px #fff); transform: scale(0.95); }
+  80% { filter: brightness(0) invert(1) drop-shadow(0 0 12px #fff); transform: scale(1.05); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+.evo__panel { width: min(34rem, calc(100vw - 2rem)); padding: 1rem 1.25rem; text-align: center; background: #0b1226f2; border: 2px solid #ffcb05; border-radius: 14px; }
+.evo__panel p { margin: 0 0 0.6rem; font-size: 1.1rem; }
+.evo__panel .evo__sub { opacity: 0.8; font-size: 0.9rem; }
+.evo__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.evo__buttons button { padding: 0.5rem 1rem; border: 0; border-radius: 8px; background: #ffb347; color: #1a1204; font: inherit; cursor: pointer; }
+.evo__buttons button.secondary { background: #1b2340; color: #f2f4ff; border: 1px solid #3a4468; }
+@media (prefers-reduced-motion: reduce) { .evo__stage--anim .evo__sprite { animation: none; } }
