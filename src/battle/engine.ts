@@ -88,6 +88,8 @@ export interface Combatant extends Volatile {
   stats: Stats; // estadísticas ya calculadas (hp = PS máximos)
   hp: number;
   moves: BattleMove[];
+  /** Objeto equipado (id de `items.ts`); null/ausente = ninguno. Una baya se consume al usarse. */
+  heldItem?: string | null;
 }
 
 export interface BattleState {
@@ -740,11 +742,27 @@ export function endRound(state: BattleState): BattleEvent[] {
   for (const o of turnOrder(state)) {
     const c = state.teams[o.side][o.slot];
     c.flinched = false;
-    if (!isAlive(c) || (c.status !== 'burn' && c.status !== 'poison')) continue;
-    const amount = hurt(state, o.side, o.slot, Math.max(1, Math.floor(c.stats.hp / (c.status === 'burn' ? 16 : 8))), events);
-    events.push({ type: 'statusDamage', side: o.side, slot: o.slot, ailment: c.status, amount, hp: c.hp });
-    checkFaint(state, o.side, o.slot, events);
-    if (state.winner) break;
+    if (!isAlive(c)) continue;
+    if (c.status === 'burn' || c.status === 'poison') {
+      const amount = hurt(state, o.side, o.slot, Math.max(1, Math.floor(c.stats.hp / (c.status === 'burn' ? 16 : 8))), events);
+      events.push({ type: 'statusDamage', side: o.side, slot: o.slot, ailment: c.status, amount, hp: c.hp });
+      checkFaint(state, o.side, o.slot, events);
+      if (state.winner) break;
+      if (!isAlive(c)) continue;
+    }
+    // Objetos equipados
+    const max = c.stats.hp;
+    const heldHeal = (amount: number) => {
+      const gained = Math.min(amount, max - c.hp);
+      if (gained <= 0) return;
+      c.hp += gained;
+      events.push({ type: 'heal', side: o.side, slot: o.slot, amount: gained, hp: c.hp });
+    };
+    if (c.heldItem === 'leftovers') heldHeal(Math.max(1, Math.floor(max / 16)));
+    else if (c.heldItem === 'oran-berry' && c.hp * 2 <= max) {
+      heldHeal(Math.max(1, Math.floor(max / 4)));
+      c.heldItem = null; // la baya se consume
+    }
   }
   return events;
 }

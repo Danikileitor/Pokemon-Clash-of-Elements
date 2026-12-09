@@ -218,6 +218,7 @@ segundo, el tercero vuelve a 0.
 | 0.22 | Motes: se elige tras el cuestionario y se cambia desde el menú de equipo |
 | 0.23 | Sistema de diálogos: retratos con expresión, máquina de escribir, elecciones, banderas de historia guardadas |
 | 0.24 | Capítulo 1 «El Eco del Prado»: PNJ (E para hablar), Círculo de Piedra y escenas disparadas por casilla |
+| 0.25 | Menú de equipo: seleccionar sin cambiar + botón «Cambiar de puesto», barra de vida, habilidad y objeto equipado (Restos, Baya Aranja). Mundo: salto con Espacio y sprite del Pokémon líder. Combate: equipos abajo, botones de colores y mensaje siempre visible. «Cargando» centrado |
 
 ## Diálogos e historia
 
@@ -229,3 +230,8 @@ segundo, el tercero vuelve a 0.
 
 - `src/world/npcs.ts` define los personajes (Pokémon quietos, sólidos, con aviso «E · Hablar») y las zonas que lanzan escenas; ambos dependen de las banderas de historia.
 - Capítulo 1: prólogo al empezar, Aska y Boreal en el prado, y la visión al pisar el Círculo de Piedra (norte). Guiones en `src/story/chapter1.ts`.
+
+### Habilidades y objetos equipados
+
+- `npm run seed:abilities` carga las habilidades de PokéAPI (nombres y descripciones en es/en) y las de cada especie; se muestra la primera habilidad normal.
+- Un objeto equipado por Pokémon (`party_members.held_item`): Restos (1/16 de PS por ronda) y Baya Aranja (cura 1/4 con la mitad de PS o menos y se gasta). Se encuentran como botín y vienen 1 y 2 en el kit inicial de partidas nuevas.

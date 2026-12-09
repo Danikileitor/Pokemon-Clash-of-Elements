@@ -8,6 +8,10 @@ export interface Actor {
   /** Fila de la hoja de sprites (0 abajo, 1 abajo-derecha, 2 derecha… ver DIRECTION). */
   direction: number;
   moving: boolean;
+  /** Segundos desde que empezó el salto (null = en el suelo). */
+  jumpT?: number | null;
+  /** Duración del salto: la de la animación Hop de la especie (la fija el sprite al cargarla). */
+  hopSeconds?: number;
 }
 
 /** Casillas por segundo. */

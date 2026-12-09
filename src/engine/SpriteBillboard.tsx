@@ -38,7 +38,11 @@ const LIE_FLAT: [number, number, number] = [90, 0, 0];
  */
 const SPRITE_LIFT = 0.08;
 
-type Mode = 'idle' | 'walk';
+type Mode = 'idle' | 'walk' | 'hop';
+
+/** Altura máxima del salto (en unidades de mundo) y duración si la especie no tiene animación Hop. */
+const JUMP_HEIGHT = 0.75;
+export const JUMP_FALLBACK_SECONDS = 0.5;
 
 /** Material sin iluminación con recorte por alfa (bordes nítidos y sin problemas de orden de dibujado). */
 function useSpriteMaterial(anim: SpriteAnim | null) {
@@ -80,6 +84,12 @@ function useSpriteMaterial(anim: SpriteAnim | null) {
   return material;
 }
 
+/** Posición local del plano para que el punto de apoyo de ese frame quede a ras de suelo. */
+function planeOffset(a: SpriteAnim, row: number, index: number, pxPerUnit: number): [number, number] {
+  const anchor = a.anchors[Math.min(row, a.anchors.length - 1)]?.[index] ?? a.anchor;
+  return [(a.frameWidth / 2 - anchor.x) / pxPerUnit, (anchor.y - a.frameHeight / 2) / pxPerUnit];
+}
+
 /** Elige el frame y la fila (dirección) de la hoja. */
 function applyFrame(a: SpriteAnim, m: StandardMaterial, index: number, dir: number) {
   const { image, frameWidth, frameHeight } = a;
@@ -104,12 +114,14 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
   const app = useApp();
   const [idle, setIdle] = useState<SpriteAnim | null>(null);
   const [walk, setWalk] = useState<SpriteAnim | null>(null);
+  const [hop, setHop] = useState<SpriteAnim | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setIdle(null);
     setWalk(null);
+    setHop(null);
     setFailed(false);
     loadSpriteAnim(dexId, ['Idle', 'Walk'])
       .then((a) => !cancelled && setIdle(a))
@@ -121,6 +133,16 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
     loadSpriteAnim(dexId, ['Walk'])
       .then((a) => !cancelled && setWalk(a))
       .catch(() => {});
+    // Hop (el salto) también es opcional: sin ella se sube y baja con la animación actual.
+    loadSpriteAnim(dexId, ['Hop'])
+      .then((a) => {
+        if (cancelled) return;
+        actor.hopSeconds = a.durations.reduce((sum, d) => sum + d, 0) / 60;
+        setHop(a);
+      })
+      .catch(() => {
+        actor.hopSeconds = undefined;
+      });
     return () => {
       cancelled = true;
     };
@@ -128,21 +150,26 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
 
   const idleMaterial = useSpriteMaterial(idle);
   const walkMaterial = useSpriteMaterial(walk);
+  const hopMaterial = useSpriteMaterial(hop);
 
   const rootRef = useRef<PcEntity>(null);
   const shadowRef = useRef<PcEntity>(null);
   const idleRef = useRef<PcEntity>(null);
   const walkRef = useRef<PcEntity>(null);
+  const hopRef = useRef<PcEntity>(null);
   const state = useRef({ mode: 'idle' as Mode, index: 0, ticks: 0, lastDir: -1 });
 
   // El callback de 'update' se registra una sola vez: todo lo que cambia se lee desde esta ref.
-  const live = useRef({ idle, walk, idleMaterial, walkMaterial });
-  live.current = { idle, walk, idleMaterial, walkMaterial };
+  const live = useRef({ idle, walk, hop, idleMaterial, walkMaterial, hopMaterial });
+  live.current = { idle, walk, hop, idleMaterial, walkMaterial, hopMaterial };
 
   const place = () => {
     const root = rootRef.current;
     const shadow = shadowRef.current;
-    if (root) root.setPosition(actor.x, SPRITE_LIFT, actor.z);
+    // Salto: arco de seno durante `hopSeconds` (la sombra se queda en el suelo)
+    const dur = actor.hopSeconds ?? JUMP_FALLBACK_SECONDS;
+    const lift = actor.jumpT != null ? JUMP_HEIGHT * Math.sin(Math.PI * Math.min(actor.jumpT / dur, 1)) : 0;
+    if (root) root.setPosition(actor.x, SPRITE_LIFT + lift, actor.z);
     if (shadow) shadow.setPosition(actor.x, 0.02, actor.z);
     const camera = app.root.findByName(cameraName) as PcEntity | null;
     if (root && camera) {
@@ -156,13 +183,14 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
   useLayoutEffect(place);
 
   useAppEvent('update', (dt: number) => {
-    const { idle, walk, idleMaterial, walkMaterial } = live.current;
+    const { idle, walk, hop, idleMaterial, walkMaterial, hopMaterial } = live.current;
     const s = state.current;
 
+    const wantsHop = actor.jumpT != null && hop !== null;
     const wantsWalk = actor.moving && walk !== null;
-    const mode: Mode = wantsWalk ? 'walk' : 'idle';
-    const anim = mode === 'walk' ? walk : idle;
-    const material = mode === 'walk' ? walkMaterial : idleMaterial;
+    const mode: Mode = wantsHop ? 'hop' : wantsWalk ? 'walk' : 'idle';
+    const anim = mode === 'hop' ? hop : mode === 'walk' ? walk : idle;
+    const material = mode === 'hop' ? hopMaterial : mode === 'walk' ? walkMaterial : idleMaterial;
 
     if (mode !== s.mode) {
       s.mode = mode;
@@ -172,6 +200,7 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
     }
     if (idleRef.current) idleRef.current.enabled = mode === 'idle' && idle !== null;
     if (walkRef.current) walkRef.current.enabled = mode === 'walk';
+    if (hopRef.current) hopRef.current.enabled = mode === 'hop';
 
     if (anim && material) {
       let changed = s.lastDir !== actor.direction;
@@ -184,6 +213,10 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
       if (changed) {
         s.lastDir = actor.direction;
         applyFrame(anim, material, s.index, actor.direction);
+        // El punto de apoyo cambia con cada frame y dirección (al andar el Pokémon sube y baja)
+        const row = anim.directions === 1 ? 0 : Math.min(Math.max(actor.direction, 0), anim.directions - 1);
+        const [ox, oy] = planeOffset(anim, row, s.index, pxPerUnit);
+        (mode === 'hop' ? hopRef : mode === 'walk' ? walkRef : idleRef).current?.setLocalPosition(ox, oy, 0);
       }
     }
     place();
@@ -210,6 +243,9 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
         <SpritePlane entityRef={idleRef} anim={idle} material={idleMaterial} pxPerUnit={pxPerUnit} />
         {walk && walkMaterial && (
           <SpritePlane entityRef={walkRef} anim={walk} material={walkMaterial} pxPerUnit={pxPerUnit} />
+        )}
+        {hop && hopMaterial && (
+          <SpritePlane entityRef={hopRef} anim={hop} material={hopMaterial} pxPerUnit={pxPerUnit} />
         )}
       </Entity>
     </>

@@ -53,8 +53,10 @@ export interface SpriteAnim extends AnimInfo {
   image: HTMLImageElement;
   /** Filas de la hoja: 8 direcciones o 1. */
   directions: number;
-  /** Punto del frame (en píxeles, desde la esquina superior izquierda) que toca el suelo. */
-  anchor: { x: number; y: number };
+  /** Punto del frame (en píxeles, desde la esquina superior izquierda) que toca el suelo (dirección 0, frame 0). */
+  anchor: Anchor;
+  /** Punto de apoyo de cada frame: anchors[fila de dirección][frame]. */
+  anchors: Anchor[][];
   shadow: ShadowSize;
 }
 
@@ -116,38 +118,64 @@ function fetchImage(url: string) {
   return cached;
 }
 
+/** Punto de un frame (en píxeles, desde su esquina superior izquierda). */
+export interface Anchor {
+  x: number;
+  y: number;
+}
+
 /**
- * Lee el primer frame de `<Anim>-Shadow.png`: el píxel blanco es el centro del sprite (el punto que
- * toca el suelo) y el color indica el tamaño de la sombra (verde pequeña, rojo normal, azul grande).
+ * Lee `<Anim>-Shadow.png`, con la misma disposición que la hoja (una fila por dirección y un frame por columna).
+ * En cada frame, el píxel blanco es el punto que toca el suelo y el color indica el tamaño de la sombra
+ * (verde pequeña, rojo normal, azul grande). Devuelve el punto de apoyo de cada frame de cada dirección, porque
+ * al andar el Pokémon sube y baja y no todas las filas coinciden con la primera.
  * Devuelve null si no hay archivo o no se puede leer.
  */
-async function readShadow(url: string, frameWidth: number, frameHeight: number) {
+async function readShadow(url: string, frameWidth: number, frameHeight: number, frames: number) {
   try {
     const img = await fetchImage(url);
     const canvas = document.createElement('canvas');
-    canvas.width = frameWidth;
-    canvas.height = frameHeight;
+    canvas.width = img.width;
+    canvas.height = img.height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
-    ctx.drawImage(img, 0, 0, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
-    const { data } = ctx.getImageData(0, 0, frameWidth, frameHeight);
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, img.width, img.height);
+    const rows = Math.max(1, Math.round(img.height / frameHeight));
 
-    let center: { x: number; y: number } | null = null;
-    let anyColor: { x: number; y: number } | null = null;
     let size: ShadowSize | null = null;
-    for (let y = 0; y < frameHeight; y++) {
-      for (let x = 0; x < frameWidth; x++) {
-        const i = (y * frameWidth + x) * 4;
-        const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
-        if (a < 128) continue;
-        if (r > 200 && g > 200 && b > 200) center ??= { x, y };
-        else if (b > 200 && r < 100 && g < 100) { size = 'large'; anyColor ??= { x, y }; }
-        else if (r > 200 && g < 100 && b < 100) { if (size !== 'large') size = 'medium'; anyColor ??= { x, y }; }
-        else if (g > 200 && r < 100 && b < 100) { size ??= 'small'; anyColor ??= { x, y }; }
+    let first: Anchor | null = null;
+    const anchors: (Anchor | null)[][] = [];
+    for (let row = 0; row < rows; row++) {
+      const line: (Anchor | null)[] = [];
+      for (let f = 0; f < frames; f++) {
+        let center: Anchor | null = null;
+        let anyColor: Anchor | null = null;
+        const ox = f * frameWidth;
+        const oy = row * frameHeight;
+        if (ox + frameWidth <= img.width) {
+          for (let y = 0; y < frameHeight; y++) {
+            for (let x = 0; x < frameWidth; x++) {
+              const i = ((oy + y) * img.width + ox + x) * 4;
+              const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+              if (a < 128) continue;
+              if (r > 200 && g > 200 && b > 200) center ??= { x, y };
+              else if (b > 200 && r < 100 && g < 100) { if (row === 0 && f === 0) size = 'large'; anyColor ??= { x, y }; }
+              else if (r > 200 && g < 100 && b < 100) { if (row === 0 && f === 0 && size !== 'large') size = 'medium'; anyColor ??= { x, y }; }
+              else if (g > 200 && r < 100 && b < 100) { if (row === 0 && f === 0) size ??= 'small'; anyColor ??= { x, y }; }
+            }
+          }
+        }
+        const found = center ?? anyColor;
+        first ??= found;
+        line.push(found);
       }
+      anchors.push(line);
     }
-    const anchor = center ?? anyColor;
-    return anchor ? { anchor, shadow: size ?? ('medium' as ShadowSize) } : null;
+    if (!first) return null;
+    // Los frames sin marca usan el primero que sí la tenga.
+    const filled: Anchor[][] = anchors.map((line) => line.map((a) => a ?? first!));
+    return { anchors: filled, shadow: size ?? ('medium' as ShadowSize) };
   } catch {
     return null;
   }
@@ -171,13 +199,16 @@ export async function loadSpriteAnim(
     spriteFileUrl(dexId, `${info.sheet}-Shadow.png`),
     info.frameWidth,
     info.frameHeight,
+    info.durations.length,
   );
+  const fallback = { x: info.frameWidth / 2, y: info.frameHeight * 0.75 };
   return {
     ...info,
     image,
     directions,
     // Sin Shadow.png se asume que pisa a tres cuartos de la altura del frame.
-    anchor: shadow?.anchor ?? { x: info.frameWidth / 2, y: info.frameHeight * 0.75 },
+    anchor: shadow?.anchors[0][0] ?? fallback,
+    anchors: shadow?.anchors ?? [[fallback]],
     shadow: shadow?.shadow ?? 'medium',
   };
 }

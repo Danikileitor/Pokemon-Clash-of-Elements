@@ -223,7 +223,7 @@ export function BattleScreen() {
       setOrder((o) => ({ ...o, current: keyOf(q), done }));
       playCry(s.teams[q.side][q.slot].speciesId); // el grito marca el comienzo de su turno
       if (q.side === 'player') {
-        setMessage('');
+        // el cuadro conserva el último mensaje: nunca se queda vacío
         setPhase({ kind: 'menu', slot: q.slot });
         return;
       }
@@ -445,8 +445,9 @@ export function BattleScreen() {
       const c = s.teams.player[i]; // los reclutados en este combate no están en el motor: ya van con la vida llena
       const hp = c ? (heal ? c.stats.hp : c.hp) : r.hp;
       const status = c && !heal ? c.status : null; // tras la recuperación total no queda ningún estado
-      rows.current[i] = { ...r, hp, status };
-      return { id: r.id, level: r.level, exp: r.exp, hp, status };
+      const heldItem = c ? (c.heldItem ?? null) : r.heldItem; // una baya consumida deja de estar equipada
+      rows.current[i] = { ...r, hp, status, heldItem };
+      return { id: r.id, level: r.level, exp: r.exp, hp, status, heldItem };
     });
     try {
       await savePartyProgress(list);
@@ -683,14 +684,15 @@ export function BattleScreen() {
           {phase.kind === 'menu' && (
             <>
               <p className="battle__ask">{t('battle.whatWillDo', { name: view.player[phase.slot].name })}</p>
-              <button onClick={() => setPhase({ kind: 'moves', slot: phase.slot })}>{t('battle.attack')}</button>
+              <button className="act-attack" onClick={() => setPhase({ kind: 'moves', slot: phase.slot })}>{t('battle.attack')}</button>
               <button
+                className="act-switch"
                 onClick={() => setPhase({ kind: 'switch', slot: phase.slot })}
                 disabled={liveReserve(s, 'player').length === 0}
               >
                 {t('battle.switch')}
               </button>
-              <button onClick={() => setPhase({ kind: 'items', slot: phase.slot })}>{t('battle.items')}</button>
+              <button className="act-items" onClick={() => setPhase({ kind: 'items', slot: phase.slot })}>{t('battle.items')}</button>
               <button className="secondary" onClick={flee}>{t('battle.flee')}</button>
             </>
           )}

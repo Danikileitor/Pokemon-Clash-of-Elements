@@ -85,7 +85,7 @@ function Screens() {
   return (
     <>
       <div className={screen === 'battle' ? 'stage stage--hidden' : 'stage'}>
-      <Suspense fallback={<p style={{ padding: '1rem' }}>{t('common.loading')}</p>}>
+      <Suspense fallback={<p className="loading-center">{t('common.loading')}</p>}>
         <GameScene />
       </Suspense>
       </div>

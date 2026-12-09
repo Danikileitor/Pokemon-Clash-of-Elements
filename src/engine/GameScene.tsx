@@ -5,6 +5,7 @@ import { Camera, Light } from '@playcanvas/react/components';
 import { useApp } from '@playcanvas/react/hooks';
 import { useGame } from '@/game/store';
 import { MEADOW } from '@/world/map';
+import { loadLeadSpecies } from '@/data/party';
 import { WorldMap } from '@/engine/WorldMap';
 import { Player } from '@/engine/Player';
 import { Npcs } from '@/engine/Npcs';
@@ -36,6 +37,18 @@ function RenderGate() {
 /** Escena del mundo: el mapa, el Pokémon del jugador y la cámara que lo sigue. */
 export function GameScene() {
   const starterId = useGame((s) => s.starterId);
+  const leadId = useGame((s) => s.leadId);
+  const saveId = useGame((s) => s.saveId);
+  const screen = useGame((s) => s.screen);
+  const teamOpen = useGame((s) => s.teamOpen);
+
+  // El sprite del mundo es el Pokémon en 1ª posición: se actualiza al volver al mundo y al cerrar el menú de equipo.
+  useEffect(() => {
+    if (!saveId || screen !== 'world' || teamOpen) return;
+    loadLeadSpecies(saveId)
+      .then((id) => useGame.getState().setLeadId(id))
+      .catch((e) => console.error('[Mundo] No se pudo cargar el Pokémon líder:', e));
+  }, [saveId, screen, teamOpen]);
 
   return (
     <Application>
@@ -51,7 +64,7 @@ export function GameScene() {
 
       <WorldMap map={MEADOW} />
       <Npcs map={MEADOW} />
-      {starterId !== null && <Player dexId={starterId} map={MEADOW} />}
+      {(leadId ?? starterId) !== null && <Player dexId={(leadId ?? starterId) as number} map={MEADOW} />}
     </Application>
   );
 }

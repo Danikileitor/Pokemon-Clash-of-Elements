@@ -96,7 +96,7 @@ export function QuizScreen() {
       </main>
     );
   }
-  if (!candidates) return <main className="quiz"><p>{t('common.loading')}</p></main>;
+  if (!candidates) return <p className="loading-center">{t('common.loading')}</p>;
 
   if (phase === 'questions') {
     const q = QUIZ[step];

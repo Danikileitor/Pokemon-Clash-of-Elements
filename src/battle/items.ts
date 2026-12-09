@@ -3,7 +3,7 @@ import type { Ailment } from './engine.ts';
 /** Objetos que se pueden usar en combate. El catálogo vive aquí; en Supabase solo se guardan las cantidades. */
 export interface ItemDef {
   id: string;
-  kind: 'heal' | 'cure' | 'revive' | 'material';
+  kind: 'heal' | 'cure' | 'revive' | 'material' | 'held';
   /** heal: PS que devuelve · revive: % de PS máximos con que vuelve. */
   amount: number;
   /** cure: qué quita (`all` = estado y confusión). */
@@ -27,8 +27,18 @@ export const ITEMS: ItemDef[] = [
   { id: 'revive', kind: 'revive', amount: 50 },
 ];
 
+/**
+ * Objetos que se equipan (uno por Pokémon, desde el menú de equipo). Sus efectos los aplica el motor:
+ *  · leftovers: recupera 1/16 de los PS máximos al final de cada ronda.
+ *  · oran-berry: al quedar con la mitad de PS o menos, recupera 1/4 de los PS máximos y se consume.
+ */
+export const HELD_ITEMS: ItemDef[] = [
+  { id: 'leftovers', kind: 'held', amount: 0 },
+  { id: 'oran-berry', kind: 'held', amount: 0 },
+];
+
 /** Todo lo que puede haber en la mochila. */
-export const ALL_ITEMS: ItemDef[] = [...ITEMS, ...MATERIALS];
+export const ALL_ITEMS: ItemDef[] = [...ITEMS, ...HELD_ITEMS, ...MATERIALS];
 
 export const itemById = (id: string): ItemDef | undefined => ALL_ITEMS.find((i) => i.id === id);
 
@@ -39,4 +49,6 @@ export const STARTER_KIT: Record<string, number> = {
   antidote: 3,
   'full-heal': 2,
   revive: 1,
+  'oran-berry': 2,
+  leftovers: 1,
 };

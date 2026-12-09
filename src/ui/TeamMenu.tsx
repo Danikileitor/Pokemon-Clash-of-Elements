@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
 import { dialogueActive } from '@/game/dialogue';
-import { cleanNickname, loadPartyInfo, NICKNAME_MAX, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { cleanNickname, loadPartyInfo, NICKNAME_MAX, saveHeldItem, saveMemberState, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
-import { ITEMS, MATERIALS } from '@/battle/items';
+import { HELD_ITEMS, ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
 import { MAX_ACTIVE } from '@/data/types';
@@ -29,7 +29,10 @@ export function TeamMenu() {
   const t = useT();
 
   const [party, setParty] = useState<PartyMemberInfo[] | null>(null);
+  /** Pokémon cuyos datos se ven (pinchar solo selecciona). */
   const [selected, setSelected] = useState<string | null>(null);
+  /** Modo «cambiar de puesto»: el siguiente Pokémon que se toque intercambia su hueco con el seleccionado. */
+  const [swapping, setSwapping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bag, setBag] = useState<Bag>({});
@@ -52,6 +55,7 @@ export function TeamMenu() {
   useEffect(() => {
     if (!open) return;
     setSelected(null);
+    setSwapping(false);
     setItem(null);
     setParty(null);
     void reload();
@@ -119,8 +123,9 @@ export function TeamMenu() {
   const pick = async (member: PartyMemberInfo) => {
     if (busy || !party) return;
     if (item) return void applyItem(member);
-    if (!selected) return setSelected(member.id);
-    if (selected === member.id) return setSelected(null);
+    // Pinchar solo selecciona (para ver sus datos); el intercambio es una acción aparte
+    if (!swapping || !selected) return setSelected(member.id);
+    if (selected === member.id) return setSwapping(false);
 
     const other = party.find((m) => m.id === selected)!;
     // Se intercambia en pantalla al instante y se guarda; si falla se recarga el orden real
@@ -129,10 +134,36 @@ export function TeamMenu() {
         .map((m) => (m.id === other.id ? { ...m, slot: member.slot } : m.id === member.id ? { ...m, slot: other.slot } : m))
         .sort((a, b) => a.slot - b.slot),
     );
-    setSelected(null);
+    setSwapping(false);
     setBusy(true);
     try {
       await swapPartySlots(other.id, member.id);
+    } catch (e) {
+      setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Equipa un objeto (o quita el actual con null): el anterior vuelve a la mochila y todo se guarda. */
+  const equip = async (member: PartyMemberInfo, itemId: string | null) => {
+    if (!saveId || busy) return;
+    if (itemId && (bag[itemId] ?? 0) <= 0) return;
+    const old = member.heldItem;
+    if (old === itemId) return;
+    const nextBag = { ...bag };
+    if (itemId) nextBag[itemId] = (nextBag[itemId] ?? 0) - 1;
+    if (old) nextBag[old] = (nextBag[old] ?? 0) + 1;
+    setBusy(true);
+    setBag(nextBag);
+    setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, heldItem: itemId } : m)));
+    try {
+      await saveHeldItem(member.id, itemId);
+      const saves: Promise<void>[] = [];
+      if (itemId) saves.push(saveItemQuantity(saveId, itemId, nextBag[itemId]));
+      if (old) saves.push(saveItemQuantity(saveId, old, nextBag[old]));
+      await Promise.all(saves);
     } catch (e) {
       setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
       await reload();
@@ -165,8 +196,8 @@ export function TeamMenu() {
             {party && (
               <div className="team__body">
                 <div className="team__lists">
-                  <Section title={t('team.active')} members={active} selected={selected} onPick={pick} />
-                  <Section title={t('team.reserve')} members={reserve} selected={selected} onPick={pick} empty={t('team.noReserve')} />
+                  <Section title={t('team.active')} members={active} selected={selected} swapping={swapping} onPick={pick} />
+                  <Section title={t('team.reserve')} members={reserve} selected={selected} swapping={swapping} onPick={pick} empty={t('team.noReserve')} />
                   <h3 className="team__section">{t('team.items')}</h3>
                   <div className="team__items">
                     {ITEMS.filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (
@@ -175,7 +206,7 @@ export function TeamMenu() {
                         type="button"
                         className={`team__item ${item === i.id ? 'team__item--on' : ''}`}
                         onClick={() => {
-                          setSelected(null);
+                          setSwapping(false);
                           setItem(item === i.id ? null : i.id);
                         }}
                       >
@@ -196,11 +227,25 @@ export function TeamMenu() {
                     </>
                   )}
                   <p className="team__hint">
-                    {item ? t('team.hintItem') : selected ? t('team.hintSwap') : t('team.hintPick')}
+                    {item ? t('team.hintItem') : swapping && detail ? t('team.hintSwapPick', { name: detail.name }) : t('team.hintBrowse')}
                   </p>
                 </div>
 
-                {detail && <Detail key={detail.id} member={detail} onRename={(name) => void rename(detail, name)} />}
+                {detail && (
+                  <Detail
+                    key={detail.id}
+                    member={detail}
+                    bag={bag}
+                    swapping={swapping}
+                    onSwap={() => {
+                      setItem(null);
+                      setSelected(detail.id);
+                      setSwapping(!swapping);
+                    }}
+                    onEquip={(id) => void equip(detail, id)}
+                    onRename={(name) => void rename(detail, name)}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -214,12 +259,14 @@ function Section({
   title,
   members,
   selected,
+  swapping,
   onPick,
   empty,
 }: {
   title: string;
   members: PartyMemberInfo[];
   selected: string | null;
+  swapping: boolean;
   onPick: (m: PartyMemberInfo) => void;
   empty?: string;
 }) {
@@ -233,7 +280,7 @@ function Section({
           <button
             key={m.id}
             type="button"
-            className={`team__card ${selected === m.id ? 'team__card--selected' : ''}`}
+            className={`team__card ${selected === m.id ? (swapping ? 'team__card--selected team__card--swapping' : 'team__card--selected') : ''}`}
             onClick={() => onPick(m)}
           >
             <Portrait speciesId={m.speciesId} size={48} hp={m.hp} maxHp={m.stats.hp} status={m.status} />
@@ -249,7 +296,21 @@ function Section({
   );
 }
 
-function Detail({ member, onRename }: { member: PartyMemberInfo; onRename: (name: string) => void }) {
+function Detail({
+  member,
+  bag,
+  swapping,
+  onSwap,
+  onEquip,
+  onRename,
+}: {
+  member: PartyMemberInfo;
+  bag: Bag;
+  swapping: boolean;
+  onSwap: () => void;
+  onEquip: (itemId: string | null) => void;
+  onRename: (name: string) => void;
+}) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(member.nickname ?? '');
@@ -258,6 +319,8 @@ function Detail({ member, onRename }: { member: PartyMemberInfo; onRename: (name
     if ((cleanNickname(draft) ?? null) !== member.nickname) onRename(draft);
   };
   const span = Math.max(1, member.expNext - member.expThis);
+  const hpPct = Math.round((member.hp / Math.max(1, member.stats.hp)) * 100);
+  const hpTone = hpPct > 50 ? 'ok' : hpPct > 20 ? 'warn' : 'low';
   const pct = Math.min(100, Math.round(((member.exp - member.expThis) / span) * 100));
   return (
     <aside className="team__detail">
@@ -298,6 +361,10 @@ function Detail({ member, onRename }: { member: PartyMemberInfo; onRename: (name
           <span key={t} className="chip" style={{ background: typeColor(t) }}>{typeLabel(t)}</span>
         ))}
       </div>
+      <div className="team__hp">
+        <div className="hp__row"><span>{t('team.hp')}</span><span>{member.hp}/{member.stats.hp}</span></div>
+        <div className="hp__bar"><div className={`hp__fill hp__fill--${hpTone}`} style={{ width: `${hpPct}%` }} /></div>
+      </div>
       <dl className="team__stats">
         {STAT_LABELS.map(([key, label]) => (
           <div key={key}>
@@ -306,10 +373,41 @@ function Detail({ member, onRename }: { member: PartyMemberInfo; onRename: (name
           </div>
         ))}
       </dl>
+      <div className="team__extra">
+        <div className="team__ability">
+          <b>{t('team.ability')}</b> {member.ability ? member.ability.name : t('team.noAbility')}
+          {member.ability?.desc && <small>{member.ability.desc}</small>}
+        </div>
+        <div className="team__held">
+          <b>{t('team.held')}</b>{' '}
+          {member.heldItem ? (
+            <>
+              {t(`item.${member.heldItem}` as TextKey)}
+              <button type="button" className="team__mini" onClick={() => onEquip(null)}>{t('team.unequip')}</button>
+              <small>{t(`item.${member.heldItem}.desc` as TextKey)}</small>
+            </>
+          ) : (
+            t('team.noHeld')
+          )}
+          {HELD_ITEMS.some((i) => (bag[i.id] ?? 0) > 0) ? (
+            <div className="team__equip">
+              <span>{t('team.equipPick')}</span>
+              {HELD_ITEMS.filter((i) => (bag[i.id] ?? 0) > 0 && i.id !== member.heldItem).map((i) => (
+                <button key={i.id} type="button" className="team__mini" title={t(`item.${i.id}.desc` as TextKey)} onClick={() => onEquip(i.id)}>
+                  {t(`item.${i.id}` as TextKey)} ×{bag[i.id]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            !member.heldItem && <small>{t('team.noHeldInBag')}</small>
+          )}
+        </div>
+      </div>
       <div className="team__exp">
         <div className="hp__row"><span>{t('team.exp')}</span><span>{member.exp - member.expThis}/{span}</span></div>
         <div className="hp__bar"><div className="hp__fill hp__fill--ok" style={{ width: `${pct}%`, background: '#4aa8ff' }} /></div>
       </div>
+      <button type="button" className="team__swap" onClick={onSwap}>{swapping ? t('team.swapCancel') : t('team.swap')}</button>
     </aside>
   );
 }

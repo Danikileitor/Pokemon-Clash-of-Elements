@@ -10,6 +10,7 @@ import { dialogueActive, playScript } from '@/game/dialogue';
 import { useStory } from '@/game/story';
 import { useNearby, worldPosition } from '@/game/worldState';
 import { activeNpcs } from '@/engine/Npcs';
+import { JUMP_FALLBACK_SECONDS } from '@/engine/SpriteBillboard';
 import { MEADOW_TRIGGERS } from '@/world/npcs';
 import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
 
@@ -67,11 +68,17 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
 
   // Tecla E: hablar con quien esté cerca (se atiende en el siguiente frame)
   const wantsTalk = useRef(false);
+  const wantsJump = useRef(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target;
       const typing = el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
       if (e.code === 'KeyE' && !e.repeat && !typing) wantsTalk.current = true;
+      // Espacio salta (si el foco está en un botón, Espacio es para pulsarlo)
+      if (e.code === 'Space' && !e.repeat && !typing && !(el instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        wantsJump.current = true;
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -84,9 +91,20 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
     const game = useGame.getState();
     if (game.screen !== 'world' || game.teamOpen || dialogueActive()) {
       wantsTalk.current = false;
+      wantsJump.current = false;
       actor.current.moving = false;
       return;
     }
+
+    // Salto: sin doble salto, los intentos mientras dura se ignoran
+    const a = actor.current;
+    if (a.jumpT != null) {
+      a.jumpT += Math.min(dt, 0.05);
+      if (a.jumpT >= (a.hopSeconds ?? JUMP_FALLBACK_SECONDS)) a.jumpT = null;
+    } else if (wantsJump.current) {
+      a.jumpT = 0;
+    }
+    wantsJump.current = false;
     // Un frame largo (pestaña en segundo plano) no debe atravesar paredes.
     const step = Math.min(dt, 0.05);
     const prev = { x: actor.current.x, z: actor.current.z };

@@ -276,7 +276,7 @@ html, body, #root {
   display: flex;
   flex-direction: row; /* jugador a la izquierda, rivales a la derecha */
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end; /* los equipos se apoyan abajo, justo sobre el panel */
   gap: 1rem;
   padding: 1rem 1.5rem 0.75rem;
   background:
@@ -289,7 +289,7 @@ html, body, #root {
   align-items: end;
   justify-items: center;
 }
-.battle__players { order: 1; grid-template-columns: minmax(0, 1fr); width: min(46%, 22rem); justify-items: start; align-items: center; gap: 0.35rem; }
+.battle__players { order: 1; grid-template-columns: minmax(0, 1fr); width: min(46%, 22rem); justify-items: start; align-items: end; align-content: end; gap: 0.35rem; }
 .battle__enemies { order: 2; width: min(46%, 26rem); }
 
 .mon {
@@ -381,6 +381,12 @@ html, body, #root {
   cursor: pointer;
 }
 .battle__menu button:hover:not(:disabled) { background: #ffc46b; }
+.battle__menu button.act-attack { background: #ff7a6b; }
+.battle__menu button.act-attack:hover:not(:disabled) { background: #ff9588; }
+.battle__menu button.act-switch { background: #6db3ff; }
+.battle__menu button.act-switch:hover:not(:disabled) { background: #8cc4ff; }
+.battle__menu button.act-items { background: #7ddc8c; }
+.battle__menu button.act-items:hover:not(:disabled) { background: #98e6a4; }
 .battle__menu button.secondary { background: #1b2340; color: #f2f4ff; border: 1px solid #3a4468; }
 .battle__menu button.secondary:hover:not(:disabled) { background: #26305a; }
 .battle__moves button { background: #1b2340; color: #f2f4ff; border: 1px solid #3a4468; }
@@ -629,3 +635,18 @@ html, body, #root {
 /* Aviso de interacción en el mundo */
 .world-prompt { position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%); z-index: 20; padding: 0.35rem 0.9rem; border-radius: 999px; background: #0b1226e6; border: 1px solid #ffcb05; font-size: 0.9rem; pointer-events: none; }
 .world-prompt kbd { display: inline-block; min-width: 1.4em; margin-right: 0.3rem; padding: 0 0.3em; text-align: center; border: 1px solid #ffcb05; border-radius: 4px; color: #ffcb05; font-weight: 700; }
+
+/* «Cargando…» centrado en la pantalla */
+.loading-center { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; opacity: 0.8; pointer-events: none; }
+
+/* Menú de equipo: vida, habilidad, objeto equipado y cambio de puesto */
+.team__hp { font-size: 0.75rem; text-align: left; margin-bottom: 0.6rem; }
+.team__extra { display: grid; gap: 0.5rem; margin: 0 0 0.75rem; font-size: 0.8rem; text-align: left; }
+.team__extra small { display: block; opacity: 0.7; font-size: 0.7rem; margin-top: 0.1rem; }
+.team__extra b { display: block; opacity: 0.75; font-weight: normal; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.team__equip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.3rem; }
+.team__mini { margin-left: 0.4rem; padding: 0.1rem 0.5rem; border: 1px solid #3a4468; border-radius: 6px; background: #1b2340; color: #f2f4ff; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.team__equip .team__mini { margin-left: 0; }
+.team__mini:hover { background: #26305a; }
+.team__swap { width: 100%; margin-top: 0.75rem; padding: 0.45rem; border: 0; border-radius: 8px; background: #ffb347; color: #1a1204; font: inherit; cursor: pointer; }
+.team__card--swapping { outline: 2px dashed #ffb347; }

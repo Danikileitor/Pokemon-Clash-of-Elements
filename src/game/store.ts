@@ -7,6 +7,9 @@ export type Screen = 'title' | 'auth' | 'quiz' | 'nickname' | 'world' | 'battle'
 interface GameState {
   screen: Screen;
   starterId: number | null;
+  /** Especie del Pokémon en 1ª posición del equipo: la que anda por el mundo (los diálogos usan el inicial). */
+  leadId: number | null;
+  setLeadId: (id: number | null) => void;
   saveId: string | null;
   /** Cómo se llama el Pokémon inicial (su mote o el nombre de su especie): es el protagonista de la historia. */
   heroName: string | null;
@@ -29,6 +32,8 @@ interface GameState {
 export const useGame = create<GameState>((set) => ({
   screen: 'title',
   starterId: null,
+  leadId: null,
+  setLeadId: (leadId) => set({ leadId }),
   saveId: null,
   heroName: null,
   setHeroName: (heroName) => set({ heroName }),
