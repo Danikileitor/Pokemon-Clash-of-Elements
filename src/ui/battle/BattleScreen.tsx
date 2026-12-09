@@ -30,7 +30,7 @@ import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
 import { typeLabel } from '@/data/typeInfo';
-import { portraitUrl } from '@/lib/sprites';
+import { Portrait } from '@/ui/Portrait';
 import type { TextKey } from '@/i18n';
 
 /** Lo que se ve de cada Pokémon: se actualiza poco a poco mientras se reproducen los sucesos. */
@@ -573,7 +573,7 @@ export function BattleScreen() {
           ].join(' ');
           return (
             <li key={key} className={cls} title={label(o.side, m.name)}>
-              <img src={portraitUrl(m.speciesId)} alt="" width={40} height={40} draggable={false} />
+              <Portrait speciesId={m.speciesId} size={40} hp={m.hp} maxHp={m.maxHp} status={m.status} confused={m.confused} />
             </li>
           );
         })}
@@ -728,7 +728,7 @@ export function BattleScreen() {
               className={`teamchip ${i === activeSlot ? 'teamchip--turn' : ''} ${i >= s.active.player ? 'teamchip--reserve' : ''} ${m.hp === 0 ? 'teamchip--fainted' : ''}`}
               title={`${m.name} ${t('level.short', { level: m.level })} · ${t('battle.hpShort', { hp: m.hp, max: m.maxHp })}`}
             >
-              <img src={portraitUrl(m.speciesId)} alt="" width={48} height={48} draggable={false} />
+              <Portrait speciesId={m.speciesId} size={48} hp={m.hp} maxHp={m.maxHp} status={m.status} confused={m.confused} />
               <span className="teamchip__hp"><i style={{ width: `${(m.hp / m.maxHp) * 100}%` }} /></span>
             </div>
           ))}

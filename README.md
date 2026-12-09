@@ -149,6 +149,14 @@ Sin ese paso los movimientos siguen funcionando, pero sin efectos secundarios.
 6. Combate por turnos: el jugador con 4 activos y 4 en reserva, el enemigo con 1 a 8 a la vez (motor `src/battle/engine.ts`, pantalla `src/ui/battle/`). Hecho: encuentros salvajes en la hierba, atacar, cambiar, huir, experiencia y niveles (curva nivel³, se guardan en Supabase) y reclutamiento de rivales derrotados (35 %, hasta 8 en el equipo). historial de combate (botón «Historial»). Combate turno a turno (cada Pokémon actúa cuando le toca según su velocidad; la barra superior muestra el orden), estados alterados, cambios de estadísticas y la vida se guarda entre combates (si pierdes todo el equipo se recupera por completo; fuera de combate se cura con objetos desde el menú de equipo) botín por especie (tabla `drop_tables`: materiales de su tipo, consumibles y objetos raros; los legendarios sueltan mucho más) y objetos (Poción, Superpoción, Antídoto, Cura Total, Revivir; mochila en la tabla `save_items`, con un kit inicial la primera vez). Falta: evoluciones
 7. Historia, diálogos y reclutamiento de Pokémon
 
+## Retratos con expresión
+
+Cada retrato (combate y menú de equipo) cambia de expresión con el Pokémon: normal con más de la mitad de la
+vida, preocupado por debajo del 50 %, dolorido por debajo del 25 % y llorando si está debilitado. Los estados
+mandan sobre la vida: dolor (quemadura), tristeza (veneno), cansancio (sueño), aturdimiento (parálisis y
+congelación) y mareo (confusión). Si una especie no tiene esa expresión en SpriteCollab se usa otra parecida y,
+al final, «Normal».
+
 ## Gritos
 
 Los gritos son los de PokéAPI (`cries/pokemon/latest/<nº>.ogg`, repositorio público PokeAPI/cries) y suenan al
@@ -182,3 +190,4 @@ segundo, el tercero vuelve a 0.
 | 0.16 | Vida guardada entre combates y curación fuera del combate |
 | 0.17 | Botín por especie (drop tables) y número de versión |
 | 0.18 | Gritos de los Pokémon (inicio de turno y al debilitarse) |
+| 0.19 | Retratos con expresión según la vida y el estado alterado |

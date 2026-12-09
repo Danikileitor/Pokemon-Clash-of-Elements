@@ -4,7 +4,7 @@ import { loadPartyInfo, saveMemberHp, swapPartySlots, type PartyMemberInfo } fro
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
 import { ITEMS, MATERIALS } from '@/battle/items';
 import { typeColor, typeLabel } from '@/data/typeInfo';
-import { portraitUrl } from '@/lib/sprites';
+import { Portrait } from '@/ui/Portrait';
 import { MAX_ACTIVE } from '@/data/types';
 import { useT, type TextKey } from '@/i18n';
 
@@ -212,7 +212,7 @@ function Section({
             className={`team__card ${selected === m.id ? 'team__card--selected' : ''}`}
             onClick={() => onPick(m)}
           >
-            <img src={portraitUrl(m.speciesId)} alt="" width={48} height={48} draggable={false} />
+            <Portrait speciesId={m.speciesId} size={48} hp={m.hp} maxHp={m.stats.hp} />
             <span className="team__name">{m.name}</span>
             <span className="team__lv">{t('level.short', { level: m.level })} · {m.hp === 0 ? t('team.fainted') : t('battle.hpShort', { hp: m.hp, max: m.stats.hp })}</span>
           </button>
@@ -228,7 +228,7 @@ function Detail({ member }: { member: PartyMemberInfo }) {
   const pct = Math.min(100, Math.round(((member.exp - member.expThis) / span) * 100));
   return (
     <aside className="team__detail">
-      <img src={portraitUrl(member.speciesId)} alt="" width={96} height={96} draggable={false} />
+      <Portrait speciesId={member.speciesId} size={96} hp={member.hp} maxHp={member.stats.hp} />
       <h3>{member.name} <span>{t('level.short', { level: member.level })}</span></h3>
       <div className="team__types">
         {member.types.map((t) => (
