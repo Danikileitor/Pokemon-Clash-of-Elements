@@ -26,8 +26,11 @@
   --font-dialog: 'Pixelify Sans', system-ui, sans-serif;
   --font-subtitle: 'Pokemon GB', 'Pixelify Sans', monospace;
   font-family: var(--font-dialog);
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "clig" 0;
+}
+
+* {
+  font-variant-ligatures: none !important;
+  font-feature-settings: "liga" 0, "clig" 0 !important;
 }
 
 button, input { font-family: inherit; }
