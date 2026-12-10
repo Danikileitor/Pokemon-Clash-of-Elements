@@ -27,6 +27,7 @@ export function TeamMenu() {
   const open = useGame((s) => s.teamOpen);
   const setOpen = useGame((s) => s.setTeamOpen);
   const saveId = useGame((s) => s.saveId);
+  const money = useGame((s) => s.money);
   const t = useT();
   const lang = useLang((s) => s.lang);
 
@@ -77,7 +78,7 @@ export function TeamMenu() {
   // Esc abre y cierra; al salir del mapa el menú se cierra
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape' || isTyping(e.target) || dialogueActive()) return;
+      if (e.code !== 'Escape' || isTyping(e.target) || dialogueActive() || useGame.getState().shopOpen) return;
       setOpen(!useGame.getState().teamOpen);
     };
     window.addEventListener('keydown', onKey);
@@ -229,7 +230,7 @@ export function TeamMenu() {
                 <div className="team__lists">
                   <Section title={t('team.active')} max={MAX_ACTIVE} members={active} selected={selected} swapping={swapping} onPick={pick} />
                   <Section title={t('team.reserve')} max={MAX_PARTY - MAX_ACTIVE} members={reserve} selected={selected} swapping={swapping} onPick={pick} empty={t('team.noReserve')} />
-                  <h3 className="team__section">{t('team.items')}</h3>
+                  <h3 className="team__section">{t('team.items')} <span className="count-badge">{t('shop.money')}: {money}</span></h3>
                   <div className="team__items">
                     {ITEMS.filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (
                       <button

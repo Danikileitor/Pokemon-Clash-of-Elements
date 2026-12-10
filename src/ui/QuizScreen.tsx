@@ -77,6 +77,7 @@ export function QuizScreen() {
     try {
       const save = await createNewGame(c, username ?? t('quiz.defaultName'));
       useStory.getState().setAll({}); // partida nueva: la historia empieza de cero
+      useGame.getState().setMoney(100); // y con el dinero inicial
       setSaveId(save.id);
       setStarter(c.id);
       setHeroName(nameOf(c));

@@ -1,5 +1,5 @@
 import { useGame } from '@/game/store';
-import { loadLatestSave } from '@/data/saves';
+import { loadLatestSave, loadMoney } from '@/data/saves';
 import { loadHeroName } from '@/data/party';
 import { loadStory } from '@/game/story';
 import { t } from '@/i18n';
@@ -18,6 +18,7 @@ export async function enterGame() {
       game.setSaveId(save.id);
       game.setStarter(save.starterSpeciesId);
       game.setHeroName(await loadHeroName(save.id, save.starterSpeciesId).catch(() => null));
+      game.setMoney(await loadMoney(save.id).catch(() => 0));
       await loadStory(save.id).catch((e) => console.error('[Historia] No se pudo cargar el progreso:', e));
       game.setScreen('world');
     } else {

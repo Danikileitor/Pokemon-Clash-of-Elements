@@ -18,6 +18,12 @@ interface GameState {
   notice: string | null;
   /** Enemigos del combate en curso (null fuera de combate). */
   enemies: Combatant[] | null;
+  /** Esquirlas: la moneda del juego. */
+  money: number;
+  setMoney: (money: number) => void;
+  /** Tienda abierta en el mapa (el mundo se pausa). */
+  shopOpen: boolean;
+  setShopOpen: (open: boolean) => void;
   /** Menú de equipo abierto en el mapa (el mundo se pausa). */
   teamOpen: boolean;
   setTeamOpen: (open: boolean) => void;
@@ -39,6 +45,10 @@ export const useGame = create<GameState>((set) => ({
   setHeroName: (heroName) => set({ heroName }),
   notice: null,
   enemies: null,
+  money: 0,
+  setMoney: (money) => set({ money }),
+  shopOpen: false,
+  setShopOpen: (shopOpen) => set({ shopOpen }),
   teamOpen: false,
   setTeamOpen: (teamOpen) => set({ teamOpen }),
   startBattle: (enemies) => set({ enemies, screen: 'battle' }),

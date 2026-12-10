@@ -224,6 +224,7 @@ segundo, el tercero vuelve a 0.
 | 0.26.1 | Teclas como badge (`[[E]]` en los textos, igual que «E · Hablar»), contadores 1/4 en En combate y Reserva, y las habilidades y nombres del menú de equipo se traducen al cambiar de idioma con el menú abierto |
 | 0.27 | Liberar Pokémon desde el menú de equipo (no el inicial —ni evolucionado—, ni los unidos por la historia; el objeto equipado vuelve a la mochila) |
 | 0.28 | Menú de equipo con páginas (Datos / Movimientos): se ven los movimientos de cada Pokémon y se reordenan; el orden se guarda y sale así en combate |
+| 0.29 | Esquirlas (moneda ganada en combate), mercader Garra en el prado con tienda: comprar, vender y taller que fabrica objetos con materiales |
 
 ## Diálogos e historia
 
@@ -245,3 +246,8 @@ segundo, el tercero vuelve a 0.
 
 - `npm run seed:evolutions` carga `species.evolution_level` desde las cadenas de PokéAPI: nivel real si la evolución es por nivel; si es por piedra, intercambio, amistad u otro método, un nivel fijo (16 desde una cría, 30 en la 2.ª etapa, 40 desde la 3.ª).
 - Tras ganar, el que ha subido de nivel y cumple el requisito evoluciona (si hay varias ramas, como Eevee, el jugador elige; «Parar» cancela). Conserva mote, nivel y experiencia; los PS máximos que gana se suman a los actuales.
+
+### Economía
+
+- Moneda: **esquirlas** (`saves.money`, las partidas empiezan con 100). Cada rival derrotado deja 6 por nivel.
+- El mercader Garra (Meowth, en el prado) abre la tienda tras hablar: compra objetos, vende (objetos a la mitad; cualquier material a 8) y un taller que cambia materiales por objetos. Precios y recetas, en `src/battle/shop.ts`.

@@ -6,6 +6,8 @@ import {
   BOREAL_AGAIN,
   BOREAL_FIRST,
   CIRCLE_VISION,
+  GARRA_AGAIN,
+  GARRA_FIRST,
 } from '@/story/chapter1';
 
 export type Flags = Record<string, boolean>;
@@ -23,6 +25,8 @@ export interface NpcDef {
   when: (flags: Flags) => boolean;
   /** Qué dice al hablarle. */
   talk: (flags: Flags) => Script;
+  /** Si es un mercader: al terminar de hablar se abre su tienda. */
+  opensShop?: boolean;
 }
 
 /** Una zona que lanza una escena al pisarla (si `when` se cumple). */
@@ -39,6 +43,16 @@ export interface TriggerDef {
 
 /** Personajes del Prado Albor. */
 export const MEADOW_NPCS: NpcDef[] = [
+  {
+    id: 'garra-prado',
+    speciesId: 52, // Meowth
+    tx: 15,
+    tz: 12,
+    facing: 6,
+    when: () => true,
+    talk: (f) => (f.met_garra ? GARRA_AGAIN : GARRA_FIRST),
+    opensShop: true,
+  },
   {
     id: 'aska-prado',
     speciesId: 38, // Ninetales

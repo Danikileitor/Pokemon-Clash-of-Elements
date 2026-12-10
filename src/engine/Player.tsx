@@ -89,7 +89,7 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
   useAppEvent('update', (dt: number) => {
     // En combate o con el menú de equipo abierto el mundo está en pausa
     const game = useGame.getState();
-    if (game.screen !== 'world' || game.teamOpen || dialogueActive()) {
+    if (game.screen !== 'world' || game.teamOpen || game.shopOpen || dialogueActive()) {
       wantsTalk.current = false;
       wantsJump.current = false;
       actor.current.moving = false;
@@ -134,7 +134,10 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
       if (near) {
         near.actor.direction = directionToward(actor.current.x - near.actor.x, actor.current.z - near.actor.z, near.actor.direction);
         actor.current.moving = false;
-        void playScript(near.def.talk(useStory.getState().flags));
+        const { def } = near;
+        void playScript(def.talk(useStory.getState().flags)).then(() => {
+          if (def.opensShop) useGame.getState().setShopOpen(true);
+        });
         return;
       }
     }

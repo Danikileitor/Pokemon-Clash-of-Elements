@@ -194,3 +194,24 @@ export const ASKA_AFTER: Script = [
     'In the meantime, strengthen your team. The Echo is not won in haste.',
   ), 'Determined'),
 ];
+
+/** Garra, el mercader del Prado. Tras la charla se abre su tienda. */
+export const GARRA_FIRST: Script = [
+  say('garra', L(
+    '¡Viajero! Me llaman Garra, mercader de todo lo que el Día Partido dejó caer.',
+    'Traveler! They call me Claw, merchant of everything the Broken Day let fall.',
+  ), 'Happy'),
+  say('garra', L(
+    'Cada pelea suelta esquirlas, {hero}. Yo las cambio por pociones, bayas y lo que haga falta.',
+    'Every fight scatters shards, {hero}. I trade them for potions, berries, and whatever you may need.',
+  )),
+  say('garra', L(
+    'Y si traes hojas, plumas o arena, mi taller las convierte en medicina. El mundo está roto; alguien tiene que remendarlo.',
+    'And if you bring leaves, feathers or sand, my workshop turns them into medicine. The world is broken; someone has to mend it.',
+  )),
+  flag('met_garra'),
+];
+
+export const GARRA_AGAIN: Script = [
+  say('garra', L('¡Otra vez por aquí! Mira qué tengo hoy.', 'Back again! See what I have today.'), 'Happy'),
+];

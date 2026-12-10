@@ -1,0 +1,87 @@
+/**
+ * Economía del juego: precios, tienda y fabricación. Todo es lógica pura sobre la mochila (`Bag`) y las esquirlas
+ * (la moneda); la pantalla de la tienda y el guardado en Supabase viven en otro sitio.
+ */
+export type Bag = Record<string, number>;
+
+/** Precio de compra de los objetos a la venta. */
+export const BUY_PRICES: Record<string, number> = {
+  potion: 30,
+  'super-potion': 80,
+  antidote: 25,
+  'full-heal': 60,
+  revive: 200,
+  'oran-berry': 90,
+  leftovers: 500,
+};
+
+/** Lo que paga el mercader por cada material. */
+export const MATERIAL_SELL_PRICE = 8;
+/** Los objetos se venden a la mitad de lo que cuestan. */
+export const SELL_RATIO = 0.5;
+
+/** Esquirlas que se ganan por cada nivel del rival derrotado. */
+export const MONEY_PER_ENEMY_LEVEL = 6;
+export const moneyForDefeated = (enemyLevels: number[]) => enemyLevels.reduce((sum, l) => sum + l * MONEY_PER_ENEMY_LEVEL, 0);
+
+/** Lo que paga el mercader por un objeto (null = no lo compra). */
+export function sellPrice(itemId: string): number | null {
+  if (itemId.startsWith('mat-')) return MATERIAL_SELL_PRICE;
+  const buy = BUY_PRICES[itemId];
+  return buy === undefined ? null : Math.max(1, Math.floor(buy * SELL_RATIO));
+}
+
+/** Recetas del taller: materiales → objeto. */
+export interface Recipe {
+  id: string;
+  output: string;
+  qty: number;
+  inputs: Record<string, number>;
+}
+
+export const RECIPES: Recipe[] = [
+  { id: 'potion', output: 'potion', qty: 2, inputs: { 'mat-grass': 1, 'mat-normal': 1 } },
+  { id: 'super-potion', output: 'super-potion', qty: 1, inputs: { 'mat-grass': 2, 'mat-water': 1 } },
+  { id: 'antidote', output: 'antidote', qty: 2, inputs: { 'mat-poison': 1 } },
+  { id: 'full-heal', output: 'full-heal', qty: 1, inputs: { 'mat-psychic': 1, 'mat-fairy': 1 } },
+  { id: 'revive', output: 'revive', qty: 1, inputs: { 'mat-fire': 2, 'mat-ghost': 1 } },
+  { id: 'oran-berry', output: 'oran-berry', qty: 1, inputs: { 'mat-grass': 2 } },
+  { id: 'leftovers', output: 'leftovers', qty: 1, inputs: { 'mat-normal': 3, 'mat-ground': 2 } },
+];
+
+export interface Wallet {
+  bag: Bag;
+  money: number;
+}
+
+const have = (bag: Bag, id: string) => bag[id] ?? 0;
+
+/** Compra `n` unidades; null si no hay dinero suficiente o no está a la venta. */
+export function buy(w: Wallet, itemId: string, n = 1): Wallet | null {
+  const price = BUY_PRICES[itemId];
+  if (price === undefined || n < 1 || w.money < price * n) return null;
+  return { money: w.money - price * n, bag: { ...w.bag, [itemId]: have(w.bag, itemId) + n } };
+}
+
+/** Vende `n` unidades; null si no las tiene o no se compran. */
+export function sell(w: Wallet, itemId: string, n = 1): Wallet | null {
+  const price = sellPrice(itemId);
+  if (price === null || n < 1 || have(w.bag, itemId) < n) return null;
+  return { money: w.money + price * n, bag: { ...w.bag, [itemId]: have(w.bag, itemId) - n } };
+}
+
+export const canCraft = (bag: Bag, r: Recipe): boolean => Object.entries(r.inputs).every(([id, n]) => have(bag, id) >= n);
+
+/** Fabrica una vez la receta; null si faltan materiales. */
+export function craft(w: Wallet, r: Recipe): Wallet | null {
+  if (!canCraft(w.bag, r)) return null;
+  const bag = { ...w.bag };
+  for (const [id, n] of Object.entries(r.inputs)) bag[id] = have(bag, id) - n;
+  bag[r.output] = have(bag, r.output) + r.qty;
+  return { money: w.money, bag };
+}
+
+/** Los objetos cuya cantidad ha cambiado entre dos mochilas (para guardar solo esos). */
+export function changedItems(before: Bag, after: Bag): string[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((id) => have(before, id) !== have(after, id));
+}

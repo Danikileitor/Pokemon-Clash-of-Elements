@@ -704,3 +704,15 @@ kbd { display: inline-block; min-width: 1.4em; margin: 0 0.15em; padding: 0 0.3e
 .team__movebtns button { width: 1.8rem; height: 1.4rem; padding: 0; border: 1px solid #3a4468; border-radius: 6px; background: #1b2340; color: #f2f4ff; font-size: 0.7rem; cursor: pointer; }
 .team__movebtns button:hover:not(:disabled) { background: #26305a; }
 .team__movebtns button:disabled { opacity: 0.3; cursor: default; }
+
+/* Tienda */
+.shop { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; background: #000a; }
+.shop__panel { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto; padding: 1rem 1.25rem; background: #0f1730; border: 2px solid #3a4468; border-radius: 14px; }
+.shop__header { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+.shop__header h2 { margin: 0; flex: 1; }
+.shop__money b { color: #ffcb05; }
+.shop__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.shop__list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.6rem; border: 1px solid #3a4468; border-radius: 8px; background: #151d38; }
+.shop__list small { display: block; opacity: 0.7; font-size: 0.72rem; }
+.shop__list button { flex: none; padding: 0.35rem 0.7rem; border: 0; border-radius: 8px; background: #ffb347; color: #1a1204; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.shop__list button:disabled { opacity: 0.35; cursor: not-allowed; }

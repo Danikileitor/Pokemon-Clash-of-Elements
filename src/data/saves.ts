@@ -53,3 +53,16 @@ export async function createNewGame(starter: StarterCandidate, playerName: strin
 
   return { id: save.id, starterSpeciesId: starter.id };
 }
+
+/** Esquirlas (la moneda) de una partida. */
+export async function loadMoney(saveId: string): Promise<number> {
+  const { data, error } = await client().from('saves').select('money').eq('id', saveId).single();
+  if (error) throw new Error(error.message);
+  return data.money;
+}
+
+/** Guarda las esquirlas de una partida. */
+export async function saveMoney(saveId: string, money: number): Promise<void> {
+  const { error } = await client().from('saves').update({ money }).eq('id', saveId);
+  if (error) throw new Error(error.message);
+}

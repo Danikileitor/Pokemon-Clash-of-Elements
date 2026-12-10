@@ -23,6 +23,8 @@ import {
 } from '@/battle/engine';
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
 import { ITEMS, itemById } from '@/battle/items';
+import { moneyForDefeated } from '@/battle/shop';
+import { saveMoney } from '@/data/saves';
 import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/battle/effects';
 import { sfx } from '@/game/sfx';
 import { playCry, preloadCries } from '@/game/cries';
@@ -515,6 +517,15 @@ export function BattleScreen() {
       }
     }
     await persistParty();
+
+    // Esquirlas: cada rival derrotado deja algunas según su nivel
+    const earned = moneyForDefeated(defeated.map((e) => e.level));
+    if (earned > 0 && saveId) {
+      const total = useGame.getState().money + earned;
+      useGame.getState().setMoney(total);
+      await say(tRef.current('battle.money', { n: earned }), 800);
+      saveMoney(saveId, total).catch((e) => console.error('[Combate] No se pudo guardar el dinero:', e));
+    }
 
     // Botín: cada rival derrotado puede soltar objetos según su tabla
     try {
