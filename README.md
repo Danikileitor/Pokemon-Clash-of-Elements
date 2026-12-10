@@ -238,6 +238,7 @@ segundo, el tercero vuelve a 0.
 | 0.33 | Controles táctiles: joystick virtual, botones Hablar y Saltar y combate adaptado a móvil (menú en dos columnas y diseño compacto en horizontal); se activan solos en pantallas táctiles, o con `?touch=1` |
 | 0.34 | Capítulo 2 «La Aldea de Ceniza»: nueva zona con casillas de ceniza, muros y braseros; Brasa, Lumen, Ardan, la curandera Ámbar y la visión de Entei en el Altar de la Llama; duelo guionizado con Lumen (sin huida ni reclutamiento) |
 | 0.34.1 | Pruebas automáticas con Vitest (`npm test`): 96 pruebas del motor de combate, la experiencia, el botín, la tienda, las evoluciones, los guiones y los mapas, y flujo de GitHub Actions |
+| 0.34.2 | En pantallas táctiles, los textos que mencionan una tecla (E, Espacio, Esc) nombran el botón equivalente (Hablar, Saltar, Equipo); el texto del mote ya no habla de Esc |
 
 ## Diálogos e historia
 

@@ -760,3 +760,6 @@ kbd { display: inline-block; min-width: 1.4em; margin: 0 0.15em; padding: 0 0.3e
 
 /* Con el menú de equipo abierto en pantallas estrechas, el botón de arriba (con ✕ para cerrar) tapa el título */
 @media (max-width: 640px) { .team-button--open { display: none; } }
+
+/* En táctil, la marca de una tecla se sustituye por el nombre del botón (misma forma que el badge) */
+.key--button { display: inline-block; margin: 0 0.15em; padding: 0 0.5rem; color: #ffcb05; font-weight: 700; line-height: 1.4; border: 1px solid #ffcb05; border-radius: 999px; background: #1b2340; font-size: 0.85em; }

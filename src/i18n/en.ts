@@ -59,6 +59,7 @@ export const en: Record<TextKey, string> = {
   'quiz.loadError': 'The starter Pokémon could not be loaded.',
   'quiz.saveError': 'Your game could not be saved: {error}',
   'nickname.title': "What will you be called?",
+  'nickname.subTouch': "You are {species}, and this adventure is yours. You can pick a nickname, and change it any time from the Team button.",
   'nickname.sub': "You are {species}, and this adventure is yours. You can pick a nickname, and change it any time by pressing [[Esc]].",
   'nickname.label': "Nickname",
   'nickname.hint': "Up to {max} characters.",

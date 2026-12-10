@@ -1,6 +1,7 @@
 import { KeyText } from '@/ui/KeyText';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useGame } from '@/game/store';
+import { wantsTouchControls } from '@/game/touch';
 import { cleanNickname, loadPartyInfo, NICKNAME_MAX, saveNickname, type PartyMemberInfo } from '@/data/party';
 import { Portrait } from '@/ui/Portrait';
 import { useT } from '@/i18n';
@@ -51,7 +52,7 @@ export function NicknameScreen() {
       {member ? (
         <>
           <Portrait speciesId={member.speciesId} size={128} hp={1} maxHp={1} className="nickname__portrait" />
-          <p className="quiz__count"><KeyText text={t('nickname.sub', { species: member.speciesName })} /></p>
+          <p className="quiz__count"><KeyText text={t(wantsTouchControls() ? 'nickname.subTouch' : 'nickname.sub', { species: member.speciesName })} /></p>
           <form className="quiz__form" onSubmit={submit}>
             <input
               type="text"

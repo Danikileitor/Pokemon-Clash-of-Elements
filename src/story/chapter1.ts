@@ -42,8 +42,8 @@ export const PROLOGUE: Script = [
     'It is as if the whole world were breathing… and I could hear how.',
   ), 'Inspired'),
   say('hero', L(
-    'Hay alguien esperando junto al camino. Debería acercarme y pulsar [[E]] para hablarle.',
-    'Someone is waiting by the path. I should go to them and press [[E]] to talk.',
+    'Hay alguien esperando junto al camino. Debería acercarme y pulsar [[E]].',
+    'Someone is waiting by the path. I should go to them and press [[E]].',
   ), 'Determined'),
   flag('prologue_done'),
 ];

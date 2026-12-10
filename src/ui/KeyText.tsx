@@ -1,7 +1,14 @@
+import { wantsTouchControls } from '@/game/touch';
+import { useT } from '@/i18n';
+import type { TextKey } from '@/i18n';
+
 /**
  * Texto con teclas marcadas como `[[E]]` o `[[Esc]]`: cada marca se dibuja como el badge de tecla que aparece
  * junto a los personajes («E · Hablar»), en lugar de poner la tecla entre paréntesis.
+ * En pantallas táctiles no hay teclado: la marca se sustituye por el nombre del botón que hace lo mismo.
  */
+const TOUCH_BUTTON: Record<string, TextKey> = { E: 'touch.talk', Space: 'touch.jump', Esc: 'team.button' };
+
 const KEY = /\[\[([^\]]+)\]\]/g;
 
 type Seg = { text: string } | { key: string };
@@ -23,12 +30,19 @@ export const plainKeys = (raw: string): string => raw.replace(KEY, '$1');
 
 /** Dibuja el texto; con `limit` solo los primeros caracteres visibles (una tecla cuenta por su nombre y sale entera). */
 export function KeyText({ text, limit = Infinity }: { text: string; limit?: number }) {
+  const t = useT();
+  const touch = wantsTouchControls();
   let left = limit;
   const nodes = [];
   for (const [i, seg] of parse(text).entries()) {
     if (left <= 0) break;
     if ('key' in seg) {
-      if (left >= seg.key.length) nodes.push(<kbd key={i} className="key">{seg.key}</kbd>);
+      if (left >= seg.key.length) {
+        const button = touch ? TOUCH_BUTTON[seg.key] : undefined;
+        nodes.push(
+          button ? <span key={i} className="key key--button">{t(button)}</span> : <kbd key={i} className="key">{seg.key}</kbd>,
+        );
+      }
       left -= seg.key.length;
     } else {
       nodes.push(seg.text.slice(0, left));
