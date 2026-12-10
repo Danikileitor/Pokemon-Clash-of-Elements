@@ -297,6 +297,27 @@ function loadWildPool(): Promise<number[]> {
   return wildPool;
 }
 
+/**
+ * Cura a todo el equipo: PS al máximo y sin estados (también a los debilitados).
+ * Devuelve cuántos Pokémon necesitaban cuidados.
+ */
+export async function healParty(saveId: string): Promise<number> {
+  const db = client();
+  const { data, error } = await db.from('party_members').select('id, species_id, level, current_hp, status').eq('save_id', saveId);
+  if (error) throw new Error(error.message);
+  const healed = await Promise.all(
+    data.map(async (m) => {
+      const max = await maxHpAt(m.species_id, m.level);
+      // current_hp nulo = PS al máximo
+      if ((m.current_hp === null || m.current_hp >= max) && !m.status) return 0;
+      const { error: e } = await db.from('party_members').update({ current_hp: max, status: null }).eq('id', m.id);
+      if (e) throw new Error(e.message);
+      return 1;
+    }),
+  );
+  return healed.reduce<number>((a, b) => a + b, 0);
+}
+
 /** De 1 a 3 Pokémon salvajes, con el nivel de la zona (por defecto 3-6). */
 export async function rollWildEncounter(levels: { min: number; max: number } = { min: 3, max: 6 }): Promise<Combatant[]> {
   const pool = await loadWildPool();

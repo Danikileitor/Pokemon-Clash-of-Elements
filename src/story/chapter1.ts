@@ -215,3 +215,44 @@ export const GARRA_FIRST: Script = [
 export const GARRA_AGAIN: Script = [
   say('garra', L('¡Otra vez por aquí! Mira qué tengo hoy.', 'Back again! See what I have today.'), 'Happy'),
 ];
+
+/** Savia, la curandera del Prado. Tras la charla cura a todo el equipo. */
+export const SAVIA_FIRST: Script = [
+  say('savia', L(
+    'Ven, ven. Se te nota el cansancio en el pelaje, {hero}. Soy Savia, y cuido de lo que el Día Partido hiere.',
+    'Come, come. The weariness shows in your fur, {hero}. I am Sap, and I tend what the Broken Day wounds.',
+  ), 'Happy'),
+  say('savia', L(
+    'Mi savia no cura el miedo ni la prisa, pero sí las heridas. Descansa un momento: yo me ocupo de tu equipo.',
+    'My sap cannot mend fear or haste, but it mends wounds. Rest a moment: I will look after your team.',
+  )),
+  flag('met_savia'),
+];
+
+export const SAVIA_AGAIN: Script = [
+  say('savia', L('Otra vez por aquí. Siéntate; tu equipo lo agradecerá.', 'Back again. Sit; your team will be grateful.'), 'Happy'),
+];
+
+/** Tras curar al equipo. */
+export const SAVIA_HEALED: Script = [
+  say('savia', L(
+    'Ya está. Todos respiráis con calma otra vez. Que el camino os sea corto y la vuelta, larga.',
+    'There. You all breathe calmly again. May the road be short and the return long.',
+  ), 'Happy'),
+];
+
+/** Si el equipo no necesitaba nada. */
+export const SAVIA_FINE: Script = [
+  say('savia', L(
+    'No hay herida que cuidar: tu equipo está en plena forma. Guarda mi savia para cuando la necesites.',
+    'There is no wound to tend: your team is in fine shape. Save my sap for when you need it.',
+  )),
+];
+
+/** Si la curación falla (sin conexión, por ejemplo). */
+export const SAVIA_FAILED: Script = [
+  say('savia', L(
+    'Mi savia no responde ahora mismo. Inténtalo de nuevo dentro de un momento.',
+    'My sap will not answer right now. Try again in a moment.',
+  ), 'Worried'),
+];

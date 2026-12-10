@@ -68,6 +68,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Boreal** | Pidgeotto | Explorador de las corrientes. Vuela entre el cielo y la tierra con noticias. Nervioso, honesto, valiente cuando importa. Habla rápido y mira siempre al horizonte. |
 | **Lumen** | Eevee | Amigo y rival del protagonista. Nació el mismo día y también lleva un eco, más pequeño y sin dirección. Su evolución será una elección de elemento (fuego, agua o rayo): el Choque de los Elementos hecho persona. Orgulloso, leal, mal perdedor. |
 | **Brasa** | Growlithe | Cachorro de la Manada. Idolatra a Entei. Más ruido que miedo. |
+| **Savia** | Chansey | Curandera del Prado Albor. Cuida de lo que el Día Partido hiere. Dulce, paciente, nada ingenua: sabe que su savia cura heridas, no miedos. |
 | **Los Seis Guardianes** | Moltres, Articuno, Zapdos, Entei, Suicune, Raikou | Cada uno tiene su santuario y su prueba (ver actos). |
 | **La Voz** | — | Narrador de la leyenda. Sin retrato: texto sobre fondo oscuro. |
 

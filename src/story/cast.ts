@@ -17,4 +17,5 @@ export const CAST: Record<SpeakerId, Speaker> = {
   lumen: { name: L('Lumen', 'Lumen'), speciesId: 133 }, // Eevee
   brasa: { name: L('Brasa', 'Ember'), speciesId: 58 }, // Growlithe
   garra: { name: L('Garra', 'Claw'), speciesId: 52 }, // Meowth, el mercader
+  savia: { name: L('Savia', 'Sap'), speciesId: 113 }, // Chansey, la curandera
 };

@@ -8,6 +8,8 @@ import {
   CIRCLE_VISION,
   GARRA_AGAIN,
   GARRA_FIRST,
+  SAVIA_AGAIN,
+  SAVIA_FIRST,
 } from '@/story/chapter1';
 
 export type Flags = Record<string, boolean>;
@@ -27,6 +29,8 @@ export interface NpcDef {
   talk: (flags: Flags) => Script;
   /** Si es un mercader: al terminar de hablar se abre su tienda. */
   opensShop?: boolean;
+  /** Si es un curandero: al terminar de hablar cura a todo el equipo. */
+  heals?: boolean;
 }
 
 /** Una zona que lanza una escena al pisarla (si `when` se cumple). */
@@ -52,6 +56,16 @@ export const MEADOW_NPCS: NpcDef[] = [
     when: () => true,
     talk: (f) => (f.met_garra ? GARRA_AGAIN : GARRA_FIRST),
     opensShop: true,
+  },
+  {
+    id: 'savia-prado',
+    speciesId: 113, // Chansey
+    tx: 17,
+    tz: 9,
+    facing: 6,
+    when: () => true,
+    talk: (f) => (f.met_savia ? SAVIA_AGAIN : SAVIA_FIRST),
+    heals: true,
   },
   {
     id: 'aska-prado',

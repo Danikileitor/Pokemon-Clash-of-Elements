@@ -8,7 +8,7 @@ export interface Text {
 export const L = (es: string, en: string): Text => ({ es, en });
 
 /** Quién habla: `narrator` es La Voz (sin retrato) y `hero` el protagonista. */
-export type SpeakerId = 'narrator' | 'hero' | 'aska' | 'boreal' | 'lumen' | 'brasa' | 'garra';
+export type SpeakerId = 'narrator' | 'hero' | 'aska' | 'boreal' | 'lumen' | 'brasa' | 'garra' | 'savia';
 
 /** Una pieza de un guion. */
 export type Step =
