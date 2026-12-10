@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
-import { localName } from '@/data/names';
+import { localName, type NameSet } from '@/data/names';
+import { FRIENDSHIP_START, autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evolution';
 import { STARTER_KIT } from '@/battle/items';
 import { applyMoveOrder } from '@/battle/moveOrder';
 import type { DropRow } from '@/battle/loot';
@@ -215,6 +216,8 @@ export interface PartyRow {
   nickname: string | null;
   /** Objeto equipado. */
   heldItem: string | null;
+  /** Amistad (0-255). */
+  friendship: number;
 }
 
 /**
@@ -224,11 +227,11 @@ export interface PartyRow {
 export async function loadPlayerParty(saveId: string): Promise<{ combatants: Combatant[]; rows: PartyRow[] }> {
   const { data, error } = await client()
     .from('party_members')
-    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, move_order')
+    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, move_order, friendship')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
-  const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp, hp: m.current_hp, status: (m.status as Ailment | null) ?? null, nickname: m.nickname, heldItem: m.held_item as string | null }));
+  const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp, hp: m.current_hp, status: (m.status as Ailment | null) ?? null, nickname: m.nickname, heldItem: m.held_item as string | null, friendship: m.friendship }));
   const combatants = await loadCombatants(rows.map((r) => ({ speciesId: r.speciesId, level: r.level })));
   // La vida guardada nunca pasa del máximo (por ejemplo, si el nivel cambió)
   combatants.forEach((c, i) => {
@@ -245,10 +248,10 @@ export async function loadPlayerParty(saveId: string): Promise<{ combatants: Com
 }
 
 /** Guarda nivel, experiencia y vida de varios miembros del equipo. */
-export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp' | 'hp' | 'status' | 'heldItem'>[]): Promise<void> {
+export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp' | 'hp' | 'status' | 'heldItem' | 'friendship'>[]): Promise<void> {
   const db = client();
   const results = await Promise.all(
-    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp, current_hp: r.hp, status: r.hp > 0 ? r.status : null, held_item: r.heldItem }).eq('id', r.id)),
+    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp, current_hp: r.hp, status: r.hp > 0 ? r.status : null, held_item: r.heldItem, friendship: r.friendship }).eq('id', r.id)),
   );
   const failed = results.find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
@@ -267,7 +270,7 @@ export async function recruitToParty(saveId: string, current: PartyRow[], specie
     .select('id')
     .single();
   if (error) throw new Error(error.message);
-  return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp, status: null, nickname: null, heldItem: null };
+  return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp, status: null, nickname: null, heldItem: null, friendship: FRIENDSHIP_START };
 }
 
 // ---------- Encuentros salvajes ----------
@@ -320,21 +323,29 @@ export interface EvolutionOption {
   name: string;
 }
 
-/**
- * En qué puede evolucionar una especie a este nivel: las especies que evolucionan de ella (`evolves_from`)
- * cuyo nivel de evolución (`evolution_level`, cargado con `npm run seed:evolutions`) ya se ha alcanzado.
- * Sin datos cargados no hay opciones y nada evoluciona.
- */
-export async function loadEvolutionOptions(speciesId: number, level: number): Promise<EvolutionOption[]> {
+async function loadEvolutionRows(speciesId: number): Promise<(EvolutionRow & NameSet)[]> {
   const { data, error } = await client()
     .from('species')
-    .select('id, name, name_es, name_en, evolution_level')
+    .select('id, name, name_es, name_en, evolution_level, evolution_method, evolution_item')
     .eq('evolves_from', speciesId)
-    .not('evolution_level', 'is', null)
-    .lte('evolution_level', level)
     .order('id');
   if (error) throw new Error(error.message);
-  return data.map((r) => ({ id: r.id, name: localName(r) }));
+  return data as (EvolutionRow & NameSet)[];
+}
+
+const toOptions = (rows: (EvolutionRow & NameSet)[]): EvolutionOption[] => rows.map((r) => ({ id: r.id, name: localName(r) }));
+
+/**
+ * En qué evoluciona sola una especie al subir de nivel: por nivel (`evolution_level`) o por amistad.
+ * Los datos se cargan con `npm run seed:evolutions`; sin ellos nada evoluciona.
+ */
+export async function loadEvolutionOptions(speciesId: number, level: number, friendship: number): Promise<EvolutionOption[]> {
+  return toOptions(autoEvolutions(await loadEvolutionRows(speciesId), level, friendship));
+}
+
+/** En qué evoluciona una especie al usar una piedra evolutiva (o el Cable Enlace, para las de intercambio). */
+export async function loadItemEvolutionOptions(speciesId: number, itemId: string): Promise<EvolutionOption[]> {
+  return toOptions(itemEvolutions(await loadEvolutionRows(speciesId), itemId));
 }
 
 /**

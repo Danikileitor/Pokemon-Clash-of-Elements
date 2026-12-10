@@ -32,6 +32,8 @@ export interface PartyMemberInfo {
   ability: { name: string; desc: string | null } | null;
   /** Objeto equipado (id del catálogo) o null. */
   heldItem: string | null;
+  /** Amistad (0-255). */
+  friendship: number;
   /** Orden elegido de sus movimientos (ids), o null = el de por defecto. */
   moveOrder: number[] | null;
   /** El Pokémon inicial: no se puede liberar. */
@@ -81,7 +83,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
   const db = client();
   const { data: rows, error } = await db
     .from('party_members')
-    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, is_starter, story_locked, move_order')
+    .select('id, slot, species_id, level, exp, current_hp, status, nickname, held_item, is_starter, story_locked, move_order, friendship')
     .eq('save_id', saveId)
     .order('slot');
   if (error) throw new Error(error.message);
@@ -116,6 +118,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
       ),
       ability: abilities.get(r.species_id) ?? null,
       heldItem: (r.held_item as string | null) ?? null,
+      friendship: r.friendship,
       moveOrder: (r.move_order as number[] | null) ?? null,
       isStarter: r.is_starter,
       storyLocked: r.story_locked,

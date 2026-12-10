@@ -1,6 +1,6 @@
-// Carga el nivel al que evoluciona cada especie (species.evolution_level) desde las cadenas evolutivas de PokéAPI.
-// Reglas: si la evolución es por nivel se usa ese nivel; si es por otro método (piedra, intercambio, amistad,
-// hora del día…) se usa un nivel fijo: 16 si evoluciona de una cría, 30 si es la 2.ª etapa y 40 de la 3.ª en adelante.
+// Carga cómo y cuándo evoluciona cada especie (species.evolution_method / evolution_item / evolution_level) desde las cadenas evolutivas de PokéAPI.
+// Guarda cómo evoluciona cada especie: por nivel, por amistad, con una piedra o por intercambio (ver `methodFor`).
+// Lo que no encaja en esos casos (hora del día, lugar…) usa un nivel fijo: 16 desde una cría, 30 en la 2.ª etapa, 40 desde la 3.ª.
 // Requiere haber cargado antes las especies (seed-species.mjs) y aplicado la migración correspondiente.
 // Uso (desde tu ordenador, con acceso a internet):
 //   SUPABASE_URL=... SUPABASE_SECRET_KEY=... node scripts/seed-evolutions.mjs
@@ -44,18 +44,32 @@ async function mapLimit(items, limit, fn) {
 
 const idFromUrl = (u) => Number(u.split('/').filter(Boolean).pop());
 
-/** Nivel de una evolución: el de subida de nivel si lo hay y, si no, uno fijo según la etapa. */
-function levelFor(node, parent, stage) {
-  const byLevel = node.evolution_details.find((d) => d.trigger?.name === 'level-up' && d.min_level);
-  if (byLevel) return Math.min(100, Math.max(2, byLevel.min_level));
-  if (parent.is_baby) return 16;
-  return stage <= 2 ? 30 : 40;
+const STONES = new Set(['fire-stone', 'water-stone', 'thunder-stone', 'leaf-stone', 'moon-stone', 'sun-stone', 'shiny-stone', 'dusk-stone', 'dawn-stone', 'ice-stone']);
+
+/**
+ * Cómo evoluciona un nodo de la cadena:
+ *  · piedra evolutiva del juego → método «item» (y qué piedra);
+ *  · intercambio → «trade» (en el juego se hace con el Cable Enlace);
+ *  · subir de nivel con amistad → «friendship»;
+ *  · subir de nivel a un nivel concreto → «level»;
+ *  · cualquier otra cosa (hora del día, lugar, otros objetos…) → «level» con un nivel fijo según la etapa.
+ */
+function methodFor(node, parent, stage) {
+  const d = node.evolution_details;
+  const stone = d.find((x) => x.trigger?.name === 'use-item' && x.item && STONES.has(x.item.name));
+  if (stone) return { method: 'item', item: stone.item.name, level: null };
+  if (d.some((x) => x.trigger?.name === 'trade')) return { method: 'trade', item: null, level: null };
+  if (d.some((x) => x.trigger?.name === 'level-up' && (x.min_happiness || x.min_affection))) return { method: 'friendship', item: null, level: null };
+  const byLevel = d.find((x) => x.trigger?.name === 'level-up' && x.min_level);
+  if (byLevel) return { method: 'level', item: null, level: Math.min(100, Math.max(2, byLevel.min_level)) };
+  if (parent.is_baby) return { method: 'level', item: null, level: 16 };
+  return { method: 'level', item: null, level: stage <= 2 ? 30 : 40 };
 }
 
-const found = new Map(); // id de especie → nivel
+const found = new Map(); // id de especie → { method, item, level }
 function walk(node, parent, stage) {
   for (const next of node.evolves_to) {
-    found.set(idFromUrl(next.species.url), levelFor(next, node, stage + 1));
+    found.set(idFromUrl(next.species.url), methodFor(next, node, stage + 1));
     walk(next, next, stage + 1);
   }
 }
@@ -71,10 +85,11 @@ if (error) throw error;
 const ids = new Set([...existing, ...(more ?? [])].map((r) => r.id));
 
 const entries = [...found].filter(([id]) => ids.has(id));
-console.log(`${entries.length} evoluciones con nivel.`);
+const count = (m) => entries.filter(([, e]) => e.method === m).length;
+console.log(`${entries.length} evoluciones: ${count('level')} por nivel, ${count('friendship')} por amistad, ${count('item')} con piedra, ${count('trade')} por intercambio.`);
 let done = 0;
-await mapLimit(entries, CONCURRENCY, async ([id, level]) => {
-  const { error: e } = await supabase.from('species').update({ evolution_level: level }).eq('id', id);
+await mapLimit(entries, CONCURRENCY, async ([id, e0]) => {
+  const { error: e } = await supabase.from('species').update({ evolution_method: e0.method, evolution_item: e0.item, evolution_level: e0.level }).eq('id', id);
   if (e) {
     console.error(id, e);
     process.exit(1);

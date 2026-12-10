@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
 import { dialogueActive } from '@/game/dialogue';
 import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveHeldItem, saveMemberState, saveMoveOrder, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
-import { loadBag, loadMemberMoves, saveItemQuantity, type Bag } from '@/data/battleData';
+import { evolveMember, loadBag, loadItemEvolutionOptions, loadMemberMoves, saveItemQuantity, type Bag, type EvolutionOption } from '@/data/battleData';
 import type { BattleMove } from '@/battle/engine';
-import { HELD_ITEMS, ITEMS, MATERIALS } from '@/battle/items';
+import { EVOLUTION_ITEMS, HELD_ITEMS, ITEMS, MATERIALS } from '@/battle/items';
+import { FRIENDSHIP_MAX } from '@/battle/evolution';
+import { EvolutionScreen } from '@/ui/battle/EvolutionScreen';
 import { typeColor, typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
 import { MAX_ACTIVE, MAX_PARTY } from '@/data/types';
@@ -41,6 +43,8 @@ export function TeamMenu() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bag, setBag] = useState<Bag>({});
+  /** Evolución en curso provocada por un objeto evolutivo (muestra la pantalla de evolución). */
+  const [evolving, setEvolving] = useState<{ member: PartyMemberInfo; itemId: string; options: EvolutionOption[] } | null>(null);
   /** Objeto de curación elegido: el siguiente miembro que se toque lo recibe. */
   const [item, setItem] = useState<string | null>(null);
 
@@ -90,6 +94,22 @@ export function TeamMenu() {
 
   /** Usa el objeto elegido sobre un miembro: solo sirve si le falta vida, está debilitado (Revivir) o tiene el estado que cura. */
   const applyItem = async (member: PartyMemberInfo) => {
+    const evo = EVOLUTION_ITEMS.find((i) => i.id === item);
+    if (evo && saveId && (bag[evo.id] ?? 0) > 0) {
+      // Piedra o Cable Enlace: si el Pokémon evoluciona con él, empieza la evolución (el objeto se gasta al completarla)
+      if (member.hp <= 0) return;
+      setBusy(true);
+      try {
+        const options = await loadItemEvolutionOptions(member.speciesId, evo.id);
+        if (options.length === 0) setNotice(t('team.noEvo', { name: member.name }));
+        else setEvolving({ member, itemId: evo.id, options });
+      } catch (e) {
+        setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const def = ITEMS.find((i) => i.id === item);
     if (!def || !saveId || (bag[def.id] ?? 0) <= 0) return;
     const max = member.stats.hp;
@@ -213,6 +233,26 @@ export function TeamMenu() {
         {t('team.button')} <kbd>Esc</kbd>
       </button>
 
+      {evolving && saveId && (
+        <EvolutionScreen
+          name={evolving.member.name}
+          fromId={evolving.member.speciesId}
+          options={evolving.options}
+          perform={async (to) => {
+            const m = evolving.member;
+            await evolveMember({ id: m.id, slot: m.slot, speciesId: m.speciesId, level: m.level, exp: m.exp, hp: m.hp, status: m.status, nickname: m.nickname, heldItem: m.heldItem, friendship: m.friendship }, to.id);
+            const left = (bag[evolving.itemId] ?? 1) - 1; // el objeto se gasta al completarse la evolución
+            await saveItemQuantity(saveId, evolving.itemId, left);
+            setBag((b) => ({ ...b, [evolving.itemId]: left }));
+            if (left <= 0) setItem(null);
+          }}
+          onDone={() => {
+            setEvolving(null);
+            void reload();
+          }}
+        />
+      )}
+
       {open && (
         <div className="team" role="dialog" aria-label={t('team.button')}>
           <div className="team__panel">
@@ -232,7 +272,7 @@ export function TeamMenu() {
                   <Section title={t('team.reserve')} max={MAX_PARTY - MAX_ACTIVE} members={reserve} selected={selected} swapping={swapping} onPick={pick} empty={t('team.noReserve')} />
                   <h3 className="team__section">{t('team.items')} <span className="count-badge">{t('shop.money')}: {money}</span></h3>
                   <div className="team__items">
-                    {ITEMS.filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (
+                    {[...ITEMS, ...EVOLUTION_ITEMS].filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (
                       <button
                         key={i.id}
                         type="button"
@@ -246,7 +286,7 @@ export function TeamMenu() {
                         <small>{t(`item.${i.id}.desc` as TextKey)}</small>
                       </button>
                     ))}
-                    {ITEMS.every((i) => (bag[i.id] ?? 0) <= 0) && <p className="team__empty">{t('team.noItems')}</p>}
+                    {[...ITEMS, ...EVOLUTION_ITEMS].every((i) => (bag[i.id] ?? 0) <= 0) && <p className="team__empty">{t('team.noItems')}</p>}
                   </div>
                   {MATERIALS.some((m) => (bag[m.id] ?? 0) > 0) && (
                     <>
@@ -431,6 +471,10 @@ function Detail({
         ))}
       </dl>
       <div className="team__extra">
+        <div className="team__friend">
+          <b>{t('team.friendship')}</b> <span>{member.friendship}/{FRIENDSHIP_MAX}</span>
+          <div className="hp__bar"><div className="hp__fill" style={{ width: `${Math.round((member.friendship / FRIENDSHIP_MAX) * 100)}%`, background: '#ff7ab0' }} /></div>
+        </div>
         <div className="team__ability">
           <b>{t('team.ability')}</b> {member.ability ? member.ability.name : t('team.noAbility')}
           {member.ability?.desc && <small>{member.ability.desc}</small>}

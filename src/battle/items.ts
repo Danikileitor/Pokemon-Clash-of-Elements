@@ -1,9 +1,10 @@
 import type { Ailment } from './engine.ts';
+import { EVOLUTION_STONES, LINK_ITEM } from './evolution.ts';
 
 /** Objetos que se pueden usar en combate. El catálogo vive aquí; en Supabase solo se guardan las cantidades. */
 export interface ItemDef {
   id: string;
-  kind: 'heal' | 'cure' | 'revive' | 'material' | 'held';
+  kind: 'heal' | 'cure' | 'revive' | 'material' | 'held' | 'evolve';
   /** heal: PS que devuelve · revive: % de PS máximos con que vuelve. */
   amount: number;
   /** cure: qué quita (`all` = estado y confusión). */
@@ -37,8 +38,11 @@ export const HELD_ITEMS: ItemDef[] = [
   { id: 'oran-berry', kind: 'held', amount: 0 },
 ];
 
+/** Piedras evolutivas y Cable Enlace: se usan sobre un Pokémon desde el menú de equipo (no en combate). */
+export const EVOLUTION_ITEMS: ItemDef[] = [...EVOLUTION_STONES, LINK_ITEM].map((id) => ({ id, kind: 'evolve' as const, amount: 0 }));
+
 /** Todo lo que puede haber en la mochila. */
-export const ALL_ITEMS: ItemDef[] = [...ITEMS, ...HELD_ITEMS, ...MATERIALS];
+export const ALL_ITEMS: ItemDef[] = [...ITEMS, ...HELD_ITEMS, ...EVOLUTION_ITEMS, ...MATERIALS];
 
 export const itemById = (id: string): ItemDef | undefined => ALL_ITEMS.find((i) => i.id === id);
 

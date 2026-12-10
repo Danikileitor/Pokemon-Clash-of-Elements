@@ -24,6 +24,7 @@ import {
 import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
 import { ITEMS, itemById } from '@/battle/items';
 import { moneyForDefeated } from '@/battle/shop';
+import { FRIENDSHIP_MAX, FRIENDSHIP_PER_LEVEL_UP, FRIENDSHIP_PER_WIN } from '@/battle/evolution';
 import { saveMoney } from '@/data/saves';
 import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/battle/effects';
 import { sfx } from '@/game/sfx';
@@ -453,7 +454,7 @@ export function BattleScreen() {
       const status = c && !heal ? c.status : null; // tras la recuperación total no queda ningún estado
       const heldItem = c ? (c.heldItem ?? null) : r.heldItem; // una baya consumida deja de estar equipada
       rows.current[i] = { ...r, hp, status, heldItem };
-      return { id: r.id, level: r.level, exp: r.exp, hp, status, heldItem };
+      return { id: r.id, level: r.level, exp: r.exp, hp, status, heldItem, friendship: rows.current[i].friendship };
     });
     try {
       await savePartyProgress(list);
@@ -496,7 +497,9 @@ export function BattleScreen() {
       const result = applyExp(rows.current[i].level, rows.current[i].exp, each);
       await say(tRef.current('battle.gainExp', { name, n: each }), 900);
       const before = rows.current[i];
-      rows.current[i] = { ...before, level: result.level, exp: result.exp };
+      // Combatir juntos aumenta la amistad (un poco más al subir de nivel)
+      const friendship = Math.min(FRIENDSHIP_MAX, before.friendship + FRIENDSHIP_PER_WIN + (result.gained > 0 ? FRIENDSHIP_PER_LEVEL_UP : 0));
+      rows.current[i] = { ...before, level: result.level, exp: result.exp, friendship };
       if (result.gained > 0) {
         leveled.current.add(i);
         // Al subir de nivel los PS máximos aumentan y la diferencia se suma a los actuales
@@ -553,7 +556,7 @@ export function BattleScreen() {
       if (!row || row.hp <= 0) continue;
       let options: EvolutionOption[] = [];
       try {
-        options = await loadEvolutionOptions(row.speciesId, row.level);
+        options = await loadEvolutionOptions(row.speciesId, row.level, row.friendship);
       } catch (e) {
         console.error('[Combate] No se pudo comprobar la evolución:', e);
       }

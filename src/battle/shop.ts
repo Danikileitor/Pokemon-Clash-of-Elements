@@ -13,6 +13,18 @@ export const BUY_PRICES: Record<string, number> = {
   revive: 200,
   'oran-berry': 90,
   leftovers: 500,
+  // Objetos de evolución
+  'fire-stone': 400,
+  'water-stone': 400,
+  'thunder-stone': 400,
+  'leaf-stone': 400,
+  'moon-stone': 400,
+  'sun-stone': 400,
+  'shiny-stone': 400,
+  'dusk-stone': 400,
+  'dawn-stone': 400,
+  'ice-stone': 400,
+  'link-cable': 600,
 };
 
 /** Lo que paga el mercader por cada material. */
