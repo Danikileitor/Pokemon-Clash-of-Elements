@@ -21,7 +21,13 @@ cp .env.example .env.local   # rellena las claves de Supabase
 npm run dev
 ```
 
-Otros comandos: `npm run build`, `npm run preview`, `npm run typecheck`.
+Otros comandos: `npm run build`, `npm run preview`, `npm run typecheck`, `npm test` (pruebas automáticas) y `npm run test:watch`.
+
+### Pruebas automáticas
+
+[Vitest](https://vitest.dev) prueba la lógica pura del juego, sin navegador ni base de datos: el motor de combate (daño, tipos, estados, estadísticas, orden de turnos, objetos, objetos equipados y combates enteros), la experiencia, el botín, la tienda y el taller, las evoluciones, el orden de movimientos, las expresiones de los retratos, el ejecutor de guiones y los mapas (salidas, apariciones y personajes alcanzables). Cada prueba vive junto a su módulo (`*.test.ts`) y las ayudas compartidas, en `src/test/`. GitHub Actions las ejecuta con cada push junto al `typecheck`.
+
+Al añadir un movimiento, un objeto o una zona nuevos, conviene añadir su prueba en el mismo cambio.
 
 ## Cuenta y partidas
 
@@ -134,6 +140,7 @@ Sin ese paso los movimientos siguen funcionando, pero sin efectos secundarios.
 | `src/game/` | Estado global, entrada de teclado y movimiento |
 | `src/world/` | Mapas del mundo (cuadrículas de texto) |
 | `src/lib/` | Clientes externos (Supabase, sprites) |
+| `src/test/` | Ayudas para las pruebas automáticas |
 | `netlify/functions/` | Funciones serverless |
 | `supabase/migrations/` | Esquema SQL de la base de datos |
 
@@ -230,6 +237,7 @@ segundo, el tercero vuelve a 0.
 | 0.32 | Lugar de curación: Savia, la curandera del Prado, devuelve los PS y quita los estados a todo el equipo, incluidos los debilitados |
 | 0.33 | Controles táctiles: joystick virtual, botones Hablar y Saltar y combate adaptado a móvil (menú en dos columnas y diseño compacto en horizontal); se activan solos en pantallas táctiles, o con `?touch=1` |
 | 0.34 | Capítulo 2 «La Aldea de Ceniza»: nueva zona con casillas de ceniza, muros y braseros; Brasa, Lumen, Ardan, la curandera Ámbar y la visión de Entei en el Altar de la Llama; duelo guionizado con Lumen (sin huida ni reclutamiento) |
+| 0.34.1 | Pruebas automáticas con Vitest (`npm test`): 96 pruebas del motor de combate, la experiencia, el botín, la tienda, las evoluciones, los guiones y los mapas, y flujo de GitHub Actions |
 
 ## Diálogos e historia
 

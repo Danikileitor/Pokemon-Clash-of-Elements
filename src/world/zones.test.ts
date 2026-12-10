@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { blockedAt, stepActor } from '@/game/movement';
+import { tileToWorld, type WorldMapData } from '@/world/map';
+import { DEFAULT_ZONE, ZONES, isZoneId, type ZoneDef } from '@/world/zones';
+
+const walkable = (map: WorldMapData, tx: number, tz: number) => {
+  const p = tileToWorld(map, tx, tz);
+  return !blockedAt(map, p.x, p.z);
+};
+
+/** Casillas a las que se puede llegar andando desde la salida del mapa. */
+function reachable(zone: ZoneDef): Set<string> {
+  const { map } = zone;
+  const seen = new Set<string>();
+  const queue: [number, number][] = [[map.spawn.tx, map.spawn.tz]];
+  while (queue.length) {
+    const [x, z] = queue.pop()!;
+    const key = `${x},${z}`;
+    if (seen.has(key) || x < 0 || z < 0 || x >= map.width || z >= map.height || !walkable(map, x, z)) continue;
+    seen.add(key);
+    queue.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]);
+  }
+  return seen;
+}
+
+describe.each(Object.values(ZONES))('zona $id', (zone) => {
+  it('el punto de salida se puede pisar', () => expect(walkable(zone.map, zone.map.spawn.tx, zone.map.spawn.tz)).toBe(true));
+
+  it('cada salida está dentro del mapa y se alcanza andando desde la salida', () => {
+    const seen = reachable(zone);
+    for (const e of zone.exits) {
+      expect(e.tx1, e.id).toBeLessThan(zone.map.width);
+      expect(e.tz1, e.id).toBeLessThan(zone.map.height);
+      expect(seen.has(`${e.tx0},${e.tz0}`) && seen.has(`${e.tx1},${e.tz1}`), `${e.id} no es alcanzable`).toBe(true);
+    }
+  });
+
+  it('cada salida lleva a una casilla pisable de una zona que existe, fuera de cualquier salida (sin rebotes)', () => {
+    for (const e of zone.exits) {
+      const dest = ZONES[e.to];
+      expect(dest, e.id).toBeDefined();
+      expect(walkable(dest.map, e.arrive.tx, e.arrive.tz), `${e.id} aparece en una casilla bloqueada`).toBe(true);
+      const inside = dest.exits.some(
+        (x) => e.arrive.tx >= x.tx0 && e.arrive.tx <= x.tx1 && e.arrive.tz >= x.tz0 && e.arrive.tz <= x.tz1,
+      );
+      expect(inside, `${e.id} aparece dentro de una salida`).toBe(false);
+    }
+  });
+
+  it('los personajes están en casillas pisables y no comparten casilla', () => {
+    const used = new Set<string>();
+    for (const n of zone.npcs) {
+      expect(walkable(zone.map, n.tx, n.tz), n.id).toBe(true);
+      const key = `${n.tx},${n.tz}`;
+      expect(used.has(key), `${n.id} comparte casilla`).toBe(false);
+      used.add(key);
+    }
+  });
+
+  it('los personajes se pueden alcanzar andando', () => {
+    const seen = reachable(zone);
+    for (const n of zone.npcs) {
+      const around = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => seen.has(`${n.tx + dx},${n.tz + dz}`));
+      expect(around, `${n.id} no tiene ninguna casilla libre a su lado`).toBe(true);
+    }
+  });
+});
+
+describe('zonas', () => {
+  it('la zona por defecto existe y los identificadores se reconocen', () => {
+    expect(ZONES[DEFAULT_ZONE]).toBeDefined();
+    expect(isZoneId('meadow')).toBe(true);
+    expect(isZoneId('nowhere')).toBe(false);
+  });
+
+  it('el camino del sur del Prado está cerrado hasta encender el Eco', () => {
+    const exit = ZONES.meadow.exits[0];
+    expect(exit.when?.({})).toBe(false);
+    expect(exit.when?.({ circle_reached: true })).toBe(true);
+  });
+
+  it('las salidas entre zonas se corresponden (ida y vuelta)', () => {
+    expect(ZONES.meadow.exits.some((e) => e.to === 'sendero')).toBe(true);
+    expect(ZONES.sendero.exits.some((e) => e.to === 'meadow')).toBe(true);
+    expect(ZONES.sendero.exits.some((e) => e.to === 'aldea')).toBe(true);
+    expect(ZONES.aldea.exits.some((e) => e.to === 'sendero')).toBe(true);
+  });
+});
+
+describe('movimiento', () => {
+  it('un actor no atraviesa los árboles del borde del mapa', () => {
+    const map = ZONES.meadow.map;
+    const p = tileToWorld(map, map.spawn.tx, map.spawn.tz);
+    const actor = { x: p.x, z: p.z, direction: 0, moving: false };
+    for (let i = 0; i < 1200; i++) stepActor(map, actor, { x: 0, z: -1 }, 1 / 60);
+    expect(actor.z).toBeGreaterThan(-map.height / 2); // no ha salido por el norte
+  });
+});
