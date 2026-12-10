@@ -1,8 +1,8 @@
 import { L, say, type Script, type Text } from '@/story/types';
-import { MEADOW, SENDERO, type WorldMapData } from '@/world/map';
-import { MEADOW_NPCS, MEADOW_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALDEA, MEADOW, SENDERO, type WorldMapData } from '@/world/map';
+import { ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -39,6 +39,13 @@ const MIST_BLOCKED: Script = [
   say('hero', L(
     'Una niebla espesa cierra el camino. Todavía no es el momento de seguir.',
     'A thick mist closes the road. It is not yet time to go on.',
+  ), 'Worried'),
+];
+
+const EAST_BLOCKED: Script = [
+  say('hero', L(
+    'El camino del este duerme bajo una niebla que no se mueve. Aún no es la hora de despertarlo.',
+    'The eastern road sleeps beneath a mist that does not stir. It is not yet time to wake it.',
   ), 'Worried'),
 ];
 
@@ -87,19 +94,50 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         arrive: { tx: 13, tz: 18, direction: UP },
       },
       {
-        // La Aldea de Ceniza llegará con el capítulo 2: hasta entonces la niebla cierra este extremo.
         id: 'sendero-sur',
         tx0: 12,
         tx1: 14,
         tz0: 29,
         tz1: 29,
-        to: 'meadow',
-        arrive: { tx: 13, tz: 18, direction: UP },
-        when: () => false,
+        to: 'aldea',
+        arrive: { tx: 13, tz: 1, direction: DOWN },
+        // Aska lo dijo: la niebla del camino del sur se alza cuando el Eco se enciende.
+        when: (f) => !!f.circle_reached,
         blocked: MIST_BLOCKED,
       },
     ],
     wildLevels: { min: 5, max: 8 },
+  },
+  aldea: {
+    id: 'aldea',
+    name: L('Aldea de Ceniza', 'Ashen Village'),
+    map: ALDEA,
+    npcs: ALDEA_NPCS,
+    triggers: ALDEA_TRIGGERS,
+    exits: [
+      {
+        id: 'aldea-norte',
+        tx0: 12,
+        tx1: 14,
+        tz0: 0,
+        tz1: 0,
+        to: 'sendero',
+        arrive: { tx: 13, tz: 27, direction: UP },
+      },
+      {
+        // El camino del este lleva al Paso de los Vigías (capítulo 3): hasta entonces, la niebla.
+        id: 'aldea-este',
+        tx0: 27,
+        tx1: 27,
+        tz0: 12,
+        tz1: 14,
+        to: 'sendero',
+        arrive: { tx: 13, tz: 27, direction: UP },
+        when: () => false,
+        blocked: EAST_BLOCKED,
+      },
+    ],
+    wildLevels: { min: 6, max: 9 },
   },
 };
 

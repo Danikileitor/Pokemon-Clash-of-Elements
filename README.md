@@ -229,6 +229,7 @@ segundo, el tercero vuelve a 0.
 | 0.31 | Sistema de zonas: mapas con salidas entre ellos (fundido y cartel con el nombre), zona guardada en la partida, niveles salvajes por zona y segundo mapa, el Sendero de las Brasas, al sur del Prado |
 | 0.32 | Lugar de curación: Savia, la curandera del Prado, devuelve los PS y quita los estados a todo el equipo, incluidos los debilitados |
 | 0.33 | Controles táctiles: joystick virtual, botones Hablar y Saltar y combate adaptado a móvil (menú en dos columnas y diseño compacto en horizontal); se activan solos en pantallas táctiles, o con `?touch=1` |
+| 0.34 | Capítulo 2 «La Aldea de Ceniza»: nueva zona con casillas de ceniza, muros y braseros; Brasa, Lumen, Ardan, la curandera Ámbar y la visión de Entei en el Altar de la Llama; duelo guionizado con Lumen (sin huida ni reclutamiento) |
 
 ## Diálogos e historia
 

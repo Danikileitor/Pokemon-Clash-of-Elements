@@ -8,6 +8,7 @@ import { tileAt, tileToWorld } from '@/world/map';
 import type { ZoneDef } from '@/world/zones';
 import { traveling, travel } from '@/game/travel';
 import { healTeam } from '@/game/heal';
+import { startDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
 import { dialogueActive, playScript } from '@/game/dialogue';
 import { useStory } from '@/game/story';
@@ -146,7 +147,9 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
         const { def } = near;
         void playScript(def.talk(useStory.getState().flags)).then(() => {
           if (def.opensShop) useGame.getState().setShopOpen(true);
-          if (def.heals) void healTeam();
+          if (def.heals) void healTeam(def.heals);
+          const duel = def.duel?.(useStory.getState().flags);
+          if (duel) void startDuel(duel);
         });
         return;
       }

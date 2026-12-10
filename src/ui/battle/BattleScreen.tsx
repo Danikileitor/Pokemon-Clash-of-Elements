@@ -31,6 +31,7 @@ import { sfx } from '@/game/sfx';
 import { playCry, preloadCries } from '@/game/cries';
 import { rollLoot } from '@/battle/loot';
 import { addToBag, evolveMember, loadBag, loadDropTables, loadEvolutionOptions, maxHpAt, type EvolutionOption, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
+import { finishDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
@@ -80,6 +81,7 @@ export function BattleScreen() {
   const enemiesInput = useGame((s) => s.enemies);
   const saveId = useGame((s) => s.saveId);
   const endBattle = useGame((s) => s.endBattle);
+  const duel = useGame((s) => s.duel);
   const t = useT();
   const tRef = useRef(t);
   tRef.current = t; // los procesos largos (turnos, mensajes) usan siempre el idioma actual
@@ -545,7 +547,8 @@ export function BattleScreen() {
       console.error('[Combate] No se pudo repartir el botín:', e);
     }
 
-    offers.current = defeated.filter(() => Math.random() < RECRUIT_CHANCE);
+    // En un duelo el rival no se une al equipo
+    offers.current = duel ? [] : defeated.filter(() => Math.random() < RECRUIT_CHANCE);
     await nextOffer();
   };
 
@@ -670,7 +673,7 @@ export function BattleScreen() {
     return (
       <main className="battle battle--center">
         <p className="quiz__msg quiz__msg--error">{error}</p>
-        <button onClick={endBattle}>{t('battle.backToMap')}</button>
+        <button onClick={() => { useGame.getState().setDuel(null); endBattle(); }}>{t('battle.backToMap')}</button>
       </main>
     );
   }
@@ -751,7 +754,7 @@ export function BattleScreen() {
                 {t('battle.switch')}
               </button>
               <button className="act-items" onClick={() => setPhase({ kind: 'items', slot: phase.slot })}>{t('battle.items')}</button>
-              <button className="secondary" onClick={flee}>{t('battle.flee')}</button>
+              {!duel && <button className="secondary" onClick={flee}>{t('battle.flee')}</button>}
             </>
           )}
 
@@ -845,7 +848,17 @@ export function BattleScreen() {
             </>
           )}
 
-          {phase.kind === 'over' && <button onClick={endBattle}>{t('common.continue')}</button>}
+          {phase.kind === 'over' && (
+            <button
+              onClick={() => {
+                const won = phase.won;
+                endBattle();
+                finishDuel(won);
+              }}
+            >
+              {t('common.continue')}
+            </button>
+          )}
         </div>
 
         <div className="battle__team" aria-label={t('battle.team')}>

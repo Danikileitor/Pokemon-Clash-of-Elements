@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Combatant } from '@/battle/engine';
+import type { Script } from '@/story/types';
 import type { ZoneId } from '@/world/zones';
 
 export type Screen = 'title' | 'auth' | 'quiz' | 'nickname' | 'world' | 'battle';
@@ -31,6 +32,9 @@ interface GameState {
   /** Menú de equipo abierto en el mapa (el mundo se pausa). */
   teamOpen: boolean;
   setTeamOpen: (open: boolean) => void;
+  /** Duelo guionizado en curso (un combate contra un rival fijo que reacciona con un guion al terminar). */
+  duel: { onWin: Script; onLose: Script } | null;
+  setDuel: (duel: { onWin: Script; onLose: Script } | null) => void;
   startBattle: (enemies: Combatant[]) => void;
   endBattle: () => void;
   setScreen: (screen: Screen) => void;
@@ -57,6 +61,8 @@ export const useGame = create<GameState>((set) => ({
   setShopOpen: (shopOpen) => set({ shopOpen }),
   teamOpen: false,
   setTeamOpen: (teamOpen) => set({ teamOpen }),
+  duel: null,
+  setDuel: (duel) => set({ duel }),
   startBattle: (enemies) => set({ enemies, screen: 'battle' }),
   endBattle: () => set({ enemies: null, screen: 'world' }),
   setScreen: (screen) => set({ screen }),

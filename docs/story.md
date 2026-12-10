@@ -69,6 +69,10 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Lumen** | Eevee | Amigo y rival del protagonista. Nació el mismo día y también lleva un eco, más pequeño y sin dirección. Su evolución será una elección de elemento (fuego, agua o rayo): el Choque de los Elementos hecho persona. Orgulloso, leal, mal perdedor. |
 | **Brasa** | Growlithe | Cachorro de la Manada. Idolatra a Entei. Más ruido que miedo. |
 | **Savia** | Chansey | Curandera del Prado Albor. Cuida de lo que el Día Partido hiere. Dulce, paciente, nada ingenua: sabe que su savia cura heridas, no miedos. |
+| **Ardan** | Arcanine | Alfa de la Manada de las Brasas. Sereno y orgulloso de la ceniza. Mide a quien llega antes de bendecirlo: «quien no sabe medirse no sabe escuchar». |
+| **Ámbar** | Miltank | Curandera de la Aldea de Ceniza. Maternal y práctica: «ninguna herida se cura sola». |
+| **Cenizo** | Houndour | Vigía del camino del este. Desconfía de la niebla quieta. |
+| **Chispa** | Magby | Cría de la Aldea. Sueña con ser tan fuerte como Ardan. |
 | **Los Seis Guardianes** | Moltres, Articuno, Zapdos, Entei, Suicune, Raikou | Cada uno tiene su santuario y su prueba (ver actos). |
 | **La Voz** | — | Narrador de la leyenda. Sin retrato: texto sobre fondo oscuro. |
 
@@ -114,11 +118,21 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 | Zona | Conexiones |
 | --- | --- |
 | **Prado Albor** | Sur → Sendero de las Brasas (se abre con `circle_reached`; antes, la niebla lo cierra). El camino del este sigue dormido. |
-| **Sendero de las Brasas** | Norte → Prado Albor. Sur → Aldea de Ceniza (cerrado por la niebla hasta el capítulo 2). |
+| **Sendero de las Brasas** | Norte → Prado Albor. Sur → Aldea de Ceniza (se abre con `circle_reached`). |
+| **Aldea de Ceniza** | Norte → Sendero de las Brasas. Este → Paso de los Vigías (capítulo 3; la niebla lo cierra hasta entonces). Sin encuentros salvajes en la aldea. |
 
 ### Banderas de historia (se guardan en la partida)
 
-`prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`.
+`prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`,
+`met_garra`, `met_savia`, `met_brasa`, `lumen_duel_done`, `ardan_spoke`, `met_ambar`, `altar_done`, `chapter2_done`.
+
+## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
+
+1. **El umbral.** Al llegar, La Voz presenta la aldea, levantada sobre las cenizas de la Torre Ceniza. Brasa sale al encuentro: Boreal ya anunció al Eco. El jugador elige a quién quiere ver; Brasa le avisa de Lumen.
+2. **Lumen.** Orgulloso y herido: «yo también rompí el cascarón el Día Partido y a mí nadie me llama Eco». Reta al protagonista a un **duelo** (Eevee nivel 6, sin huida ni reclutamiento). Gane o pierda, acaba reconociéndolo: si pierde, «el Eco tembló, pero no se rompió»; si gana, «ganas porque escuchas».
+3. **Ardan.** Hasta medirse con Lumen, se niega a hablar. Después cuenta el origen de las Bestias (tres sombras que ardieron en la Torre Ceniza) y manda al Eco al **Altar de la Llama**.
+4. **El Altar.** Entei habla: las Bestias sostienen el mundo desde abajo; los de arriba creen que no pesan. Desde las alturas, una llama lejana (Moltres) responde sin ser oída. Entei no pide odiar a las Aves: «escúchalas igual que me has escuchado a mí».
+5. **Cierre.** «El Eco ha oído a las Bestias. Falta oír a las Aves.» **«Continuará…»**: el siguiente capítulo es el Paso de los Vigías.
 
 ## 5. Guía de estilo para los textos
 

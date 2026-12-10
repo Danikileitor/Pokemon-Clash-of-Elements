@@ -1,3 +1,25 @@
+import {
+  AMBAR_AGAIN,
+  AMBAR_FAILED,
+  AMBAR_FINE,
+  AMBAR_FIRST,
+  AMBAR_HEALED,
+  ALTAR_VISION,
+  ARDAN_AFTER,
+  ARDAN_AGAIN,
+  ARDAN_FIRST,
+  ARDAN_WAIT,
+  BRASA_AGAIN,
+  BRASA_INTRO,
+  CENIZO_TALK,
+  CHISPA_TALK,
+  LUMEN_AGAIN,
+  LUMEN_FIRST,
+  LUMEN_LOST,
+  LUMEN_WON,
+} from '@/story/chapter2';
+import type { DuelDef } from '@/game/duel';
+import type { HealScripts } from '@/game/heal';
 import type { Script } from '@/story/types';
 import {
   ASKA_AFTER,
@@ -9,7 +31,10 @@ import {
   GARRA_AGAIN,
   GARRA_FIRST,
   SAVIA_AGAIN,
+  SAVIA_FAILED,
+  SAVIA_FINE,
   SAVIA_FIRST,
+  SAVIA_HEALED,
 } from '@/story/chapter1';
 
 export type Flags = Record<string, boolean>;
@@ -29,8 +54,10 @@ export interface NpcDef {
   talk: (flags: Flags) => Script;
   /** Si es un mercader: al terminar de hablar se abre su tienda. */
   opensShop?: boolean;
-  /** Si es un curandero: al terminar de hablar cura a todo el equipo. */
-  heals?: boolean;
+  /** Si es un curandero: al terminar de hablar cura a todo el equipo y dice lo que corresponda. */
+  heals?: HealScripts;
+  /** Si al terminar de hablar reta a un duelo (solo si devuelve un duelo para el estado actual de la historia). */
+  duel?: (flags: Flags) => DuelDef | null;
 }
 
 /** Una zona que lanza una escena al pisarla (si `when` se cumple). */
@@ -65,7 +92,7 @@ export const MEADOW_NPCS: NpcDef[] = [
     facing: 6,
     when: () => true,
     talk: (f) => (f.met_savia ? SAVIA_AGAIN : SAVIA_FIRST),
-    heals: true,
+    heals: { healed: SAVIA_HEALED, fine: SAVIA_FINE, failed: SAVIA_FAILED },
   },
   {
     id: 'aska-prado',
@@ -106,4 +133,47 @@ export const MEADOW_TRIGGERS: TriggerDef[] = [
     when: (f) => !!f.met_aska && !f.circle_reached,
     script: CIRCLE_VISION,
   },
+];
+
+/** Personajes de la Aldea de Ceniza. */
+export const ALDEA_NPCS: NpcDef[] = [
+  { id: 'brasa-aldea', speciesId: 58, tx: 16, tz: 3, facing: 6, when: () => true, talk: () => BRASA_AGAIN },
+  {
+    id: 'lumen-aldea',
+    speciesId: 133, // Eevee
+    tx: 10,
+    tz: 13,
+    facing: 2,
+    when: () => true,
+    talk: (f) => (f.lumen_duel_done ? LUMEN_AGAIN : LUMEN_FIRST),
+    duel: (f) => (f.lumen_duel_done ? null : { enemies: [{ speciesId: 133, level: 6 }], onWin: LUMEN_WON, onLose: LUMEN_LOST }),
+  },
+  {
+    id: 'ardan-aldea',
+    speciesId: 59, // Arcanine
+    tx: 17,
+    tz: 12,
+    facing: 6,
+    when: () => true,
+    talk: (f) => (!f.lumen_duel_done ? ARDAN_WAIT : !f.ardan_spoke ? ARDAN_FIRST : f.altar_done ? ARDAN_AFTER : ARDAN_AGAIN),
+  },
+  {
+    id: 'ambar-aldea',
+    speciesId: 241, // Miltank
+    tx: 9,
+    tz: 16,
+    facing: 2,
+    when: () => true,
+    talk: (f) => (f.met_ambar ? AMBAR_AGAIN : AMBAR_FIRST),
+    heals: { healed: AMBAR_HEALED, fine: AMBAR_FINE, failed: AMBAR_FAILED },
+  },
+  { id: 'cenizo-aldea', speciesId: 228, tx: 23, tz: 12, facing: 6, when: () => true, talk: () => CENIZO_TALK },
+  { id: 'chispa-aldea', speciesId: 240, tx: 20, tz: 17, facing: 0, when: () => true, talk: () => CHISPA_TALK },
+];
+
+export const ALDEA_TRIGGERS: TriggerDef[] = [
+  // Al llegar a la aldea, Brasa sale al encuentro
+  { id: 'brasa-intro', tx0: 12, tx1: 15, tz0: 2, tz1: 4, when: (f) => !f.met_brasa, script: BRASA_INTRO },
+  // El Altar de la Llama: solo después de hablar con Ardan
+  { id: 'altar-vision', tx0: 12, tx1: 15, tz0: 13, tz1: 13, when: (f) => !!f.ardan_spoke && !f.altar_done, script: ALTAR_VISION },
 ];

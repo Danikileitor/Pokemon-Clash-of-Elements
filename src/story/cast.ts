@@ -18,4 +18,9 @@ export const CAST: Record<SpeakerId, Speaker> = {
   brasa: { name: L('Brasa', 'Ember'), speciesId: 58 }, // Growlithe
   garra: { name: L('Garra', 'Claw'), speciesId: 52 }, // Meowth, el mercader
   savia: { name: L('Savia', 'Sap'), speciesId: 113 }, // Chansey, la curandera
+  ardan: { name: L('Ardan', 'Ardan'), speciesId: 59 }, // Arcanine, el Alfa de la Manada
+  ambar: { name: L('Ámbar', 'Amber'), speciesId: 241 }, // Miltank, la curandera de la Aldea
+  cenizo: { name: L('Cenizo', 'Cinder'), speciesId: 228 }, // Houndour, vigía del camino del este
+  chispa: { name: L('Chispa', 'Spark'), speciesId: 240 }, // Magby, cría de la Aldea
+  entei: { name: L('Entei', 'Entei'), speciesId: 244 }, // el Volcán que Camina
 };

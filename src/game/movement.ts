@@ -19,7 +19,7 @@ export const WALK_SPEED = 3.5;
 /** Radio de colisión del jugador, en casillas. */
 export const ACTOR_RADIUS = 0.28;
 
-const BLOCKING: ReadonlySet<Tile> = new Set<Tile>(['tree', 'water', 'rock']);
+const BLOCKING: ReadonlySet<Tile> = new Set<Tile>(['tree', 'water', 'rock', 'wall', 'ember']);
 
 /** ¿Hay un obstáculo en este punto del mundo? Fuera del mapa cuenta como obstáculo. */
 export function blockedAt(map: WorldMapData, x: number, z: number): boolean {

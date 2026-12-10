@@ -2,10 +2,11 @@
  * Mapas del mundo: una cuadrícula de texto donde cada carácter es una casilla de 1×1 unidades.
  *   .  hierba      :  camino      #  árbol (bloquea)      ~  agua (bloquea)
  *   o  roca (bloquea)             *  flores (decoración)  @  punto de salida (sobre camino)
+ *   ,  ceniza (suelo de la aldea, sin encuentros)  W  muro de casa (bloquea)  ^  brasero (bloquea)
  * El mapa se centra en el origen del mundo: la casilla (0,0) es la esquina noroeste.
  */
 
-export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower';
+export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember';
 
 export interface WorldMapData {
   name: string;
@@ -25,6 +26,9 @@ const LEGEND: Record<string, Tile> = {
   o: 'rock',
   '*': 'flower',
   '@': 'path',
+  ',': 'ash',
+  W: 'wall',
+  '^': 'ember',
 };
 
 export function parseMap(name: string, rows: string[]): WorldMapData {
@@ -113,4 +117,32 @@ export const SENDERO = parseMap('Sendero de las Brasas', [
   '#...###.#....::....###.#...#',
   '#...####.....::....####....#',
   '############:::#############',
+]);
+
+/** Aldea de Ceniza: el primer pueblo de la Manada de las Brasas. */
+export const ALDEA = parseMap('Aldea de Ceniza', [
+  '############:::#############',
+  '#............::............#',
+  '#..,,,,,,,,,,@:,,,,,,,,,,..#',
+  '#..,,,,,,,,,,::,,,,,,,,,,..#',
+  '#..,,WWWW,,,,::,,,,WWWW,,..#',
+  '#..,,WWWW,,,,::,,,,WWWW,,..#',
+  '#..,,WWWW,,,,::,,,,WWWW,,..#',
+  '#..,,,,,,,,,,::,,,,,,,,,,..#',
+  '#.o,,,,,,,,,,::,,,,,,,,,,o.#',
+  '#..,,,,,,,,,,::,,,,,,,,,,..#',
+  '#..,,,,,,,,,,::,,,,,,,,,,..#',
+  '#..,,,,,^::::::::::^,,,,,..#',
+  '#..,,,,,:::::^^:::::::::::::',
+  '#..,,,,,::::::::::::::::::::',
+  '#..,,,,,::::::::::::::::::::',
+  '#..,,,,,^::::::::::^,,,,,..#',
+  '#.o,,,,,,,,,,,,,,,,,,,,,,o.#',
+  '#..,,,,,,,,,,,,,,,,,,,,,,..#',
+  '#..,,WWWW,,,,,,,,,,WWWW,,..#',
+  '#..,,WWWW,,,,,,,,,,WWWW,,..#',
+  '#..,,WWWW,,,,,,,,,,WWWW,,..#',
+  '#..,,,,,,,,,,,,,,,,,,,,,,..#',
+  '#..........................#',
+  '############################',
 ]);
