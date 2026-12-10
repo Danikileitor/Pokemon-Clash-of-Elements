@@ -2,6 +2,8 @@ import { useGame } from '@/game/store';
 import { loadLatestSave, loadMoney } from '@/data/saves';
 import { loadHeroName } from '@/data/party';
 import { loadStory } from '@/game/story';
+import { worldPosition } from '@/game/worldState';
+import { DEFAULT_ZONE, isZoneId } from '@/world/zones';
 import { t } from '@/i18n';
 
 /**
@@ -19,6 +21,9 @@ export async function enterGame() {
       game.setStarter(save.starterSpeciesId);
       game.setHeroName(await loadHeroName(save.id, save.starterSpeciesId).catch(() => null));
       game.setMoney(await loadMoney(save.id).catch(() => 0));
+      // Se continúa en la zona guardada, en su punto de salida (no donde se estuviera en otra partida).
+      worldPosition.current = null;
+      game.setZoneId(isZoneId(save.zoneId) ? save.zoneId : DEFAULT_ZONE);
       await loadStory(save.id).catch((e) => console.error('[Historia] No se pudo cargar el progreso:', e));
       game.setScreen('world');
     } else {

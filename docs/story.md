@@ -108,6 +108,13 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 7. **Aska, de vuelta.** Cierra el capítulo: el protagonista debe salir del Prado y buscar a los Guardianes.
    Final del capítulo: **«Continuará…»** hasta que existan los siguientes mapas.
 
+### Mapa del mundo (zonas)
+
+| Zona | Conexiones |
+| --- | --- |
+| **Prado Albor** | Sur → Sendero de las Brasas (se abre con `circle_reached`; antes, la niebla lo cierra). El camino del este sigue dormido. |
+| **Sendero de las Brasas** | Norte → Prado Albor. Sur → Aldea de Ceniza (cerrado por la niebla hasta el capítulo 2). |
+
 ### Banderas de historia (se guardan en la partida)
 
 `prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`.

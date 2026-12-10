@@ -7,6 +7,7 @@ import { NicknameScreen } from '@/ui/NicknameScreen';
 import { DialogueBox } from '@/ui/DialogueBox';
 import { StoryDirector } from '@/ui/StoryDirector';
 import { WorldPrompt } from '@/ui/WorldPrompt';
+import { ZoneFade } from '@/ui/ZoneFade';
 import { ShopScreen } from '@/ui/ShopScreen';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
@@ -94,6 +95,7 @@ function Screens() {
       {screen === 'world' && <TeamMenu />}
       {screen === 'world' && <StoryDirector />}
       {screen === 'world' && <WorldPrompt />}
+      {screen === 'world' && <ZoneFade />}
       {screen === 'world' && <ShopScreen />}
       <DialogueBox />
     </>

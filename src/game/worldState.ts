@@ -13,3 +13,6 @@ export const worldPosition: { current: WorldPosition | null } = { current: null 
 
 /** Personaje con el que se puede hablar ahora mismo (para mostrar «E · Hablar»). */
 export const useNearby = create<{ npcId: string | null }>(() => ({ npcId: null }));
+
+/** Casillas de gracia (sin encuentros salvajes) tras un combate o al cambiar de zona. */
+export const GRACE_STEPS = -6;

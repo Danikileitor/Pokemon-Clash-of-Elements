@@ -186,8 +186,8 @@ export const CIRCLE_VISION: Script = [
 
 export const ASKA_AFTER: Script = [
   say('aska', L(
-    'Los caminos del sur y del este aún duermen bajo la niebla, {hero}. Pronto se abrirán. Pronto.',
-    'The roads to the south and the east still sleep beneath the mist, {hero}. They will open soon. Soon.',
+    'La niebla del camino del sur se ha alzado, {hero}. El del este aún duerme. Pronto se abrirá. Pronto.',
+    'The mist on the southern road has lifted, {hero}. The eastern one still sleeps. It will open soon. Soon.',
   )),
   say('aska', L(
     'Mientras tanto, fortalece a tu equipo. El Eco no se gana con prisas.',

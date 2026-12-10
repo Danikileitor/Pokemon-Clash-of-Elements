@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Combatant } from '@/battle/engine';
+import type { ZoneId } from '@/world/zones';
 
 export type Screen = 'title' | 'auth' | 'quiz' | 'nickname' | 'world' | 'battle';
 
@@ -11,6 +12,9 @@ interface GameState {
   leadId: number | null;
   setLeadId: (id: number | null) => void;
   saveId: string | null;
+  /** Zona del mapa en la que está el jugador. */
+  zoneId: ZoneId;
+  setZoneId: (zone: ZoneId) => void;
   /** Cómo se llama el Pokémon inicial (su mote o el nombre de su especie): es el protagonista de la historia. */
   heroName: string | null;
   setHeroName: (name: string | null) => void;
@@ -41,6 +45,8 @@ export const useGame = create<GameState>((set) => ({
   leadId: null,
   setLeadId: (leadId) => set({ leadId }),
   saveId: null,
+  zoneId: 'meadow',
+  setZoneId: (zoneId) => set({ zoneId }),
   heroName: null,
   setHeroName: (heroName) => set({ heroName }),
   notice: null,

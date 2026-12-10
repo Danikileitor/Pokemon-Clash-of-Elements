@@ -4,14 +4,15 @@ import { useApp, useAppEvent } from '@playcanvas/react/hooks';
 import { SpriteBillboard } from '@/engine/SpriteBillboard';
 import { attachKeyboard, readMoveInput } from '@/game/input';
 import { directionToward, stepActor, type Actor } from '@/game/movement';
-import { tileAt, tileToWorld, type WorldMapData } from '@/world/map';
+import { tileAt, tileToWorld } from '@/world/map';
+import type { ZoneDef } from '@/world/zones';
+import { traveling, travel } from '@/game/travel';
 import { useGame } from '@/game/store';
 import { dialogueActive, playScript } from '@/game/dialogue';
 import { useStory } from '@/game/story';
-import { useNearby, worldPosition } from '@/game/worldState';
+import { GRACE_STEPS, useNearby, worldPosition } from '@/game/worldState';
 import { activeNpcs } from '@/engine/Npcs';
 import { JUMP_FALLBACK_SECONDS } from '@/engine/SpriteBillboard';
-import { MEADOW_TRIGGERS } from '@/world/npcs';
 import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
 
 /** Cámara respecto al jugador (mira un poco hacia abajo, estilo RPG). */
@@ -22,14 +23,14 @@ const FACING_DOWN = 0;
 const CAMERA_STIFFNESS = 8;
 /** Probabilidad de encuentro por cada casilla de hierba recorrida, y casillas de gracia tras un combate. */
 const ENCOUNTER_CHANCE = 0.09;
-const GRACE_STEPS = -6;
 /** Distancia (en casillas) a la que se puede hablar con un personaje, y a la que choca con él. */
 const TALK_RANGE = 1.5;
 const NPC_RADIUS = 0.7;
 
 interface Props {
   dexId: number;
-  map: WorldMapData;
+  /** La zona en la que está (mapa, personajes, escenas y salidas). */
+  zone: ZoneDef;
   cameraName?: string;
 }
 
@@ -37,9 +38,11 @@ interface Props {
  * El Pokémon que lleva el jugador por el mundo: lee el teclado, se mueve con colisiones
  * y arrastra a la cámara tras de sí.
  */
-export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
+export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
   const app = useApp();
-  const spawn = tileToWorld(map, map.spawn.tx, map.spawn.tz);
+  const zoneRef = useRef(zone);
+  zoneRef.current = zone;
+  const spawn = tileToWorld(zone.map, zone.map.spawn.tx, zone.map.spawn.tz);
   // Tras un combate se vuelve al sitio donde se estaba.
   const resume = worldPosition.current;
   const actor = useRef<Actor>({
@@ -51,18 +54,23 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
   const cameraReady = useRef(false);
   const grass = useRef({ steps: resume?.grassSteps ?? GRACE_STEPS, lastX: actor.current.x, lastZ: actor.current.z });
 
-  // Si cambia el mapa, vuelve a su casilla de salida.
+  // Si cambia la zona, aparece en la casilla de llegada que dejó el viaje (o en la de salida del mapa).
   const firstMap = useRef(true);
+  const inExit = useRef(false);
+  const lastTile = useRef({ tx: -1, tz: -1 });
   useEffect(() => {
     if (firstMap.current) {
       firstMap.current = false; // la primera vez se respeta la posición recuperada
       return;
     }
-    const p = tileToWorld(map, map.spawn.tx, map.spawn.tz);
-    Object.assign(actor.current, { x: p.x, z: p.z, moving: false });
-    grass.current = { steps: GRACE_STEPS, lastX: p.x, lastZ: p.z };
+    const arrive = worldPosition.current;
+    const p = arrive ?? tileToWorld(zone.map, zone.map.spawn.tx, zone.map.spawn.tz);
+    Object.assign(actor.current, { x: p.x, z: p.z, moving: false, direction: arrive?.direction ?? FACING_DOWN });
+    grass.current = { steps: arrive?.grassSteps ?? GRACE_STEPS, lastX: p.x, lastZ: p.z };
+    lastTile.current = { tx: -1, tz: -1 };
+    inExit.current = false;
     cameraReady.current = false;
-  }, [map]);
+  }, [zone]);
 
   useEffect(() => attachKeyboard(), []);
 
@@ -83,13 +91,13 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const lastTile = useRef({ tx: -1, tz: -1 });
   useEffect(() => () => useNearby.setState({ npcId: null }), []);
 
   useAppEvent('update', (dt: number) => {
     // En combate o con el menú de equipo abierto el mundo está en pausa
     const game = useGame.getState();
-    if (game.screen !== 'world' || game.teamOpen || game.shopOpen || dialogueActive()) {
+    const { map, triggers, exits } = zoneRef.current;
+    if (game.screen !== 'world' || game.teamOpen || game.shopOpen || dialogueActive() || traveling()) {
       wantsTalk.current = false;
       wantsJump.current = false;
       actor.current.moving = false;
@@ -148,7 +156,23 @@ export function Player({ dexId, map, cameraName = 'MainCamera' }: Props) {
     if (tileX !== lastTile.current.tx || tileZ !== lastTile.current.tz) {
       lastTile.current = { tx: tileX, tz: tileZ };
       const flags = useStory.getState().flags;
-      const hit = MEADOW_TRIGGERS.find((t) => tileX >= t.tx0 && tileX <= t.tx1 && tileZ >= t.tz0 && tileZ <= t.tz1 && t.when(flags));
+      const inRect = (r: { tx0: number; tx1: number; tz0: number; tz1: number }) => tileX >= r.tx0 && tileX <= r.tx1 && tileZ >= r.tz0 && tileZ <= r.tz1;
+      // Salidas: se viaja al entrar en ellas (si están cerradas, se avisa una vez por entrada)
+      const exit = exits.find(inRect);
+      if (exit && !inExit.current) {
+        inExit.current = true;
+        if (!exit.when || exit.when(flags)) {
+          actor.current.moving = false;
+          void travel(exit);
+          return;
+        }
+        if (exit.blocked) {
+          actor.current.moving = false;
+          void playScript(exit.blocked);
+          return;
+        }
+      } else if (!exit) inExit.current = false;
+      const hit = triggers.find((t) => inRect(t) && t.when(flags));
       if (hit) {
         actor.current.moving = false;
         void playScript(hit.script);

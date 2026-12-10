@@ -297,14 +297,14 @@ function loadWildPool(): Promise<number[]> {
   return wildPool;
 }
 
-/** De 1 a 3 Pokémon salvajes de nivel 3-6. */
-export async function rollWildEncounter(): Promise<Combatant[]> {
+/** De 1 a 3 Pokémon salvajes, con el nivel de la zona (por defecto 3-6). */
+export async function rollWildEncounter(levels: { min: number; max: number } = { min: 3, max: 6 }): Promise<Combatant[]> {
   const pool = await loadWildPool();
   const roll = Math.random();
   const count = roll < 0.55 ? 1 : roll < 0.9 ? 2 : 3;
   const specs = Array.from({ length: count }, () => ({
     speciesId: pool[Math.floor(Math.random() * pool.length)],
-    level: 3 + Math.floor(Math.random() * 4),
+    level: levels.min + Math.floor(Math.random() * (levels.max - levels.min + 1)),
   }));
   return loadCombatants(specs);
 }

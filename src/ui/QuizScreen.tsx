@@ -8,6 +8,7 @@ import { loadSpeciesNames, localName, type NameSet } from '@/data/names';
 import { typeLabel } from '@/data/typeInfo';
 import { fetchStarterCandidates } from '@/data/starters';
 import { createNewGame } from '@/data/saves';
+import { worldPosition } from '@/game/worldState';
 import type { StarterCandidate } from '@/data/types';
 import { portraitUrl } from '@/lib/sprites';
 
@@ -78,6 +79,8 @@ export function QuizScreen() {
       const save = await createNewGame(c, username ?? t('quiz.defaultName'));
       useStory.getState().setAll({}); // partida nueva: la historia empieza de cero
       useGame.getState().setMoney(100); // y con el dinero inicial
+      useGame.getState().setZoneId('meadow'); // en el prado, en su punto de salida
+      worldPosition.current = null;
       setSaveId(save.id);
       setStarter(c.id);
       setHeroName(nameOf(c));

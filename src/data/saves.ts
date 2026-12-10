@@ -4,6 +4,8 @@ import type { StarterCandidate } from '@/data/types';
 export interface SaveData {
   id: string;
   starterSpeciesId: number | null;
+  /** Zona en la que se dejó la partida. */
+  zoneId: string;
 }
 
 function client() {
@@ -15,12 +17,12 @@ function client() {
 export async function loadLatestSave(): Promise<SaveData | null> {
   const { data, error } = await client()
     .from('saves')
-    .select('id, starter_species_id')
+    .select('id, starter_species_id, zone_id')
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? { id: data.id, starterSpeciesId: data.starter_species_id } : null;
+  return data ? { id: data.id, starterSpeciesId: data.starter_species_id, zoneId: data.zone_id } : null;
 }
 
 /** PS aproximados de un Pokémon de nivel 5 a partir de su PS base. */
@@ -51,7 +53,13 @@ export async function createNewGame(starter: StarterCandidate, playerName: strin
     throw new Error(memberError.message);
   }
 
-  return { id: save.id, starterSpeciesId: starter.id };
+  return { id: save.id, starterSpeciesId: starter.id, zoneId: 'meadow' };
+}
+
+/** Guarda la zona del mapa en la que está el jugador. */
+export async function saveZone(saveId: string, zoneId: string): Promise<void> {
+  const { error } = await client().from('saves').update({ zone_id: zoneId }).eq('id', saveId);
+  if (error) throw new Error(error.message);
 }
 
 /** Esquirlas (la moneda) de una partida. */

@@ -226,6 +226,7 @@ segundo, el tercero vuelve a 0.
 | 0.28 | Menú de equipo con páginas (Datos / Movimientos): se ven los movimientos de cada Pokémon y se reordenan; el orden se guarda y sale así en combate |
 | 0.29 | Esquirlas (moneda ganada en combate), mercader Garra en el prado con tienda: comprar, vender y taller que fabrica objetos con materiales |
 | 0.30 | Evoluciones fieles: por amistad (barra en el menú de equipo), por piedra evolutiva y por Cable Enlace (intercambio), usados desde el menú de equipo; las piedras se compran en la tienda |
+| 0.31 | Sistema de zonas: mapas con salidas entre ellos (fundido y cartel con el nombre), zona guardada en la partida, niveles salvajes por zona y segundo mapa, el Sendero de las Brasas, al sur del Prado |
 
 ## Diálogos e historia
 

@@ -4,7 +4,7 @@ import { Application, Entity } from '@playcanvas/react';
 import { Camera, Light } from '@playcanvas/react/components';
 import { useApp } from '@playcanvas/react/hooks';
 import { useGame } from '@/game/store';
-import { MEADOW } from '@/world/map';
+import { ZONES } from '@/world/zones';
 import { loadLeadSpecies } from '@/data/party';
 import { WorldMap } from '@/engine/WorldMap';
 import { Player } from '@/engine/Player';
@@ -39,6 +39,7 @@ export function GameScene() {
   const starterId = useGame((s) => s.starterId);
   const leadId = useGame((s) => s.leadId);
   const saveId = useGame((s) => s.saveId);
+  const zone = ZONES[useGame((s) => s.zoneId)];
   const screen = useGame((s) => s.screen);
   const teamOpen = useGame((s) => s.teamOpen);
 
@@ -62,9 +63,9 @@ export function GameScene() {
         <Light type="directional" intensity={1.1} />
       </Entity>
 
-      <WorldMap map={MEADOW} />
-      <Npcs map={MEADOW} />
-      {(leadId ?? starterId) !== null && <Player dexId={(leadId ?? starterId) as number} map={MEADOW} />}
+      <WorldMap key={`map-${zone.id}`} map={zone.map} />
+      <Npcs key={`npcs-${zone.id}`} map={zone.map} defs={zone.npcs} />
+      {(leadId ?? starterId) !== null && <Player dexId={(leadId ?? starterId) as number} zone={zone} />}
     </Application>
   );
 }

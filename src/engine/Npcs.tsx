@@ -3,7 +3,7 @@ import { SpriteBillboard } from '@/engine/SpriteBillboard';
 import type { Actor } from '@/game/movement';
 import { useStory } from '@/game/story';
 import { tileToWorld, type WorldMapData } from '@/world/map';
-import { MEADOW_NPCS, type NpcDef } from '@/world/npcs';
+import type { NpcDef } from '@/world/npcs';
 
 export interface NpcRuntime {
   def: NpcDef;
@@ -14,7 +14,7 @@ export interface NpcRuntime {
 export const activeNpcs: { current: NpcRuntime[] } = { current: [] };
 
 /** Dibuja los personajes del mapa que correspondan a las banderas de la historia. */
-export function Npcs({ map, defs = MEADOW_NPCS }: { map: WorldMapData; defs?: NpcDef[] }) {
+export function Npcs({ map, defs }: { map: WorldMapData; defs: NpcDef[] }) {
   const flags = useStory((s) => s.flags);
   // Cada personaje conserva su actor (y hacia dónde mira) aunque cambien las banderas.
   const actors = useRef(new Map<string, Actor>());
