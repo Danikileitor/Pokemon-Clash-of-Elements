@@ -738,7 +738,7 @@ export function BattleScreen() {
       </section>
 
       <section className="battle__panel">
-        <div className="battle__menu">
+        <div className={phase.kind === 'menu' ? 'battle__menu battle__menu--main' : 'battle__menu'}>
           {phase.kind === 'menu' && (
             <>
               <p className="battle__ask">{t('battle.whatWillDo', { name: view.player[phase.slot].name })}</p>

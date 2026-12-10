@@ -155,6 +155,8 @@ export const en: Record<TextKey, string> = {
   'team.noEvo': "{name} does not react.",
   'team.friendship': "Friendship",
   'team.evoItems': "Evolution items",
+  'touch.talk': 'Talk',
+  'touch.jump': 'Jump',
   'world.talk': 'Talk',
 
   'team.button': 'Team',

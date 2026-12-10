@@ -1,5 +1,6 @@
-import { Component, Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Component, Fragment, lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { useGame } from '@/game/store';
+import { useDialogue } from '@/game/dialogue';
 import { takePendingPlay, useAuth } from '@/game/auth';
 import { enterGame } from '@/game/flow';
 import { TitleScreen } from '@/ui/TitleScreen';
@@ -8,6 +9,8 @@ import { DialogueBox } from '@/ui/DialogueBox';
 import { StoryDirector } from '@/ui/StoryDirector';
 import { WorldPrompt } from '@/ui/WorldPrompt';
 import { ZoneFade } from '@/ui/ZoneFade';
+import { TouchControls } from '@/ui/TouchControls';
+import { wantsTouchControls } from '@/game/touch';
 import { ShopScreen } from '@/ui/ShopScreen';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
@@ -51,6 +54,10 @@ export function App() {
 
 function Screens() {
   const screen = useGame((s) => s.screen);
+  const teamOpen = useGame((s) => s.teamOpen);
+  const shopOpen = useGame((s) => s.shopOpen);
+  const talking = useDialogue((s) => s.runner !== null);
+  const touch = useMemo(wantsTouchControls, []);
   const setScreen = useGame((s) => s.setScreen);
   const status = useAuth((s) => s.status);
   const t = useT();
@@ -96,6 +103,7 @@ function Screens() {
       {screen === 'world' && <StoryDirector />}
       {screen === 'world' && <WorldPrompt />}
       {screen === 'world' && <ZoneFade />}
+      {screen === 'world' && touch && !teamOpen && !shopOpen && !talking && <TouchControls />}
       {screen === 'world' && <ShopScreen />}
       <DialogueBox />
     </>

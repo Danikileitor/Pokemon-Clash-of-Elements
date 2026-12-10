@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
+import { wantsTouchControls } from '@/game/touch';
 import { dialogueActive } from '@/game/dialogue';
 import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveHeldItem, saveMemberState, saveMoveOrder, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
 import { evolveMember, loadBag, loadItemEvolutionOptions, loadMemberMoves, saveItemQuantity, type Bag, type EvolutionOption } from '@/data/battleData';
@@ -229,8 +230,8 @@ export function TeamMenu() {
 
   return (
     <>
-      <button type="button" className="team-button" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {t('team.button')} <kbd>Esc</kbd>
+      <button type="button" className={open ? 'team-button team-button--open' : 'team-button'} onClick={() => setOpen(!open)} aria-expanded={open}>
+        {t('team.button')} {!wantsTouchControls() && <kbd>Esc</kbd>}
       </button>
 
       {evolving && saveId && (

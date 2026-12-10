@@ -45,12 +45,19 @@ export function attachKeyboard(): () => void {
   };
 }
 
+/** Dirección del joystick táctil (ocho direcciones, cada eje -1, 0 o 1). */
+const virtual = { x: 0, z: 0 };
+export function setVirtualMove(x: number, z: number): void {
+  virtual.x = x;
+  virtual.z = z;
+}
+
 const held = (dir: Dir) => [...pressed].some((code) => KEYS[code] === dir);
 
 /** Dirección pedida ahora mismo (teclas opuestas se anulan). */
 export function readMoveInput(): MoveInput {
-  return {
-    x: (held('right') ? 1 : 0) - (held('left') ? 1 : 0),
-    z: (held('down') ? 1 : 0) - (held('up') ? 1 : 0),
-  };
+  const x = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+  const z = (held('down') ? 1 : 0) - (held('up') ? 1 : 0);
+  // El teclado manda; si no hay teclas, se usa el joystick táctil.
+  return x === 0 && z === 0 ? { x: virtual.x, z: virtual.z } : { x, z };
 }

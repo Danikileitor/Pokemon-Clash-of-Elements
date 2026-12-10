@@ -162,6 +162,8 @@ export const es = {
   'team.noEvo': "{name} no reacciona.",
   'team.friendship': "Amistad",
   'team.evoItems': "Objetos de evolución",
+  'touch.talk': 'Hablar',
+  'touch.jump': 'Saltar',
   'world.talk': 'Hablar',
   'team.button': 'Equipo',
   'team.title': 'Tu equipo',
