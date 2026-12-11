@@ -37,6 +37,9 @@ import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
 import { typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
+import { ReleasePicker } from '@/ui/battle/ReleasePicker';
+import { hasReleasable, removeAndCompact } from '@/battle/recruit';
+import { loadPartyInfo, releaseMember, type PartyMemberInfo } from '@/data/party';
 import { EvolutionScreen } from '@/ui/battle/EvolutionScreen';
 import type { TextKey } from '@/i18n';
 
@@ -74,7 +77,8 @@ type Phase =
   | { kind: 'items'; slot: number } // elegir un objeto de la mochila
   | { kind: 'itemTarget'; slot: number; itemId: string } // elegir a quién se lo das
   | { kind: 'replace'; slot: number } // sustituir a un debilitado
-  | { kind: 'recruit'; name: string; level: number } // un rival derrotado pide unirse
+  | { kind: 'recruit'; name: string; level: number; full?: boolean } // un rival derrotado pide unirse (full: no hay sitio)
+  | { kind: 'release'; name: string; level: number; speciesId: number } // elige a quién liberar para hacerle sitio
   | { kind: 'over'; won: boolean };
 
 export function BattleScreen() {
@@ -549,6 +553,9 @@ export function BattleScreen() {
 
     // En un duelo el rival no se une al equipo
     offers.current = duel ? [] : defeated.filter(() => Math.random() < RECRUIT_CHANCE);
+    // Las evoluciones van antes de reclutar: usan los huecos tal y como estaban en el combate
+    setPhase({ kind: 'busy' });
+    await runEvolutions();
     await nextOffer();
   };
 
@@ -592,27 +599,61 @@ export function BattleScreen() {
       const o = offers.current.shift();
       if (!o) {
         setPhase({ kind: 'busy' });
-        await runEvolutions();
         setMessage(tRef.current('battle.won'));
         setPhase({ kind: 'over', won: true });
         return;
       }
-      if (rows.current.length >= MAX_TEAM) {
-        await say(tRef.current('battle.recruitFull', { name: o.name }), 1400);
-        continue;
+      const full = rows.current.length >= MAX_TEAM;
+      if (full) {
+        // Con el equipo lleno solo se ofrece si hay alguien a quien liberar
+        let canMakeRoom = false;
+        try {
+          canMakeRoom = !!saveId && hasReleasable(await loadPartyInfo(saveId));
+        } catch (e) {
+          console.error('[Combate] No se pudo comprobar a quién liberar:', e);
+        }
+        if (!canMakeRoom) {
+          await say(tRef.current('battle.recruitFull', { name: o.name }), 1400);
+          continue;
+        }
       }
       offer.current = o;
-      const ask = tRef.current('battle.recruitAsk', { name: o.name, level: o.level });
+      const ask = tRef.current(full ? 'battle.recruitFullAsk' : 'battle.recruitAsk', { name: o.name, level: o.level });
       setMessage(ask);
       addLog(ask);
-      setPhase({ kind: 'recruit', name: o.name, level: o.level });
+      setPhase({ kind: 'recruit', name: o.name, level: o.level, full });
       return;
     }
+  };
+
+  /** Con el equipo lleno: libera al elegido (su objeto vuelve a la mochila) y recluta al nuevo en la reserva. */
+  const makeRoomAndRecruit = async (released: PartyMemberInfo) => {
+    const o = offer.current;
+    if (!o || !saveId) return;
+    setPhase({ kind: 'busy' });
+    try {
+      await releaseMember(released.id);
+      rows.current = removeAndCompact(rows.current, released.id);
+      // Si llevaba un objeto equipado, ha vuelto a la mochila
+      bag.current = await loadBag(saveId);
+      setBagView(bag.current);
+      const row = await recruitToParty(saveId, rows.current, o.speciesId, o.level);
+      rows.current.push(row);
+      const msg = tRef.current('recruit.released', { released: released.name, name: o.name });
+      await say(msg, 1800);
+    } catch (e) {
+      await say(tRef.current('battle.recruitFailed', { error: e instanceof Error ? e.message : String(e) }), 1800);
+    }
+    await nextOffer();
   };
 
   const answerOffer = async (accept: boolean) => {
     const o = offer.current;
     if (!o || !saveId) return;
+    if (accept && rows.current.length >= MAX_TEAM) {
+      setPhase({ kind: 'release', name: o.name, level: o.level, speciesId: o.speciesId });
+      return;
+    }
     setPhase({ kind: 'busy' });
     if (accept) {
       try {
@@ -843,7 +884,7 @@ export function BattleScreen() {
 
           {phase.kind === 'recruit' && (
             <>
-              <button onClick={() => void answerOffer(true)}>{t('battle.welcome')}</button>
+              <button onClick={() => void answerOffer(true)}>{phase.full ? t('battle.makeRoom') : t('battle.welcome')}</button>
               <button className="secondary" onClick={() => void answerOffer(false)}>{t('battle.letGo')}</button>
             </>
           )}
@@ -881,6 +922,22 @@ export function BattleScreen() {
           </button>
         </div>
       </section>
+
+      {phase.kind === 'release' && saveId && (
+        <ReleasePicker
+          saveId={saveId}
+          incoming={{ name: phase.name, level: phase.level, speciesId: phase.speciesId }}
+          onPick={(m) => void makeRoomAndRecruit(m)}
+          onCancel={() => {
+            const o = offer.current;
+            setPhase({ kind: 'busy' });
+            void (async () => {
+              if (o) await say(tRef.current('battle.leaves', { name: o.name }), 1000);
+              await nextOffer();
+            })();
+          }}
+        />
+      )}
 
       {historyOpen && <History log={log} onClose={() => setHistoryOpen(false)} />}
     </main>
