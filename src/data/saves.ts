@@ -13,11 +13,19 @@ function client() {
   return supabase;
 }
 
-/** Última partida del jugador con sesión iniciada (la seguridad por filas filtra por usuario). */
+/**
+ * Última partida del jugador con sesión iniciada. Filtra por usuario de forma explícita (además de la seguridad por
+ * filas): así nunca se abre una partida ajena, ni siquiera siendo administrador.
+ */
 export async function loadLatestSave(): Promise<SaveData | null> {
-  const { data, error } = await client()
+  const db = client();
+  const { data: sessionData } = await db.auth.getSession();
+  const userId = sessionData.session?.user.id;
+  if (!userId) return null;
+  const { data, error } = await db
     .from('saves')
     .select('id, starter_species_id, zone_id')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

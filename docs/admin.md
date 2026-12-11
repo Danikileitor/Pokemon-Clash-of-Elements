@@ -22,7 +22,11 @@ aunque alguien adivine `/admin` o llame a la API a mano, sin ser administrador n
 
 - `game_settings`: la lee cualquiera (el juego la necesita); solo un administrador la escribe.
 - `admin_log`: solo un administrador la lee y solo puede añadir entradas, siempre a su nombre. Nadie puede editarla ni borrarla.
-- `saves`, `party_members`, `save_items`, `profiles`: además de sus políticas de siempre (cada jugador, lo suyo), los administradores acceden a todo.
+- `saves`, `party_members`, `save_items`, `profiles`: además de sus políticas de siempre (cada jugador, lo suyo), los administradores acceden a todo
+  **solo cuando la petición viene del panel**, que manda la cabecera `x-admin-panel: 1` (`adminDb` en `src/lib/supabase.ts`).
+  Al jugar, un administrador ve únicamente sus propios datos; si no, «Jugar» podría abrirle la partida de otro jugador
+  (fallo de la v0.35.1, corregido en la v0.39.1). Además `loadLatestSave()` filtra siempre por el usuario, y
+  `src/lib/adminGuard.test.ts` impide que `adminDb` se use fuera del panel.
 - `admin_remove_party_member`: quita un miembro del equipo sin las protecciones del jugador; exige ser administrador.
 
 `supabase/tests/admin-security.sql` comprueba todo esto simulando a un jugador normal, a un visitante sin sesión y a

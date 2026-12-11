@@ -1,11 +1,11 @@
-import { supabase } from '@/lib/supabase';
+import { adminDb } from '@/lib/supabase';
 import { logAdmin } from '@/data/admin';
 import { maxHpAt, recruitToParty } from '@/data/battleData';
 import { changesToPatch, diffFields } from '@/ui/admin/saveEdit';
 
 function client() {
-  if (!supabase) throw new Error('Supabase no está configurado.');
-  return supabase;
+  if (!adminDb) throw new Error('Supabase no está configurado.');
+  return adminDb;
 }
 
 export interface AdminSaveRow {
@@ -116,7 +116,7 @@ export async function healMember(save: string, m: AdminMember): Promise<void> {
 
 /** Añade un Pokémon al primer hueco libre del equipo (como al reclutarlo). */
 export async function addMember(save: string, team: AdminMember[], speciesId: number, level: number): Promise<void> {
-  const row = await recruitToParty(save, team.map((t) => ({ slot: t.slot })) as never, speciesId, level);
+  const row = await recruitToParty(save, team.map((t) => ({ slot: t.slot })) as never, speciesId, level, client());
   await logAdmin('member.add', { type: 'party_member', id: row.id }, { save, species_id: speciesId, level, slot: row.slot });
 }
 

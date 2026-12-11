@@ -27,6 +27,11 @@ begin
   begin insert into public.admin_log(action) values ('hack'); r := r || E'normal escribe el registro: PERMITIDO (BAD)\n'; exception when others then r := r || E'normal escribe el registro: denegado ok\n'; end;
   select count(*) into n from public.admin_log;      r := r || 'normal lee el registro: ' || n || E' filas (debe ser 0)\n';
   begin perform public.admin_remove_party_member(member_id); r := r || E'normal quita miembros como admin: PERMITIDO (BAD)\n'; exception when others then r := r || E'normal quita miembros como admin: denegado ok\n'; end;
+  -- Mandar la cabecera del panel sin ser admin no concede nada.
+  perform set_config('request.headers', '{"x-admin-panel":"1"}', true);
+  select count(*) into n from public.saves;          r := r || 'normal con cabecera de admin ve partidas: ' || n || E' (debe ser 0)\n';
+  select count(*) into n from public.profiles;       r := r || 'normal con cabecera de admin ve perfiles: ' || n || E' (debe ser 0)\n';
+  perform set_config('request.headers', '', true);
   update public.saves set money = 99999999;          get diagnostics n = row_count; r := r || 'normal edita partidas ajenas: ' || n || E' filas (debe ser 0)\n';
   delete from public.saves;                          get diagnostics n = row_count; r := r || 'normal borra partidas ajenas: ' || n || E' filas (debe ser 0)\n';
   reset role;
@@ -43,7 +48,24 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', admin_uid, 'role', 'authenticated')::text, true);
   set local role authenticated;
   r := r || 'admin is_admin = ' || public.is_admin() || E' (debe ser true)\n';
-  select count(*) into n from public.saves;          r := r || 'admin ve partidas: ' || n || ' de ' || total || E' (deben coincidir)\n';
+
+  -- Jugando (cliente normal, SIN la cabecera del panel): el admin solo ve lo suyo. Si no, "Jugar" podría abrirle
+  -- la partida de otro jugador (fallo real de la v0.35.1).
+  perform set_config('request.headers', '', true);
+  select count(*) into n from public.saves where user_id <> admin_uid; r := r || 'admin jugando ve partidas ajenas: ' || n || E' (debe ser 0)\n';
+  select count(*) into n from public.party_members m join public.saves s on s.id = m.save_id where s.user_id <> admin_uid; r := r || 'admin jugando ve equipos ajenos: ' || n || E' (debe ser 0)\n';
+  select count(*) into n from public.save_items i join public.saves s on s.id = i.save_id where s.user_id <> admin_uid; r := r || 'admin jugando ve mochilas ajenas: ' || n || E' (debe ser 0)\n';
+  select count(*) into n from public.profiles where id <> admin_uid; r := r || 'admin jugando ve perfiles ajenos: ' || n || E' (debe ser 0)\n';
+  select count(*) into n from public.saves where id = (select id from public.saves order by updated_at desc limit 1) and user_id = admin_uid;
+  r := r || 'admin jugando: su partida más reciente es suya: ' || (n = 1) || E' (debe ser true)\n';
+
+  -- Una cabecera distinta de "1" tampoco concede nada.
+  perform set_config('request.headers', '{"x-admin-panel":"0"}', true);
+  select count(*) into n from public.saves where user_id <> admin_uid; r := r || 'admin con cabecera 0 ve ajenas: ' || n || E' (debe ser 0)\n';
+
+  -- Panel (cliente admin, CON la cabecera): ve todo.
+  perform set_config('request.headers', '{"x-admin-panel":"1"}', true);
+  select count(*) into n from public.saves;          r := r || 'admin en el panel ve partidas: ' || n || ' de ' || total || E' (deben coincidir)\n';
   insert into public.game_settings(key, value) values ('x.test', '1'); r := r || E'admin escribe ajustes ok\n';
   insert into public.admin_log(action) values ('test'); r := r || E'admin escribe el registro ok\n';
   begin insert into public.admin_log(action, admin_id) values ('falsificado', rnd); r := r || E'admin falsifica el autor: PERMITIDO (BAD)\n'; exception when others then r := r || E'admin falsifica el autor: denegado ok\n'; end;

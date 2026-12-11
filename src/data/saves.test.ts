@@ -1,0 +1,55 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** Cliente falso: apunta las condiciones de la consulta y devuelve lo que se le diga. */
+const calls: { table: string; eq: [string, unknown][] }[] = [];
+let session: { user: { id: string } } | null = { user: { id: 'user-1' } };
+let row: unknown = { id: 's1', starter_species_id: 25, zone_id: 'meadow' };
+
+vi.mock('@/lib/supabase', () => {
+  const builder = (table: string) => {
+    const call = { table, eq: [] as [string, unknown][] };
+    calls.push(call);
+    const q: Record<string, unknown> = {};
+    q.select = () => q;
+    q.order = () => q;
+    q.limit = () => q;
+    q.eq = (k: string, v: unknown) => (call.eq.push([k, v]), q);
+    q.maybeSingle = async () => ({ data: row, error: null });
+    return q;
+  };
+  return {
+    supabase: {
+      from: builder,
+      auth: { getSession: async () => ({ data: { session } }) },
+    },
+  };
+});
+
+import { loadLatestSave } from './saves';
+
+beforeEach(() => {
+  calls.length = 0;
+  session = { user: { id: 'user-1' } };
+  row = { id: 's1', starter_species_id: 25, zone_id: 'meadow' };
+});
+
+describe('loadLatestSave', () => {
+  it('pide solo las partidas del usuario con sesión (nunca confía solo en la seguridad por filas)', async () => {
+    const save = await loadLatestSave();
+    expect(save).toEqual({ id: 's1', starterSpeciesId: 25, zoneId: 'meadow' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].table).toBe('saves');
+    expect(calls[0].eq).toContainEqual(['user_id', 'user-1']);
+  });
+
+  it('sin sesión no consulta nada y devuelve null', async () => {
+    session = null;
+    expect(await loadLatestSave()).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('sin partidas devuelve null', async () => {
+    row = null;
+    expect(await loadLatestSave()).toBeNull();
+  });
+});

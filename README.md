@@ -247,6 +247,7 @@ segundo, el tercero vuelve a 0.
 | 0.38.0 | Panel de admin · Partidas: lista con búsqueda de las partidas de todos los jugadores y detalle editable (jugador, esquirlas, zona, banderas de la historia, equipo con nivel, PS, estado, objeto, amistad y marcas, añadir y quitar Pokémon, mochila y borrado con confirmación). Cada cambio queda en el registro. Función `admin_remove_party_member` solo para administradores |
 | 0.38.1 | Revisión de seguridad del panel de admin: pruebas en base de datos (`supabase/tests/admin-security.sql`) y documentación en `docs/admin.md` |
 | 0.39.0 | Volumen: el botón de sonido tiene ahora una barra general y tres por categoría (música, efectos de sonido y gritos de los Pokémon). Lo que se oye es general × categoría; al soltar la de efectos o gritos suena una muestra. Se guardan en el navegador y el volumen anterior se conserva como general |
+| 0.39.1 | Corrección: un administrador, al jugar, abría la partida de otro jugador (mis políticas de admin le dejaban ver todas las partidas en cualquier consulta). Ahora el acceso de administrador solo vale en peticiones del panel (cabecera `x-admin-panel`), «Jugar» filtra siempre por tu usuario y hay pruebas que impiden que vuelva a pasar |
 
 ## Diálogos e historia
 

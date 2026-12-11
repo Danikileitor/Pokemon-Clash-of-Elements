@@ -1,5 +1,6 @@
 import { getSetting } from '@/game/settings';
 import { supabase } from '@/lib/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { localName, type NameSet } from '@/data/names';
 import { autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evolution';
 import { STARTER_KIT } from '@/battle/items';
@@ -259,13 +260,13 @@ export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'e
 }
 
 /** Añade un Pokémon al primer hueco libre del equipo (0-3 activos, luego 4-7 reserva). */
-export async function recruitToParty(saveId: string, current: PartyRow[], speciesId: number, level: number): Promise<PartyRow> {
+export async function recruitToParty(saveId: string, current: PartyRow[], speciesId: number, level: number, db: SupabaseClient = client()): Promise<PartyRow> {
   const taken = new Set(current.map((r) => r.slot));
   const slot = [0, 1, 2, 3, 4, 5, 6, 7].find((n) => !taken.has(n));
   if (slot === undefined) throw new Error('El equipo está completo.');
   const combatant = (await loadCombatants([{ speciesId, level }]))[0];
   const exp = level ** 3;
-  const { data, error } = await client()
+  const { data, error } = await db
     .from('party_members')
     .insert({ save_id: saveId, slot, species_id: speciesId, level, exp, current_hp: combatant.stats.hp })
     .select('id')
