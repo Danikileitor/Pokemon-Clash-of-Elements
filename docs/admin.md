@@ -1,0 +1,48 @@
+# Panel de administración
+
+Página `/admin`, pensada para el dueño del juego. No se menciona en ningún sitio: solo las cuentas administradoras
+ven el botón **Admin** en la portada (junto a la versión), y quien abra `/admin` sin serlo vuelve a la portada
+sin ningún mensaje que delate que la página existe.
+
+## Quién es administrador
+
+La tabla `admins` (`user_id`) decide. Solo se gestiona con SQL o con la clave de servicio; ningún cliente puede leerla
+ni escribirla. La cuenta con nombre de usuario **Danikileitor** es administradora desde la migración
+`20261211090000_admin.sql`. Para dar o quitar el permiso, en el editor SQL de Supabase:
+
+```sql
+insert into public.admins (user_id) select id from public.profiles where username = 'NombreDeUsuario';
+delete from public.admins where user_id = (select id from public.profiles where username = 'NombreDeUsuario');
+```
+
+## Cómo se protege
+
+El permiso se comprueba **en la base de datos** (políticas RLS que llaman a `is_admin()`), no en la interfaz:
+aunque alguien adivine `/admin` o llame a la API a mano, sin ser administrador no ve ni cambia nada de administración.
+
+- `game_settings`: la lee cualquiera (el juego la necesita); solo un administrador la escribe.
+- `admin_log`: solo un administrador la lee y solo puede añadir entradas, siempre a su nombre. Nadie puede editarla ni borrarla.
+- `saves`, `party_members`, `save_items`, `profiles`: además de sus políticas de siempre (cada jugador, lo suyo), los administradores acceden a todo.
+- `admin_remove_party_member`: quita un miembro del equipo sin las protecciones del jugador; exige ser administrador.
+
+`supabase/tests/admin-security.sql` comprueba todo esto simulando a un jugador normal, a un visitante sin sesión y a
+un administrador. Se ejecuta en el editor SQL; no deja nada guardado y devuelve un informe (cualquier `(BAD)` es un fallo).
+Conviene repetirlo tras cambiar políticas.
+
+## Pestañas
+
+- **Ajustes**: 18 variables del juego (experiencia, probabilidad de reclutar, esquirlas, precios, amistad, encuentros
+  y niveles salvajes por zona). Se validan (rango y tipo), se pueden restablecer al valor por defecto y los jugadores
+  las reciben al entrar al juego. La lista está en `src/game/settings.ts`: para añadir una variable se añade su
+  definición y se lee con `getSetting('clave')`.
+- **Partidas**: todas las partidas, con búsqueda por usuario, jugador, inicial o zona. El detalle permite editar el
+  nombre, las esquirlas, la zona, las banderas de la historia, cada miembro del equipo (nivel, experiencia, PS, estado,
+  objeto, amistad, marcas de inicial e historia), añadir o quitar Pokémon, la mochila y borrar la partida (hay que
+  escribir el nombre del usuario para confirmar).
+- **Registro**: lo que se ha hecho desde el panel, con quién, cuándo y los valores antes y después.
+
+## Limitación conocida
+
+El juego guarda el progreso desde el navegador del jugador, así que un jugador técnico podría editar **sus propias**
+partidas llamando a la API (esquirlas, niveles…). Las políticas impiden tocar las de otros, pero no validan lo suyo.
+Si el juego llega a ser competitivo, habrá que mover esas reglas a funciones del servidor.
