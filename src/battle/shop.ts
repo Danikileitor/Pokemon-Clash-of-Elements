@@ -2,6 +2,8 @@
  * Economía del juego: precios, tienda y fabricación. Todo es lógica pura sobre la mochila (`Bag`) y las esquirlas
  * (la moneda); la pantalla de la tienda y el guardado en Supabase viven en otro sitio.
  */
+import { getSetting } from '@/game/settings';
+
 export type Bag = Record<string, number>;
 
 /** Precio de compra de los objetos a la venta. */
@@ -28,19 +30,25 @@ export const BUY_PRICES: Record<string, number> = {
 };
 
 /** Lo que paga el mercader por cada material. */
-export const MATERIAL_SELL_PRICE = 8;
+export const MATERIAL_SELL_PRICE = 8; // valor por defecto
 /** Los objetos se venden a la mitad de lo que cuestan. */
-export const SELL_RATIO = 0.5;
+export const SELL_RATIO = 0.5; // valor por defecto
 
 /** Esquirlas que se ganan por cada nivel del rival derrotado. */
-export const MONEY_PER_ENEMY_LEVEL = 6;
-export const moneyForDefeated = (enemyLevels: number[]) => enemyLevels.reduce((sum, l) => sum + l * MONEY_PER_ENEMY_LEVEL, 0);
+export const MONEY_PER_ENEMY_LEVEL = 6; // valor por defecto: el real viene de los ajustes
+export const moneyForDefeated = (enemyLevels: number[]) => enemyLevels.reduce((sum, l) => sum + l * getSetting('money.per_enemy_level'), 0);
+
+/** Precio de compra con el multiplicador de los ajustes (null = no está a la venta). */
+export function buyPrice(itemId: string): number | null {
+  const base = BUY_PRICES[itemId];
+  return base === undefined ? null : Math.max(1, Math.round(base * getSetting('shop.buy_multiplier')));
+}
 
 /** Lo que paga el mercader por un objeto (null = no lo compra). */
 export function sellPrice(itemId: string): number | null {
-  if (itemId.startsWith('mat-')) return MATERIAL_SELL_PRICE;
+  if (itemId.startsWith('mat-')) return getSetting('shop.material_price');
   const buy = BUY_PRICES[itemId];
-  return buy === undefined ? null : Math.max(1, Math.floor(buy * SELL_RATIO));
+  return buy === undefined ? null : Math.max(1, Math.floor(buy * getSetting('shop.sell_ratio')));
 }
 
 /** Recetas del taller: materiales → objeto. */
@@ -70,8 +78,8 @@ const have = (bag: Bag, id: string) => bag[id] ?? 0;
 
 /** Compra `n` unidades; null si no hay dinero suficiente o no está a la venta. */
 export function buy(w: Wallet, itemId: string, n = 1): Wallet | null {
-  const price = BUY_PRICES[itemId];
-  if (price === undefined || n < 1 || w.money < price * n) return null;
+  const price = buyPrice(itemId);
+  if (price === null || n < 1 || w.money < price * n) return null;
   return { money: w.money - price * n, bag: { ...w.bag, [itemId]: have(w.bag, itemId) + n } };
 }
 

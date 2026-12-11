@@ -1,8 +1,9 @@
+import { getSetting } from '@/game/settings';
 // Experiencia, niveles y reclutamiento (lógica pura, sin dependencias, fácil de probar).
 
 export const MAX_LEVEL = 100;
 /** Experiencia que da un rival derrotado por cada nivel que tiene. */
-export const EXP_PER_ENEMY_LEVEL = 12;
+export const EXP_PER_ENEMY_LEVEL = 12; // valor por defecto: el real viene de los ajustes (exp.per_enemy_level)
 /** Probabilidad de que un rival derrotado pida unirse al equipo. */
 export const RECRUIT_CHANCE = 0.35;
 
@@ -29,7 +30,7 @@ export function applyExp(level: number, exp: number, gain: number): ExpResult {
 
 /** Experiencia total de derrotar a estos rivales. */
 export const expForDefeated = (enemyLevels: number[]) =>
-  enemyLevels.reduce((sum, l) => sum + l * EXP_PER_ENEMY_LEVEL, 0);
+  enemyLevels.reduce((sum, l) => sum + l * getSetting('exp.per_enemy_level'), 0);
 
 /** Reparte la experiencia a partes iguales entre los participantes (mínimo 1 cada uno). */
 export const expShare = (total: number, participants: number) =>

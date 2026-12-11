@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
 import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
 import { saveMoney } from '@/data/saves';
-import { BUY_PRICES, RECIPES, buy, canCraft, changedItems, craft, sell, sellPrice, type Recipe, type Wallet } from '@/battle/shop';
+import { BUY_PRICES, RECIPES, buy, buyPrice, canCraft, changedItems, craft, sell, sellPrice, type Recipe, type Wallet } from '@/battle/shop';
 import { useT, type TextKey } from '@/i18n';
 
 type Tab = 'buy' | 'sell' | 'craft';
@@ -94,7 +94,9 @@ export function ShopScreen() {
 
         {wallet && tab === 'buy' && (
           <ul className="shop__list">
-            {Object.entries(BUY_PRICES).map(([id, price]) => (
+            {Object.keys(BUY_PRICES).map((id) => {
+              const price = buyPrice(id) ?? 0;
+              return (
               <li key={id}>
                 <div>
                   <b>{t(name(id))}</b> <small>{t('shop.have', { n: bag?.[id] ?? 0 })}</small>
@@ -104,7 +106,8 @@ export function ShopScreen() {
                   {t('shop.buyBtn')} · {t('shop.price', { n: price })}
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
 

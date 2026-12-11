@@ -21,10 +21,11 @@ import {
   type Effectiveness,
   type Side,
 } from '@/battle/engine';
-import { applyExp, expForDefeated, expShare, RECRUIT_CHANCE } from '@/battle/progress';
+import { applyExp, expForDefeated, expShare } from '@/battle/progress';
+import { getSetting } from '@/game/settings';
 import { ITEMS, itemById } from '@/battle/items';
 import { moneyForDefeated } from '@/battle/shop';
-import { FRIENDSHIP_MAX, FRIENDSHIP_PER_LEVEL_UP, FRIENDSHIP_PER_WIN } from '@/battle/evolution';
+import { FRIENDSHIP_MAX } from '@/battle/evolution';
 import { saveMoney } from '@/data/saves';
 import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/battle/effects';
 import { sfx } from '@/game/sfx';
@@ -504,7 +505,7 @@ export function BattleScreen() {
       await say(tRef.current('battle.gainExp', { name, n: each }), 900);
       const before = rows.current[i];
       // Combatir juntos aumenta la amistad (un poco más al subir de nivel)
-      const friendship = Math.min(FRIENDSHIP_MAX, before.friendship + FRIENDSHIP_PER_WIN + (result.gained > 0 ? FRIENDSHIP_PER_LEVEL_UP : 0));
+      const friendship = Math.min(FRIENDSHIP_MAX, before.friendship + getSetting('friendship.per_win') + (result.gained > 0 ? getSetting('friendship.per_level_up') : 0));
       rows.current[i] = { ...before, level: result.level, exp: result.exp, friendship };
       if (result.gained > 0) {
         leveled.current.add(i);
@@ -552,7 +553,7 @@ export function BattleScreen() {
     }
 
     // En un duelo el rival no se une al equipo
-    offers.current = duel ? [] : defeated.filter(() => Math.random() < RECRUIT_CHANCE);
+    offers.current = duel ? [] : defeated.filter(() => Math.random() < getSetting('recruit.chance'));
     // Las evoluciones van antes de reclutar: usan los huecos tal y como estaban en el combate
     setPhase({ kind: 'busy' });
     await runEvolutions();

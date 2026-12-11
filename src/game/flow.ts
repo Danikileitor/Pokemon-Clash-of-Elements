@@ -1,3 +1,4 @@
+import { loadGameSettings } from '@/data/admin';
 import { useGame } from '@/game/store';
 import { loadLatestSave, loadMoney } from '@/data/saves';
 import { loadHeroName } from '@/data/party';
@@ -15,6 +16,7 @@ export async function enterGame() {
   const game = useGame.getState();
   game.setNotice(null);
   try {
+    await loadGameSettings(); // ajustes del juego (si fallan, los de por defecto)
     const save = await loadLatestSave();
     if (save?.starterSpeciesId) {
       game.setSaveId(save.id);

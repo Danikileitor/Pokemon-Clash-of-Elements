@@ -12,7 +12,8 @@ import { startDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
 import { dialogueActive, playScript } from '@/game/dialogue';
 import { useStory } from '@/game/story';
-import { GRACE_STEPS, useNearby, worldPosition } from '@/game/worldState';
+import { getSetting } from '@/game/settings';
+import { graceSteps, useNearby, worldPosition } from '@/game/worldState';
 import { activeNpcs } from '@/engine/Npcs';
 import { JUMP_FALLBACK_SECONDS } from '@/engine/SpriteBillboard';
 import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
@@ -24,7 +25,6 @@ const FACING_DOWN = 0;
 /** Cuánto sigue la cámara al jugador (mayor = más pegada). */
 const CAMERA_STIFFNESS = 8;
 /** Probabilidad de encuentro por cada casilla de hierba recorrida, y casillas de gracia tras un combate. */
-const ENCOUNTER_CHANCE = 0.09;
 /** Distancia (en casillas) a la que se puede hablar con un personaje, y a la que choca con él. */
 const TALK_RANGE = 1.5;
 const NPC_RADIUS = 0.7;
@@ -54,7 +54,7 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
     moving: false,
   });
   const cameraReady = useRef(false);
-  const grass = useRef({ steps: resume?.grassSteps ?? GRACE_STEPS, lastX: actor.current.x, lastZ: actor.current.z });
+  const grass = useRef({ steps: resume?.grassSteps ?? graceSteps(), lastX: actor.current.x, lastZ: actor.current.z });
 
   // Si cambia la zona, aparece en la casilla de llegada que dejó el viaje (o en la de salida del mapa).
   const firstMap = useRef(true);
@@ -68,7 +68,7 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
     const arrive = worldPosition.current;
     const p = arrive ?? tileToWorld(zone.map, zone.map.spawn.tx, zone.map.spawn.tz);
     Object.assign(actor.current, { x: p.x, z: p.z, moving: false, direction: arrive?.direction ?? FACING_DOWN });
-    grass.current = { steps: arrive?.grassSteps ?? GRACE_STEPS, lastX: p.x, lastZ: p.z };
+    grass.current = { steps: arrive?.grassSteps ?? graceSteps(), lastX: p.x, lastZ: p.z };
     lastTile.current = { tx: -1, tz: -1 };
     inExit.current = false;
     cameraReady.current = false;
@@ -193,8 +193,8 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
     if (moved > 0 && tileAt(map, actor.current.x, actor.current.z) === 'grass') {
       const before = Math.floor(g.steps);
       g.steps += moved;
-      if (Math.floor(g.steps) > before && g.steps >= 1 && !encounterLoading() && Math.random() < ENCOUNTER_CHANCE) {
-        g.steps = GRACE_STEPS;
+      if (Math.floor(g.steps) > before && g.steps >= 1 && !encounterLoading() && Math.random() < getSetting('encounter.chance')) {
+        g.steps = graceSteps();
         worldPosition.current = { x: actor.current.x, z: actor.current.z, direction: actor.current.direction, grassSteps: g.steps };
         void triggerWildEncounter();
       }

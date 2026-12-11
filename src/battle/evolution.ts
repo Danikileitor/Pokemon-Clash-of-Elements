@@ -1,3 +1,4 @@
+import { getSetting } from '@/game/settings';
 /**
  * Reglas de evolución (lógica pura, sin base de datos):
  *  · level: al subir de nivel si ya se ha alcanzado `evolution_level`.
@@ -39,7 +40,7 @@ export function autoEvolutions(rows: EvolutionRow[], level: number, friendship: 
   return rows.filter((r) =>
     r.evolution_method === 'level'
       ? r.evolution_level !== null && r.evolution_level <= level
-      : r.evolution_method === 'friendship' && friendship >= FRIENDSHIP_TO_EVOLVE,
+      : r.evolution_method === 'friendship' && friendship >= getSetting('friendship.to_evolve'),
   );
 }
 

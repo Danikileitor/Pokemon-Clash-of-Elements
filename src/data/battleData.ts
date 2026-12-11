@@ -1,6 +1,7 @@
+import { getSetting } from '@/game/settings';
 import { supabase } from '@/lib/supabase';
 import { localName, type NameSet } from '@/data/names';
-import { FRIENDSHIP_START, autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evolution';
+import { autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evolution';
 import { STARTER_KIT } from '@/battle/items';
 import { applyMoveOrder } from '@/battle/moveOrder';
 import type { DropRow } from '@/battle/loot';
@@ -270,7 +271,7 @@ export async function recruitToParty(saveId: string, current: PartyRow[], specie
     .select('id')
     .single();
   if (error) throw new Error(error.message);
-  return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp, status: null, nickname: null, heldItem: null, friendship: FRIENDSHIP_START };
+  return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp, status: null, nickname: null, heldItem: null, friendship: getSetting('friendship.start') };
 }
 
 // ---------- Encuentros salvajes ----------

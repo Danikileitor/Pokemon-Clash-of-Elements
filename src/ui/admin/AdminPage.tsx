@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/game/auth';
 import { useT } from '@/i18n';
 import type { TextKey } from '@/i18n';
+import { SettingsTab } from '@/ui/admin/SettingsTab';
+import { LogTab } from '@/ui/admin/LogTab';
 
 type Tab = 'settings' | 'saves' | 'log';
 const TABS: Tab[] = ['settings', 'saves', 'log'];
@@ -46,7 +48,9 @@ export default function AdminPage() {
         ))}
       </nav>
       <main className="admin__body">
-        <p className="admin__soon">{t('admin.soon')}</p>
+        {tab === 'settings' && <SettingsTab />}
+        {tab === 'saves' && <p className="admin__soon">{t('admin.soon')}</p>}
+        {tab === 'log' && <LogTab />}
       </main>
     </div>
   );

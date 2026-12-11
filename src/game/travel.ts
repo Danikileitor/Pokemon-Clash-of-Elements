@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { saveZone } from '@/data/saves';
 import { useGame } from '@/game/store';
-import { GRACE_STEPS, worldPosition } from '@/game/worldState';
+import { graceSteps, worldPosition } from '@/game/worldState';
 import { tileToWorld } from '@/world/map';
 import { ZONES, type ExitDef, type ZoneId } from '@/world/zones';
 
@@ -23,7 +23,7 @@ export async function travel(exit: ExitDef): Promise<void> {
 
   const dest = ZONES[exit.to];
   const p = tileToWorld(dest.map, exit.arrive.tx, exit.arrive.tz);
-  worldPosition.current = { x: p.x, z: p.z, direction: exit.arrive.direction, grassSteps: GRACE_STEPS };
+  worldPosition.current = { x: p.x, z: p.z, direction: exit.arrive.direction, grassSteps: graceSteps() };
   const game = useGame.getState();
   game.setZoneId(exit.to);
   if (game.saveId) {
