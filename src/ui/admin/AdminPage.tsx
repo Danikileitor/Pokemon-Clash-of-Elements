@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/game/auth';
+import { useT } from '@/i18n';
+import type { TextKey } from '@/i18n';
+
+type Tab = 'settings' | 'saves' | 'log';
+const TABS: Tab[] = ['settings', 'saves', 'log'];
+
+/**
+ * Panel de administración. Solo se monta si la base de datos ha confirmado que la cuenta es administradora
+ * (ver `AdminRoute`); aun así, todo lo que lee o escribe pasa por las políticas RLS de Supabase.
+ */
+export default function AdminPage() {
+  const t = useT();
+  const username = useAuth((s) => s.username);
+  const [tab, setTab] = useState<Tab>('settings');
+
+  // El panel no debe aparecer en buscadores
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow';
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
+
+  return (
+    <div className="admin">
+      <header className="admin__header">
+        <h1>{t('admin.title')}</h1>
+        <span className="admin__who">{t('admin.signedAs', { name: username ?? '' })}</span>
+        <a href="/">{t('admin.back')}</a>
+      </header>
+      <nav className="admin__tabs" role="tablist">
+        {TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={tab === id ? 'admin__tab admin__tab--on' : 'admin__tab'}
+            onClick={() => setTab(id)}
+          >
+            {t(`admin.tab.${id}` as TextKey)}
+          </button>
+        ))}
+      </nav>
+      <main className="admin__body">
+        <p className="admin__soon">{t('admin.soon')}</p>
+      </main>
+    </div>
+  );
+}

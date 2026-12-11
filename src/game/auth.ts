@@ -17,6 +17,8 @@ interface AuthState {
   username: string | null;
   /** Error al cargar el perfil (para mostrarlo en pantalla). */
   error: string | null;
+  /** ¿Es administrador? null mientras no se sabe. Lo decide la base de datos (`is_admin()`), no el cliente. */
+  isAdmin: boolean | null;
 }
 
 export const useAuth = create<AuthState>(() => ({
@@ -24,11 +26,12 @@ export const useAuth = create<AuthState>(() => ({
   session: null,
   username: null,
   error: null,
+  isAdmin: null,
 }));
 
 async function sync(session: Session | null) {
   if (!session) {
-    useAuth.setState({ status: 'signedOut', session: null, username: null, error: null });
+    useAuth.setState({ status: 'signedOut', session: null, username: null, error: null, isAdmin: false });
     return;
   }
   try {
@@ -39,14 +42,33 @@ async function sync(session: Session | null) {
       status: username ? 'ready' : 'needsUsername',
       error: null,
     });
+    if (username) await checkAdmin(session.user.id);
+    else useAuth.setState({ isAdmin: false });
   } catch (e) {
     useAuth.setState({
       session,
       username: null,
       status: 'needsUsername',
       error: e instanceof Error ? e.message : String(e),
+      isAdmin: false,
     });
   }
+}
+
+/**
+ * Pregunta a la base de datos si esta cuenta es administradora. Solo sirve para mostrar u ocultar el botón y la
+ * página: lo que protege los datos son las políticas RLS, que comprueban lo mismo en cada consulta.
+ */
+async function checkAdmin(userId: string) {
+  let isAdmin = false;
+  try {
+    const { data, error } = await supabase!.rpc('is_admin');
+    isAdmin = !error && data === true;
+  } catch {
+    isAdmin = false;
+  }
+  // Si mientras tanto cambió la sesión, se ignora la respuesta
+  if (useAuth.getState().session?.user.id === userId) useAuth.setState({ isAdmin });
 }
 
 /** Marca que el jugador quería jugar, para continuar tras volver de Google. */

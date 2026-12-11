@@ -12,6 +12,7 @@ export function TitleScreen() {
   const notice = useGame((s) => s.notice);
   const status = useAuth((s) => s.status);
   const username = useAuth((s) => s.username);
+  const isAdmin = useAuth((s) => s.isAdmin);
   const t = useT();
 
   const play = () => {
@@ -41,6 +42,9 @@ export function TitleScreen() {
       )}
       <LegalLinks />
       <VersionBadge />
+      {status === 'ready' && isAdmin === true && (
+        <a className="admin-link" href="/admin">{t('admin.open')}</a>
+      )}
     </main>
   );
 }
