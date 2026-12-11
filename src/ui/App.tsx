@@ -1,3 +1,4 @@
+import { WorldLoader } from '@/ui/WorldLoader';
 import { Component, Fragment, lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { useGame } from '@/game/store';
 import { useDialogue } from '@/game/dialogue';
@@ -99,6 +100,7 @@ function Screens() {
       </Suspense>
       </div>
       {screen === 'battle' && <BattleScreen />}
+      {(screen === 'world' || screen === 'battle') && <WorldLoader />}
       {screen === 'world' && <TeamMenu />}
       {screen === 'world' && <StoryDirector />}
       {screen === 'world' && <WorldPrompt />}

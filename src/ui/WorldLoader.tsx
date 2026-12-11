@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react';
+import { useGame } from '@/game/store';
+import { useT } from '@/i18n';
+import { ZONES } from '@/world/zones';
+import { loadLeadSpecies } from '@/data/party';
+import { preloadSprites } from '@/lib/preload';
+
+/**
+ * Pantalla de «Cargando» al entrar en el mundo: espera a que estén listos los sprites del Pokémon líder
+ * y de los personajes de la zona, para que nadie aparezca sin sprite y de golpe al rato.
+ * Solo tapa la primera entrada de cada partida; después el mundo ya tiene todo en caché.
+ */
+export function WorldLoader() {
+  const t = useT();
+  const saveId = useGame((s) => s.saveId);
+  const zoneId = useGame((s) => s.zoneId);
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!saveId || readyFor === saveId) return;
+    let cancelled = false;
+    (async () => {
+      const state = useGame.getState();
+      let lead = state.leadId;
+      try {
+        lead = (await loadLeadSpecies(saveId)) ?? lead ?? state.starterId;
+        if (lead !== null) useGame.getState().setLeadId(lead);
+      } catch {
+        // sin el líder se usa el inicial, que es lo que ya hay en el store
+      }
+      const ids = [lead ?? state.starterId, ...ZONES[zoneId].npcs.map((n) => n.speciesId)].filter(
+        (id): id is number => id != null,
+      );
+      await preloadSprites(ids);
+      if (!cancelled) setReadyFor(saveId);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // zoneId se lee al empezar la carga; viajar entre zonas no vuelve a tapar el mundo.
+  }, [saveId, readyFor]);
+
+  if (!saveId || readyFor === saveId) return null;
+  return <div className="world-loader"><p>{t('common.loading')}</p></div>;
+}
