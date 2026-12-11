@@ -3,6 +3,7 @@ import { useAuth } from '@/game/auth';
 import { useT } from '@/i18n';
 import type { TextKey } from '@/i18n';
 import { SettingsTab } from '@/ui/admin/SettingsTab';
+import { SavesTab } from '@/ui/admin/SavesTab';
 import { LogTab } from '@/ui/admin/LogTab';
 
 type Tab = 'settings' | 'saves' | 'log';
@@ -49,7 +50,7 @@ export default function AdminPage() {
       </nav>
       <main className="admin__body">
         {tab === 'settings' && <SettingsTab />}
-        {tab === 'saves' && <p className="admin__soon">{t('admin.soon')}</p>}
+        {tab === 'saves' && <SavesTab />}
         {tab === 'log' && <LogTab />}
       </main>
     </div>

@@ -244,6 +244,7 @@ segundo, el tercero vuelve a 0.
 | 0.35.1 | Base de datos del panel de administrador: tabla `admins` con función `is_admin()`, ajustes del juego (`game_settings`, lectura pública y escritura solo admin) y registro de cambios (`admin_log`, solo lectura y alta). Los admins acceden a las partidas de todos por RLS |
 | 0.36.0 | Ruta `/admin` con guardia de acceso: solo la abre una cuenta administradora (lo confirma la base de datos con `is_admin()`); el resto vuelve a la portada sin pista de que existe. El botón «Admin» aparece junto a la versión solo para administradores. Panel con pestañas Ajustes, Partidas y Registro (aún vacías) |
 | 0.37.0 | Panel de admin · Ajustes: 18 variables del juego editables (experiencia, probabilidad de reclutar, esquirlas, precios de la tienda, amistad, encuentros salvajes y niveles por zona) con validación, restablecer al valor por defecto y registro de cada cambio; pestaña Registro. Los jugadores reciben los ajustes al entrar al juego |
+| 0.38.0 | Panel de admin · Partidas: lista con búsqueda de las partidas de todos los jugadores y detalle editable (jugador, esquirlas, zona, banderas de la historia, equipo con nivel, PS, estado, objeto, amistad y marcas, añadir y quitar Pokémon, mochila y borrado con confirmación). Cada cambio queda en el registro. Función `admin_remove_party_member` solo para administradores |
 
 ## Diálogos e historia
 
