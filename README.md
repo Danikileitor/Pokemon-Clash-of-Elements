@@ -241,6 +241,7 @@ segundo, el tercero vuelve a 0.
 | 0.34.2 | En pantallas táctiles, los textos que mencionan una tecla (E, Espacio, Esc) nombran el botón equivalente (Hablar, Saltar, Equipo); el texto del mote ya no habla de Esc |
 | 0.34.3 | «Cargando» al entrar al mundo: espera a que estén listos los sprites del Pokémon líder y de los personajes de la zona (con un máximo de 8 s), para que nadie aparezca sin sprite al rato |
 | 0.35.0 | Reclutar con el equipo y la reserva llenos: si un rival quiere unirse, un popup con los 8 Pokémon permite elegir a quién liberar (el inicial y los de la historia salen oscurecidos y no se pueden elegir). Las evoluciones tras un combate ahora se resuelven antes de las ofertas de reclutamiento |
+| 0.35.1 | Base de datos del panel de administrador: tabla `admins` con función `is_admin()`, ajustes del juego (`game_settings`, lectura pública y escritura solo admin) y registro de cambios (`admin_log`, solo lectura y alta). Los admins acceden a las partidas de todos por RLS |
 
 ## Diálogos e historia
 
