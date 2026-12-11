@@ -246,6 +246,7 @@ segundo, el tercero vuelve a 0.
 | 0.37.0 | Panel de admin · Ajustes: 18 variables del juego editables (experiencia, probabilidad de reclutar, esquirlas, precios de la tienda, amistad, encuentros salvajes y niveles por zona) con validación, restablecer al valor por defecto y registro de cada cambio; pestaña Registro. Los jugadores reciben los ajustes al entrar al juego |
 | 0.38.0 | Panel de admin · Partidas: lista con búsqueda de las partidas de todos los jugadores y detalle editable (jugador, esquirlas, zona, banderas de la historia, equipo con nivel, PS, estado, objeto, amistad y marcas, añadir y quitar Pokémon, mochila y borrado con confirmación). Cada cambio queda en el registro. Función `admin_remove_party_member` solo para administradores |
 | 0.38.1 | Revisión de seguridad del panel de admin: pruebas en base de datos (`supabase/tests/admin-security.sql`) y documentación en `docs/admin.md` |
+| 0.39.0 | Volumen: el botón de sonido tiene ahora una barra general y tres por categoría (música, efectos de sonido y gritos de los Pokémon). Lo que se oye es general × categoría; al soltar la de efectos o gritos suena una muestra. Se guardan en el navegador y el volumen anterior se conserva como general |
 
 ## Diálogos e historia
 

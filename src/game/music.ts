@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { CHANNELS, DEFAULT_CHANNEL, DEFAULT_MASTER, clamp01, mixGain, parseLevel, type Channel } from '@/game/volumeMix';
 
 export type Track = 'menu' | 'meadow' | 'battle';
 
@@ -10,8 +11,9 @@ const FILES: Record<Track, string> = {
 
 const FADE_MS = 900;
 const STORAGE_KEY = 'coe.music';
+// El volumen general conserva su clave de siempre, así nadie pierde su ajuste.
 const VOLUME_KEY = 'coe.music.volume';
-const DEFAULT_VOLUME = 0.45;
+const CHANNEL_KEY: Record<Channel, string> = { music: 'coe.vol.music', sfx: 'coe.vol.sfx', cries: 'coe.vol.cries' };
 
 // La música empieza encendida salvo que el jugador la haya silenciado antes.
 function readEnabled(): boolean {
@@ -22,39 +24,48 @@ function readEnabled(): boolean {
   }
 }
 
-function readVolume(): number {
+function readLevel(key: string, fallback: number): number {
   try {
-    const v = parseFloat(localStorage.getItem(VOLUME_KEY) ?? '');
-    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : DEFAULT_VOLUME;
+    return parseLevel(localStorage.getItem(key), fallback);
   } catch {
-    return DEFAULT_VOLUME;
+    return fallback;
+  }
+}
+
+function writeLevel(key: string, value: number) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    /* sin almacenamiento: el ajuste dura solo esta sesión */
   }
 }
 
 interface MusicState {
   enabled: boolean;
-  /** Volumen de 0 a 1. */
+  /** Volumen general de 0 a 1. */
   volume: number;
+  /** Volumen de cada categoría (0 a 1); lo que se oye es el general × el de su categoría. */
+  levels: Record<Channel, number>;
   setEnabled: (enabled: boolean) => void;
   setVolume: (volume: number) => void;
+  setLevel: (channel: Channel, level: number) => void;
 }
 
 export const useMusic = create<MusicState>((set) => ({
   enabled: readEnabled(),
-  volume: readVolume(),
+  volume: readLevel(VOLUME_KEY, DEFAULT_MASTER),
+  levels: Object.fromEntries(CHANNELS.map((c) => [c, readLevel(CHANNEL_KEY[c], DEFAULT_CHANNEL)])) as Record<Channel, number>,
   setVolume: (volume) => {
-    const v = Math.min(1, Math.max(0, volume));
-    try {
-      localStorage.setItem(VOLUME_KEY, String(v));
-    } catch {
-      /* ver arriba */
-    }
+    const v = clamp01(volume);
+    writeLevel(VOLUME_KEY, v);
     set({ volume: v });
-    // La pista que suena cambia al instante (sin fundido) para que el deslizador responda.
-    for (const el of elements.values()) {
-      if (!el.paused && !fades.has(el)) el.volume = v;
-    }
-    sync();
+    applyMusicVolume();
+  },
+  setLevel: (channel, level) => {
+    const v = clamp01(level);
+    writeLevel(CHANNEL_KEY[channel], v);
+    set((s) => ({ levels: { ...s.levels, [channel]: v } }));
+    if (channel === 'music') applyMusicVolume();
   },
   setEnabled: (enabled) => {
     try {
@@ -66,6 +77,31 @@ export const useMusic = create<MusicState>((set) => ({
     sync();
   },
 }));
+
+/** Volumen final de la música (general × música). */
+export const musicGain = () => {
+  const { volume, levels } = useMusic.getState();
+  return mixGain(volume, levels.music, 'music');
+};
+/** Volumen final de los efectos de sonido. */
+export const sfxGain = () => {
+  const { volume, levels } = useMusic.getState();
+  return mixGain(volume, levels.sfx, 'sfx');
+};
+/** Volumen final de los gritos de los Pokémon. */
+export const criesGain = () => {
+  const { volume, levels } = useMusic.getState();
+  return mixGain(volume, levels.cries, 'cries');
+};
+
+/** La pista que suena cambia al instante (sin fundido) para que el deslizador responda. */
+function applyMusicVolume() {
+  const v = musicGain();
+  for (const el of elements.values()) {
+    if (!el.paused && !fades.has(el)) el.volume = v;
+  }
+  sync();
+}
 
 const elements = new Map<Track, HTMLAudioElement>();
 const fades = new Map<HTMLAudioElement, number>();
@@ -114,13 +150,13 @@ function sync() {
   const el = element(wanted);
   if (el.paused) {
     el.play().then(
-      () => fadeTo(el, useMusic.getState().volume),
+      () => fadeTo(el, musicGain()),
       () => {
         unlocked = false; // el navegador aún no lo permite: se reintenta en la siguiente interacción
       },
     );
   } else {
-    fadeTo(el, useMusic.getState().volume);
+    fadeTo(el, musicGain());
   }
 }
 

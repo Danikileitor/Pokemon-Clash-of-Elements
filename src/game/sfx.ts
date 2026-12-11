@@ -1,8 +1,8 @@
-import { useMusic } from '@/game/music';
+import { sfxGain, useMusic } from '@/game/music';
 
 /**
  * Efectos de sonido de los combates, sintetizados con Web Audio (sin archivos): cada tipo de ataque tiene
- * su timbre y los golpes, estados y mejoras los suyos. Siguen el volumen y el silencio del botón de música.
+ * su timbre y los golpes, estados y mejoras los suyos. Siguen el volumen general, el de efectos y el silencio del botón de volumen.
  */
 
 type Rng = () => number;
@@ -218,12 +218,12 @@ export function cueSound(o: Out, cue: Cue): void {
 
 /** Contexto y volumen actuales, o null si el sonido está apagado. */
 function live(): Out | null {
-  const { enabled, volume } = useMusic.getState();
-  if (!enabled || volume <= 0) return null;
+  const gain = sfxGain();
+  if (!useMusic.getState().enabled || gain <= 0) return null;
   const c = context();
   if (!c) return null;
   const master = c.createGain();
-  master.gain.value = Math.min(1, volume * 1.2);
+  master.gain.value = gain;
   master.connect(c.destination);
   return { c, dest: master, t: c.currentTime + 0.01 };
 }
