@@ -119,7 +119,8 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 | --- | --- |
 | **Prado Albor** | Sur → Sendero de las Brasas (se abre con `circle_reached`; antes, la niebla lo cierra). El camino del este sigue dormido. |
 | **Sendero de las Brasas** | Norte → Prado Albor. Sur → Aldea de Ceniza (se abre con `circle_reached`). |
-| **Aldea de Ceniza** | Norte → Sendero de las Brasas. Este → Paso de los Vigías (capítulo 3; la niebla lo cierra hasta entonces). Sin encuentros salvajes en la aldea. |
+| **Aldea de Ceniza** | Norte → Sendero de las Brasas. Este → Camino de Escarcha (se abre con `chapter2_done`; antes, la niebla). Sin encuentros salvajes en la aldea. |
+| **Camino de Escarcha** | Oeste → Aldea de Ceniza. Este → Paso de los Vigías (cerrado por la ventisca hasta el siguiente tramo del capítulo 3). Nieve y roca; salvajes de hielo y voladores (niveles 8–11). |
 
 ### Banderas de historia (se guardan en la partida)
 

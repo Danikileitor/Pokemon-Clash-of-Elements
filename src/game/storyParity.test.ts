@@ -3,13 +3,18 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@/world/zones';
 
-const MIGRATION = 'supabase/migrations/20261212040000_server_rules_team.sql';
-const sql = readFileSync(MIGRATION, 'utf8');
+const MIGRATIONS = 'supabase/migrations';
+/** Todo el SQL de las migraciones, en orden: las banderas y zonas se van añadiendo capítulo a capítulo. */
+const sql = readdirSync(MIGRATIONS).sort().map((f) => readFileSync(join(MIGRATIONS, f), 'utf8')).join('\n');
+
+/** Filas `('a', ...)` de los `insert into <tabla>` de todas las migraciones. */
+const inserted = (table: string) => [...sql.matchAll(new RegExp(`insert into public\\.${table}[^;]*;`, 'g'))].map((m) => m[0]);
 
 /** Banderas del servidor: nombre -> requisitos. */
 function serverFlags() {
-  const block = sql.slice(sql.indexOf('insert into public.story_flag_defs'), sql.indexOf('create table public.game_zones'));
-  return new Map([...block.matchAll(/\('([a-z0-9_]+)', '\{([a-z0-9_,]*)\}'\)/g)].map((m) => [m[1], m[2] ? m[2].split(',') : []]));
+  return new Map(
+    inserted('story_flag_defs').flatMap((block) => [...block.matchAll(/\('([a-z0-9_]+)', '\{([a-z0-9_,]*)\}'\)/g)]).map((m) => [m[1], m[2] ? m[2].split(',') : []]),
+  );
 }
 
 function sourceFiles(dir: string): string[] {
@@ -54,8 +59,7 @@ describe('historia: el servidor conoce las banderas del juego', () => {
 });
 
 describe('zonas: el servidor conoce las del mapa y lo que las abre', () => {
-  const block = sql.slice(sql.indexOf('insert into public.game_zones'), sql.indexOf('create or replace function public.set_story_flag'));
-  const rows = [...block.matchAll(/\('([a-z0-9_]+)', (null|'[a-z0-9_]+')\)/g)];
+  const rows = inserted('game_zones').flatMap((block) => [...block.matchAll(/\('([a-z0-9_]+)', (null|'[a-z0-9_]+')\)/g)]);
   const server = new Map(rows.map((m) => [m[1], m[2] === 'null' ? null : m[2].slice(1, -1)]));
 
   it('las mismas zonas que el cliente', () => {

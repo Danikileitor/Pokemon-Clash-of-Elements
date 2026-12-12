@@ -195,3 +195,34 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 5 · Camino de Escarcha (v0.43.0): solo se abre con chapter2_done y sus salvajes son de hielo o voladores (niveles 8-11).
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; bad int := 0; i int; e jsonb; maxlv int := 0; minlv int := 99;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"prologue_done":true,"met_aska":true,"circle_reached":true}'::jsonb, zone_id = 'aldea' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'camino'); r := r || E'camino sin chapter2_done PERMITIDO (BAD)\n'; exception when others then r := r || E'camino sin chapter2_done: rechazado ok\n'; end;
+  reset role;
+  update public.saves set story_flags = story_flags || '{"lumen_duel_done":true,"ardan_spoke":true,"altar_done":true,"chapter2_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'camino'); r := r || E'camino con chapter2_done: ok\n';
+  for i in 1..40 loop
+    res := public.start_wild_encounter(mine);
+    for e in select * from jsonb_array_elements(res->'enemies') loop
+      maxlv := greatest(maxlv, (e->>'level')::int); minlv := least(minlv, (e->>'level')::int);
+      if not exists (select 1 from public.species where id = (e->>'species_id')::int and types && array['ice','flying']) then bad := bad + 1; end if;
+    end loop;
+  end loop;
+  r := r || '40 encuentros: fuera de tipo=' || bad || E' (0 ok), niveles ' || minlv || '-' || maxlv || E' (8-11 ok)\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

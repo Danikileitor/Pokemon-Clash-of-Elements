@@ -1,16 +1,21 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { calcStats } from '@/battle/engine';
 import { expForLevel } from '@/battle/progress';
 import { SETTING_DEFS } from '@/game/settings';
 
-const MIGRATION = 'supabase/migrations/20261212000000_server_rules_base.sql';
+const MIGRATIONS = 'supabase/migrations';
 
-/** Lee de la migración la tabla `game_setting_defaults` (lo que usa el servidor). */
+/** Lee de las migraciones las filas insertadas en `game_setting_defaults` (lo que usa el servidor). */
 function serverDefaults() {
-  const sql = readFileSync(MIGRATION, 'utf8');
-  const block = sql.slice(sql.indexOf('insert into public.game_setting_defaults'), sql.indexOf('create or replace function public.setting'));
-  const rows = [...block.matchAll(/\('([a-z0-9_.]+)', ([\d.]+), ([\d.]+), ([\d.]+), (true|false)\)/g)];
+  const rows: RegExpMatchArray[] = [];
+  for (const file of readdirSync(MIGRATIONS).sort()) {
+    const sql = readFileSync(join(MIGRATIONS, file), 'utf8');
+    for (const insert of sql.matchAll(/insert into public\.game_setting_defaults[^;]*;/g)) {
+      rows.push(...insert[0].matchAll(/\('([a-z0-9_.]+)', ([\d.]+), ([\d.]+), ([\d.]+), (true|false)\)/g));
+    }
+  }
   return new Map(rows.map((m) => [m[1], { def: Number(m[2]), min: Number(m[3]), max: Number(m[4]), integer: m[5] === 'true' }]));
 }
 

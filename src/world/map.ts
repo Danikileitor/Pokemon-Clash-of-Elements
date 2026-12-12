@@ -3,10 +3,11 @@
  *   .  hierba      :  camino      #  árbol (bloquea)      ~  agua (bloquea)
  *   o  roca (bloquea)             *  flores (decoración)  @  punto de salida (sobre camino)
  *   ,  ceniza (suelo de la aldea, sin encuentros)  W  muro de casa (bloquea)  ^  brasero (bloquea)
+ *   ;  nieve (suelo del camino helado, con encuentros)
  * El mapa se centra en el origen del mundo: la casilla (0,0) es la esquina noroeste.
  */
 
-export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember';
+export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow';
 
 export interface WorldMapData {
   name: string;
@@ -29,6 +30,7 @@ const LEGEND: Record<string, Tile> = {
   ',': 'ash',
   W: 'wall',
   '^': 'ember',
+  ';': 'snow',
 };
 
 export function parseMap(name: string, rows: string[]): WorldMapData {
@@ -145,4 +147,30 @@ export const ALDEA = parseMap('Aldea de Ceniza', [
   '#..,,,,,,,,,,,,,,,,,,,,,,..#',
   '#..........................#',
   '############################',
+]);
+
+/** Camino de Escarcha: la ruta de nieve y roca que sube de la Aldea de Ceniza al Paso de los Vigías. */
+export const CAMINO = parseMap('Camino de Escarcha', [
+  '##################################',
+  '#;;;;;;##;;;;;;;;;;;;;;;;;;;;;;;;#',
+  '#;####;##;;;~~~~;;;;;;;;;;#####;;#',
+  '#;####;##;;~~~~~~;;;;;;;;;#####;;#',
+  '#;####;;;;;~~~~~~;;;;;;;;;#####;;#',
+  '#;####;;;;;~~~~~~;;;oo;;;;;;;;;;;#',
+  '#;;;;;;;;;;~~~~~~;;;;o;;;;;;;;;;;#',
+  '#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#',
+  '#;;;;o;;;oo;;;;;;;;;;;;;;;;;o;;;;#',
+  '#;;;;;;;;;;;;;;;;o;;;;;;oo;;;;;;;#',
+  ':;;;;;;;;;;;;;;;;;:::::::::;;;o;;:',
+  '::@::::::::;;;;;;;::::::::::::::::',
+  ':::::::::::::::::::;;;;;;;::::::::',
+  '#;;;;;;;;;:::::::::;;;;;;;;;;;;;;#',
+  '#;;;;;;;;;;;;oo;;;;;;;;;;;;;;###;#',
+  '#;#####;;;;;;;;;;;~~~~~;;;;;;###;#',
+  '#;#####;;;;;;;;;;;~~~~~###;;;###;#',
+  '#;#####;o;;;;;;;;;~~~~~###;;;###;#',
+  '#;#####;;;;;;;;;;;~~~~~###;;;###;#',
+  '#;#####;;;;;;;;;;;;;;;####;;;###;#',
+  '#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#',
+  '##################################',
 ]);

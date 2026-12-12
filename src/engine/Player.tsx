@@ -185,12 +185,13 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
       }
     }
 
-    // Encuentros salvajes: cada casilla de hierba recorrida tiene una pequeña probabilidad
+    // Encuentros salvajes: cada casilla de hierba o nieve recorrida tiene una pequeña probabilidad
     const g = grass.current;
     const moved = Math.hypot(actor.current.x - g.lastX, actor.current.z - g.lastZ);
     g.lastX = actor.current.x;
     g.lastZ = actor.current.z;
-    if (moved > 0 && tileAt(map, actor.current.x, actor.current.z) === 'grass') {
+    const groundTile = moved > 0 ? tileAt(map, actor.current.x, actor.current.z) : null;
+    if (groundTile === 'grass' || groundTile === 'snow') {
       const before = Math.floor(g.steps);
       g.steps += moved;
       if (Math.floor(g.steps) > before && g.steps >= 1 && !encounterLoading() && Math.random() < getSetting('encounter.chance')) {

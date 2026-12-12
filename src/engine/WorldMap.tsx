@@ -15,6 +15,7 @@ const COLORS = {
   petalA: '#f4d03f',
   petalB: '#e8618c',
   ash: '#76727a',
+  snow: '#e6edf4',
   house: '#8a6a52',
   roof: '#6a3030',
   brazier: '#4a4650',
@@ -57,8 +58,9 @@ export function WorldMap({ map }: { map: WorldMapData }) {
         </Entity>,
       );
 
-    // Suelo de hierba bajo todo el mapa
-    add('box', [0, -0.1, 0], [map.width, 0.2, map.height], palette.grass);
+    // Suelo bajo todo el mapa: hierba, o nieve en los mapas helados (así las rocas y los pinos no se apoyan en verde)
+    const snowy = map.tiles.some((row) => row.includes('snow'));
+    add('box', [0, -0.1, 0], [map.width, 0.2, map.height], snowy ? palette.snow : palette.grass);
 
     map.tiles.forEach((row, tz) =>
       row.forEach((tile, tx) => {
@@ -88,6 +90,9 @@ export function WorldMap({ map }: { map: WorldMapData }) {
             break;
           case 'ash':
             add('box', [x, 0.006, z], [1, 0.02, 1], palette.ash);
+            break;
+          case 'snow':
+            add('box', [x, 0.01, z], [1, 0.04, 1], palette.snow);
             break;
           case 'wall':
             add('box', [x, 0.6, z], [1, 1.2, 1], palette.house);

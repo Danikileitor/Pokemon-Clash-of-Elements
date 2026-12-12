@@ -95,6 +95,7 @@ export const SETTING_DEFS: SettingDef[] = [
   ...zoneLevels('meadow', { es: 'Prado del Eco', en: 'Echo Meadow' }, 3, 6),
   ...zoneLevels('sendero', { es: 'Sendero de las Brasas', en: 'Ember Trail' }, 5, 8),
   ...zoneLevels('aldea', { es: 'Aldea de Ceniza', en: 'Ashen Village' }, 6, 9),
+  ...zoneLevels('camino', { es: 'Camino de Escarcha', en: 'Frost Road' }, 8, 11),
 ];
 
 export const SETTING_GROUPS: SettingGroup[] = ['combat', 'economy', 'friendship', 'world', 'zones'];
