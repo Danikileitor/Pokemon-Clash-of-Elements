@@ -45,8 +45,9 @@ Conviene repetirlo tras cambiar políticas.
   escribir el nombre del usuario para confirmar).
 - **Registro**: lo que se ha hecho desde el panel, con quién, cuándo y los valores antes y después.
 
-## Limitación conocida
+## Qué puede escribir un jugador
 
-El juego guarda el progreso desde el navegador del jugador, así que un jugador técnico podría editar **sus propias**
-partidas llamando a la API (esquirlas, niveles…). Las políticas impiden tocar las de otros, pero no validan lo suyo.
-Si el juego llega a ser competitivo, habrá que mover esas reglas a funciones del servidor.
+Nada directamente. Desde la v0.42.0 la base de datos solo deja a un jugador **leer** sus partidas, equipos y mochilas;
+todo cambio (partida nueva, historia, zona, mote, orden de movimientos, equipo, tienda, objetos, combates) pasa por
+funciones del servidor que lo validan (ver `docs/server-rules.md`). El panel de administrador escribe con sus propias
+políticas, que solo valen con la cabecera `x-admin-panel` y una cuenta admin.

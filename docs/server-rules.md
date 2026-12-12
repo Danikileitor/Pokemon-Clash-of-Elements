@@ -53,7 +53,23 @@ Si cambias un precio, una receta o un objeto, cámbialo en el código **y** en u
 no tienes, PS inflados, liberar al inicial, repetir un duelo, comprar sin dinero, evolucionar donde no se puede…). Se
 ejecuta contra la base de datos real y no deja nada guardado. Cualquier línea con «BAD» es un fallo.
 
-## Pendiente
+## Equipo, historia, zona y partida nueva
 
-El equipo (mote, orden, movimientos, liberar), la historia y la zona todavía se escriben desde el navegador. Se cierra en
-la tarea «Servidor 2/2».
+Desde la v0.42.0 el jugador ya **no puede escribir en `saves`, `party_members` ni `save_items`**: solo leer lo suyo. Lo demás son funciones:
+
+- `create_game(inicial)`: valida el inicial (`starter_candidates`), usa el nombre del perfil, máximo 10 partidas por usuario.
+- `set_story_flag(partida, bandera)`: solo banderas que existen (`story_flag_defs`) y con sus requisitos cumplidos.
+- `set_zone(partida, zona)`: solo zonas que existen (`game_zones`) y cuya bandera de acceso ya está.
+- `rename_member`, `set_move_order`, `swap_party_slots`, `release_party_member`: comprueban que el miembro es tuyo; el mote
+  se limpia en el servidor y liberar respeta al inicial, a los de la historia y al último Pokémon.
+
+**Banderas y zonas nuevas**: al añadir una bandera de historia o una zona hay que añadir su fila en una migración
+(`story_flag_defs` / `game_zones`); si no, el servidor la rechaza. `src/game/storyParity.test.ts` falla si el código usa una
+bandera que el servidor no conoce, si los requisitos tienen ciclos o si una zona no coincide con su salida.
+
+`src/lib/noDirectWrites.test.ts` impide que el código del juego vuelva a escribir en las tablas de partida.
+
+## Lo que sigue sin demostrar el servidor
+
+Que un combate se ganó (ver «Límite conocido»). Y las banderas de historia que tienen requisitos cumplidos pueden marcarse
+sin haber visto la escena: el servidor evita saltarse capítulos, no obliga a verlos.

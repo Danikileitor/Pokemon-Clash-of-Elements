@@ -252,6 +252,7 @@ segundo, el tercero vuelve a 0.
 | 0.40.1 | Reglas de progreso en el servidor (tienda): comprar, vender y fabricar pasan por funciones de Supabase que aplican los precios y recetas de la base de datos (con los ajustes del panel de admin) y cambian dinero y mochila en una sola operación. La pantalla muestra el resultado al instante y lo confirma el servidor; si falla, vuelve a lo anterior |
 | 0.40.2 | Reglas de progreso en el servidor (objetos, curandera y evolución): usar pociones, antídotos, cura total y revivir, equipar objetos, la curandera y las evoluciones (por nivel, amistad, piedra o Cable Enlace) pasan por funciones de Supabase que validan cada operación y descuentan de la mochila en la misma transacción. El kit inicial de una partida nueva también lo da el servidor |
 | 0.41.0 | Cierre de «Reglas de progreso en el servidor (1/2)»: las pruebas de trampas de combate, tienda y objetos se guardan en el repositorio (`supabase/tests/server-rules.sql`) y las reglas, sus límites y los datos duplicados cliente↔servidor se documentan en `docs/server-rules.md` |
+| 0.42.0 | Cierre de «Reglas de progreso en el servidor (2/2)»: el jugador ya no puede escribir directamente en partidas, equipos ni mochilas. Partida nueva, historia, zona, mote, orden de movimientos, intercambio y liberar pasan por funciones del servidor que validan cada cambio (banderas de historia con requisitos, zonas con su condición, máximo 10 partidas, inicial válido). Pruebas de trampas en `supabase/tests/server-rules.sql` y guardas automáticas en el código |
 
 ## Diálogos e historia
 

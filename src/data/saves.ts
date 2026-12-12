@@ -33,40 +33,17 @@ export async function loadLatestSave(): Promise<SaveData | null> {
   return data ? { id: data.id, starterSpeciesId: data.starter_species_id, zoneId: data.zone_id } : null;
 }
 
-/** PS aproximados de un Pokémon de nivel 5 a partir de su PS base. */
-const startingHp = (baseHp: number) => Math.floor(baseHp / 10) + 15;
-
-/** Crea la partida y mete al Pokémon inicial en la primera casilla del equipo activo. */
-export async function createNewGame(starter: StarterCandidate, playerName: string): Promise<SaveData> {
-  const db = client();
-
-  const { data: save, error } = await db
-    .from('saves')
-    .insert({ player_name: playerName, starter_species_id: starter.id })
-    .select('id')
-    .single();
+/** Crea la partida en el servidor: valida el inicial, usa el nombre del perfil y mete al inicial en el primer hueco del equipo. */
+export async function createNewGame(starter: StarterCandidate): Promise<SaveData> {
+  const { data, error } = await client().rpc('create_game', { p_starter: starter.id });
   if (error) throw new Error(error.message);
-
-  const { error: memberError } = await db.from('party_members').insert({
-    save_id: save.id,
-    slot: 0,
-    species_id: starter.id,
-    level: 5,
-    exp: 0,
-    current_hp: startingHp(starter.stats.hp),
-    is_starter: true, // el inicial nunca se puede liberar (ni al evolucionar: sigue siendo el mismo miembro)
-  });
-  if (memberError) {
-    await db.from('saves').delete().eq('id', save.id); // no dejar una partida sin Pokémon
-    throw new Error(memberError.message);
-  }
-
-  return { id: save.id, starterSpeciesId: starter.id, zoneId: 'meadow' };
+  const row = data as { id: string; zone_id: string };
+  return { id: row.id, starterSpeciesId: starter.id, zoneId: row.zone_id };
 }
 
-/** Guarda la zona del mapa en la que está el jugador. */
+/** Guarda la zona del mapa en la que está el jugador (el servidor comprueba que ya pueda ir). */
 export async function saveZone(saveId: string, zoneId: string): Promise<void> {
-  const { error } = await client().from('saves').update({ zone_id: zoneId }).eq('id', saveId);
+  const { error } = await client().rpc('set_zone', { p_save: saveId, p_zone: zoneId });
   if (error) throw new Error(error.message);
 }
 
@@ -75,10 +52,4 @@ export async function loadMoney(saveId: string): Promise<number> {
   const { data, error } = await client().from('saves').select('money').eq('id', saveId).single();
   if (error) throw new Error(error.message);
   return data.money;
-}
-
-/** Guarda las esquirlas de una partida. */
-export async function saveMoney(saveId: string, money: number): Promise<void> {
-  const { error } = await client().from('saves').update({ money }).eq('id', saveId);
-  if (error) throw new Error(error.message);
 }

@@ -1,0 +1,78 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ZONES } from '@/world/zones';
+
+const MIGRATION = 'supabase/migrations/20261212040000_server_rules_team.sql';
+const sql = readFileSync(MIGRATION, 'utf8');
+
+/** Banderas del servidor: nombre -> requisitos. */
+function serverFlags() {
+  const block = sql.slice(sql.indexOf('insert into public.story_flag_defs'), sql.indexOf('create table public.game_zones'));
+  return new Map([...block.matchAll(/\('([a-z0-9_]+)', '\{([a-z0-9_,]*)\}'\)/g)].map((m) => [m[1], m[2] ? m[2].split(',') : []]));
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return sourceFiles(p);
+    return /\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name) ? [p] : [];
+  });
+}
+
+/** Banderas que usa el código: `flag('x')`, `setFlag(id, 'x')`, `f.x` / `flags.x` en condiciones. */
+function codeFlags() {
+  const found = new Set<string>();
+  for (const file of sourceFiles('src')) {
+    const text = readFileSync(file, 'utf8');
+    for (const m of text.matchAll(/\b(?:flag|setFlag)\((?:[^,()]+,\s*)?'([a-z0-9_]+)'\)/g)) found.add(m[1]);
+    for (const m of text.matchAll(/\b(?:f|flags)\.([a-z]+_[a-z0-9_]+)\b/g)) found.add(m[1]);
+  }
+  return found;
+}
+
+describe('historia: el servidor conoce las banderas del juego', () => {
+  const server = serverFlags();
+
+  it('todas las banderas que usa el código existen en el servidor (y al revés)', () => {
+    expect([...server.keys()].sort()).toEqual([...codeFlags()].sort());
+  });
+
+  it('los requisitos de cada bandera son otras banderas que existen', () => {
+    for (const [flag, requires] of server) {
+      for (const r of requires) expect(server.has(r), `${flag} requiere ${r}`).toBe(true);
+    }
+  });
+
+  it('no hay ciclos de requisitos', () => {
+    const visit = (flag: string, seen: string[]) => {
+      expect(seen.includes(flag), `ciclo en ${[...seen, flag].join(' > ')}`).toBe(false);
+      for (const r of server.get(flag) ?? []) visit(r, [...seen, flag]);
+    };
+    for (const flag of server.keys()) visit(flag, []);
+  });
+});
+
+describe('zonas: el servidor conoce las del mapa y lo que las abre', () => {
+  const block = sql.slice(sql.indexOf('insert into public.game_zones'), sql.indexOf('create or replace function public.set_story_flag'));
+  const rows = [...block.matchAll(/\('([a-z0-9_]+)', (null|'[a-z0-9_]+')\)/g)];
+  const server = new Map(rows.map((m) => [m[1], m[2] === 'null' ? null : m[2].slice(1, -1)]));
+
+  it('las mismas zonas que el cliente', () => {
+    expect([...server.keys()].sort()).toEqual(Object.keys(ZONES).sort());
+  });
+
+  it('la bandera que abre cada zona coincide con la condición de la salida que lleva hasta ella', () => {
+    for (const zone of Object.values(ZONES)) {
+      for (const exit of zone.exits) {
+        const need = server.get(exit.to) ?? null;
+        if (!exit.when) continue;
+        const open = (flags: Record<string, boolean>) => exit.when!(flags);
+        const everything = Object.fromEntries([...serverFlags().keys()].map((k) => [k, true]));
+        if (!open(everything)) continue; // salida cerrada a propósito hasta un capítulo futuro: no abre ninguna zona todavía
+        if (need) expect(open({ [need]: true }), `${zone.id} -> ${exit.to} con ${need}`).toBe(true);
+        expect(open({}), `${zone.id} -> ${exit.to} sin banderas`).toBe(false);
+      }
+    }
+  });
+});

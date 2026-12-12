@@ -20,15 +20,13 @@ export async function loadStory(saveId: string): Promise<void> {
   useStory.getState().setAll((data.story_flags as Record<string, boolean> | null) ?? {});
 }
 
-/** Marca una bandera y la guarda (si falla, se queda en memoria y se reintenta con la siguiente). */
+/** Marca una bandera y la guarda en el servidor, que valida que exista y que se cumplan sus requisitos. */
 export function setFlag(saveId: string | null, flag: string): void {
   const flags = { ...useStory.getState().flags, [flag]: true };
   useStory.getState().setAll(flags);
   if (!saveId || !supabase) return;
   void supabase
-    .from('saves')
-    .update({ story_flags: flags })
-    .eq('id', saveId)
+    .rpc('set_story_flag', { p_save: saveId, p_flag: flag })
     .then(({ error }) => {
       if (error) console.error('[Historia] No se pudo guardar el progreso:', error.message);
     });

@@ -124,10 +124,9 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
 
 /** Pone o quita el mote de un miembro del equipo (vacío = vuelve al nombre de la especie). */
 export async function saveNickname(id: string, nickname: string): Promise<string | null> {
-  const clean = cleanNickname(nickname);
-  const { error } = await client().from('party_members').update({ nickname: clean }).eq('id', id);
+  const { data, error } = await client().rpc('rename_member', { p_member: id, p_nickname: cleanNickname(nickname) ?? '' });
   if (error) throw new Error(error.message);
-  return clean;
+  return (data as string | null) ?? null;
 }
 
 export const NICKNAME_MAX = 16;
@@ -172,6 +171,6 @@ export async function releaseMember(id: string): Promise<void> {
 
 /** Guarda el orden de los movimientos de un miembro del equipo. */
 export async function saveMoveOrder(id: string, order: number[]): Promise<void> {
-  const { error } = await client().from('party_members').update({ move_order: order }).eq('id', id);
+  const { error } = await client().rpc('set_move_order', { p_member: id, p_order: order });
   if (error) throw new Error(error.message);
 }

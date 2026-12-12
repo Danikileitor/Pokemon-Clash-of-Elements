@@ -145,3 +145,53 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 4 · equipo, historia, zona y partida nueva (v0.42.0). Ejecuta con tu cuenta de administrador jugando (sin cabecera).
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  other_uid uuid := (select user_id from public.saves where user_id <> (select id from public.profiles where lower(username) = 'danikileitor') limit 1);
+  mine uuid; theirs uuid; starter uuid; res jsonb; n int; nn text; newsave jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  select id into theirs from public.saves where user_id = other_uid limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  update public.saves set money = 999999 where id = mine; get diagnostics n = row_count;
+  r := r || 'update directo saves: filas=' || n || E' (0 ok)\n';
+  update public.party_members set level = 100 where save_id = mine; get diagnostics n = row_count;
+  r := r || 'update directo equipo: filas=' || n || E' (0 ok)\n';
+  begin insert into public.save_items(save_id,item_id,quantity) values (mine,'revive',99); r := r || E'insert directo mochila PERMITIDO (BAD)\n'; exception when others then r := r || E'insert directo mochila: denegado ok\n'; end;
+  begin insert into public.saves(user_id, player_name, starter_species_id) values (uid,'x',1); r := r || E'insert directo saves PERMITIDO (BAD)\n'; exception when others then r := r || E'insert directo saves: denegado ok\n'; end;
+  delete from public.party_members where save_id = mine; get diagnostics n = row_count;
+  r := r || 'delete directo equipo: filas=' || n || E' (0 ok)\n';
+  begin perform public.set_story_flag(mine, 'inventada'); r := r || E'bandera inventada PERMITIDA (BAD)\n'; exception when others then r := r || E'bandera inventada: rechazada ok\n'; end;
+  begin perform public.set_story_flag(theirs, 'prologue_done'); r := r || E'bandera ajena PERMITIDA (BAD)\n'; exception when others then r := r || E'bandera en partida ajena: rechazada ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{}'::jsonb, zone_id = 'meadow' where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'altar_done'); r := r || E'saltar historia PERMITIDO (BAD)\n'; exception when others then r := r || E'saltar historia: rechazado ok\n'; end;
+  begin perform public.set_zone(mine, 'aldea'); r := r || E'zona bloqueada PERMITIDA (BAD)\n'; exception when others then r := r || E'zona sin bandera: rechazada ok\n'; end;
+  begin perform public.set_zone(mine, 'nowhere'); r := r || E'zona inventada PERMITIDA (BAD)\n'; exception when others then r := r || E'zona inventada: rechazada ok\n'; end;
+  res := public.set_story_flag(mine, 'prologue_done'); res := public.set_story_flag(mine, 'met_aska'); res := public.set_story_flag(mine, 'circle_reached');
+  perform public.set_zone(mine, 'sendero'); r := r || E'historia en orden y zona con bandera: ok\n';
+  begin perform public.set_zone(theirs, 'meadow'); r := r || E'zona ajena PERMITIDA (BAD)\n'; exception when others then r := r || E'zona de partida ajena: rechazada ok\n'; end;
+  select id into starter from public.party_members where save_id = mine and is_starter limit 1;
+  nn := public.rename_member(starter, E'  Ra\x01yo   Veloz   y   larguísimo  nombre  ');
+  r := r || 'mote limpio: [' || nn || '] largo=' || length(nn) || E' (<=16)\n';
+  begin perform public.rename_member((select id from public.party_members where save_id = theirs limit 1), 'hack'); r := r || E'mote ajeno PERMITIDO (BAD)\n'; exception when others then r := r || E'mote de miembro ajeno: rechazado ok\n'; end;
+  begin perform public.set_move_order(starter, array[1,1]); r := r || E'orden repetido PERMITIDO (BAD)\n'; exception when others then r := r || E'orden con repetidos: rechazado ok\n'; end;
+  begin perform public.set_move_order(starter, array[999999]); r := r || E'movimiento inventado PERMITIDO (BAD)\n'; exception when others then r := r || E'movimiento inventado: rechazado ok\n'; end;
+  begin perform public.release_party_member(starter); r := r || E'liberar inicial PERMITIDO (BAD)\n'; exception when others then r := r || E'liberar inicial: rechazado ok\n'; end;
+  begin perform public.release_party_member((select id from public.party_members where save_id = theirs limit 1)); r := r || E'liberar ajeno PERMITIDO (BAD)\n'; exception when others then r := r || E'liberar ajeno: rechazado ok\n'; end;
+  begin perform public.create_game(150); r := r || E'inicial legendario PERMITIDO (BAD)\n'; exception when others then r := r || E'inicial no válido: rechazado ok\n'; end;
+  newsave := public.create_game(1);
+  r := r || 'create_game: miembros=' || (select count(*) from public.party_members where save_id = (newsave->>'id')::uuid) || E' (1 ok)\n';
+  reset role; set local role anon;
+  begin perform public.create_game(1); r := r || E'anon crea partida PERMITIDO (BAD)\n'; exception when others then r := r || E'anon crea partida: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

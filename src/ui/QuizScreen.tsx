@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStory } from '@/game/story';
 import { useGame } from '@/game/store';
-import { useAuth } from '@/game/auth';
 import { QUIZ, optionText, questionText, rankStarters } from '@/game/starterQuiz';
 import { useLang, useT } from '@/i18n';
 import { loadSpeciesNames, localName, type NameSet } from '@/data/names';
@@ -32,7 +31,6 @@ export function QuizScreen() {
   const setStarter = useGame((s) => s.setStarter);
   const setHeroName = useGame((s) => s.setHeroName);
   const setSaveId = useGame((s) => s.setSaveId);
-  const username = useAuth((s) => s.username);
   const t = useT();
   const lang = useLang((s) => s.lang);
   const [names, setNames] = useState<Map<number, NameSet> | null>(null);
@@ -76,7 +74,7 @@ export function QuizScreen() {
     setSaving(true);
     setSaveError(null);
     try {
-      const save = await createNewGame(c, username ?? t('quiz.defaultName'));
+      const save = await createNewGame(c);
       useStory.getState().setAll({}); // partida nueva: la historia empieza de cero
       useGame.getState().setMoney(100); // y con el dinero inicial
       useGame.getState().setZoneId('meadow'); // en el prado, en su punto de salida
