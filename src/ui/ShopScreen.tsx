@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
-import { loadBag, saveItemQuantity, type Bag } from '@/data/battleData';
-import { saveMoney } from '@/data/saves';
-import { BUY_PRICES, RECIPES, buy, buyPrice, canCraft, changedItems, craft, sell, sellPrice, type Recipe, type Wallet } from '@/battle/shop';
+import { loadBag, type Bag } from '@/data/battleData';
+import { shopBuy, shopCraft, shopSell, type ShopResult } from '@/data/shopServer';
+import { BUY_PRICES, RECIPES, buy, buyPrice, canCraft, craft, sell, sellPrice, type Recipe, type Wallet } from '@/battle/shop';
 import { useT, type TextKey } from '@/i18n';
 
 type Tab = 'buy' | 'sell' | 'craft';
@@ -46,19 +46,21 @@ export function ShopScreen() {
 
   if (!open) return null;
 
-  /** Aplica una operación: se ve al instante y se guarda; si falla se recarga lo guardado. */
-  const apply = async (next: Wallet | null) => {
-    if (!next || !bag || !saveId || busy) return;
+  /**
+   * Aplica una operación: se ve al instante (vista previa) y la confirma el servidor, que calcula el resultado real
+   * con los precios del juego. Si falla se vuelve a lo anterior.
+   */
+  const apply = async (preview: Wallet | null, run: (saveId: string) => Promise<ShopResult>) => {
+    if (!preview || !bag || !saveId || busy) return;
     const before = bag;
     const beforeMoney = money;
-    setBag(next.bag);
-    setMoney(next.money);
+    setBag(preview.bag);
+    setMoney(preview.money);
     setBusy(true);
     try {
-      await Promise.all([
-        ...(next.money !== beforeMoney ? [saveMoney(saveId, next.money)] : []),
-        ...changedItems(before, next.bag).map((id) => saveItemQuantity(saveId, id, next.bag[id] ?? 0)),
-      ]);
+      const result = await run(saveId);
+      setBag({ ...before, ...result.items });
+      setMoney(result.money);
       setError(null);
     } catch (e) {
       setError(t('shop.saveError', { error: e instanceof Error ? e.message : String(e) }));
@@ -102,7 +104,7 @@ export function ShopScreen() {
                   <b>{t(name(id))}</b> <small>{t('shop.have', { n: bag?.[id] ?? 0 })}</small>
                   <small>{t(desc(id))}</small>
                 </div>
-                <button type="button" disabled={busy || money < price} onClick={() => void apply(buy(wallet, id))}>
+                <button type="button" disabled={busy || money < price} onClick={() => void apply(buy(wallet, id), (sid) => shopBuy(sid, id))}>
                   {t('shop.buyBtn')} · {t('shop.price', { n: price })}
                 </button>
               </li>
@@ -121,7 +123,7 @@ export function ShopScreen() {
                   <div>
                     <b>{t(name(id))}</b> <small>×{bag?.[id]}</small>
                   </div>
-                  <button type="button" disabled={busy} onClick={() => void apply(sell(wallet, id))}>
+                  <button type="button" disabled={busy} onClick={() => void apply(sell(wallet, id), (sid) => shopSell(sid, id))}>
                     {t('shop.sellFor', { n: sellPrice(id) ?? 0 })}
                   </button>
                 </li>
@@ -142,7 +144,7 @@ export function ShopScreen() {
                       {Object.entries(r.inputs).map(([id, n]) => `${t(name(id))} ${bag?.[id] ?? 0}/${n}`).join(' · ')}
                     </small>
                   </div>
-                  <button type="button" disabled={busy || !canCraft(bag!, r)} onClick={() => void apply(craft(wallet, r))}>
+                  <button type="button" disabled={busy || !canCraft(bag!, r)} onClick={() => void apply(craft(wallet, r), (sid) => shopCraft(sid, r.id))}>
                     {t('shop.craftBtn')}
                   </button>
                 </li>
