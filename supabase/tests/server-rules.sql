@@ -1,0 +1,147 @@
+-- Pruebas de trampas de las reglas de progreso en el servidor (combates, tienda, objetos y evolución).
+-- Se ejecutan contra la base de datos real (SQL editor de Supabase o MCP) y NO dejan nada guardado: cada bloque acaba con
+-- un error a propósito (RESULT) que deshace todo. Cada línea debe decir «ok» o coincidir con lo esperado; cualquier «BAD» es un fallo.
+-- Usan la partida del usuario «Danikileitor»; cambia el nombre si hace falta.
+
+-- =============================== 1. Combates con ticket ===============================
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; other uuid; tk jsonb; tid uuid; team jsonb; res jsonb; starter uuid; nonstarter uuid;
+begin
+  select id into mine from public.saves where user_id = uid;
+  select id into other from public.saves where user_id <> uid limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  begin perform public.start_wild_encounter(other); r := r || E'encuentro en partida ajena: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'encuentro en partida ajena: denegado ok (' || sqlerrm || E')\n'; end;
+  tk := public.start_wild_encounter(mine); tid := (tk ->> 'ticket')::uuid;
+  team := (select jsonb_agg(jsonb_build_object('id', id, 'hp', current_hp, 'status', null, 'held_item', held_item, 'shares', slot = 0)) from public.party_members where save_id = mine);
+  begin perform public.claim_battle(tid, 'win', team); r := r || E'cobrar al instante: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'cobrar al instante: rechazado ok (' || sqlerrm || E')\n'; end;
+
+  reset role; update public.battle_tickets set created_at = now() - interval '1 minute' where id = tid; set local role authenticated;
+  begin perform public.claim_battle(tid, 'win', jsonb_build_array(jsonb_build_object('id', (select id from public.party_members where save_id = other limit 1), 'hp', 1, 'shares', true)));
+    r := r || E'miembro ajeno: PERMITIDO (BAD)\n'; exception when others then r := r || 'miembro ajeno: rechazado ok (' || sqlerrm || E')\n'; end;
+  begin perform public.claim_battle(tid, 'win', (select jsonb_agg(jsonb_build_object('id', id, 'hp', 10, 'shares', true)) from (select id from public.party_members where save_id = mine limit 5) x));
+    r := r || E'5 reparten experiencia: PERMITIDO (BAD)\n'; exception when others then r := r || 'más de 4 reparten exp: rechazado ok (' || sqlerrm || E')\n'; end;
+  begin perform public.claim_battle(tid, 'win', team, '{"potion": 9999}'::jsonb);
+    r := r || E'gastar objetos que no tengo: PERMITIDO (BAD)\n'; exception when others then r := r || 'gastar objetos que no tengo: rechazado ok (' || sqlerrm || E')\n'; end;
+  begin perform public.claim_battle(tid, 'gané', team); r := r || E'resultado inventado: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'resultado inventado: rechazado ok (' || sqlerrm || E')\n'; end;
+
+  -- PS inflados, estado y objeto equipado inventados: se recortan / se descartan
+  res := public.claim_battle(tid, 'win', (select jsonb_agg(jsonb_build_object('id', id, 'hp', 99999, 'status', 'burn', 'held_item', 'master-ball', 'shares', slot = 0)) from public.party_members where save_id = mine));
+  reset role;
+  r := r || 'PS recortados al máximo: ' || (select bool_and(current_hp <= public.calc_max_hp(species_id, level)) from public.party_members where save_id = mine) || E' (debe ser true)\n';
+  r := r || 'objeto equipado inventado: ' || (select count(*) from public.party_members where save_id = mine and held_item = 'master-ball') || E' (debe ser 0)\n';
+  set local role authenticated;
+  begin perform public.claim_battle(tid, 'win', team); r := r || E'cobrar dos veces: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'cobrar dos veces: rechazado ok (' || sqlerrm || E')\n'; end;
+
+  -- Reclutar: solo con ticket ganado; con el equipo lleno hay que liberar; el inicial no se libera; una oferta solo una vez
+  reset role;
+  update public.battle_tickets set offers = '[{"species_id":19,"level":4,"taken":false}]' where id = tid;
+  select id into starter from public.party_members where save_id = mine and is_starter limit 1;
+  select id into nonstarter from public.party_members where save_id = mine and not is_starter and not story_locked order by slot desc limit 1;
+  set local role authenticated;
+  begin perform public.recruit_from_ticket(tid, 0, starter); r := r || E'liberar al inicial: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'liberar al inicial: rechazado ok (' || sqlerrm || E')\n'; end;
+  begin perform public.recruit_from_ticket(tid, 3, nonstarter); r := r || E'oferta inexistente: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'oferta inexistente: rechazado ok (' || sqlerrm || E')\n'; end;
+  perform public.recruit_from_ticket(tid, 0, case when (select count(*) from public.party_members where save_id = mine) >= 8 then nonstarter else null end);
+  begin perform public.recruit_from_ticket(tid, 0, nonstarter); r := r || E'reclutar dos veces la misma oferta: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'reclutar dos veces: rechazado ok (' || sqlerrm || E')\n'; end;
+
+  -- Duelo: paga una sola vez
+  tk := public.start_duel(mine, 'lumen'); tid := (tk ->> 'ticket')::uuid;
+  reset role; update public.battle_tickets set created_at = now() - interval '1 minute' where id = tid; set local role authenticated;
+  res := public.claim_battle(tid, 'win', (select jsonb_agg(jsonb_build_object('id', id, 'hp', current_hp, 'shares', slot = 0)) from public.party_members where save_id = mine));
+  r := r || 'duelo ganado: pagado=' || (res ->> 'rewarded') || E' (true)\n';
+  begin perform public.start_duel(mine, 'lumen'); r := r || E'repetir el duelo: PERMITIDO (BAD)\n';
+  exception when others then r := r || 'repetir el duelo: rechazado ok (' || sqlerrm || E')\n'; end;
+
+  -- Derrota: cura a todos y no paga
+  tk := public.start_wild_encounter(mine); tid := (tk ->> 'ticket')::uuid;
+  res := public.claim_battle(tid, 'loss', (select jsonb_agg(jsonb_build_object('id', id, 'hp', 0, 'status', null, 'shares', false)) from public.party_members where save_id = mine));
+  r := r || 'derrota: pagado=' || (res ->> 'rewarded') || E' (false)\n';
+
+  begin perform 1 from public.battle_tickets; r := r || E'leer tickets directamente: PERMITIDO (BAD)\n'; exception when others then r := r || E'leer tickets directamente: denegado ok\n'; end;
+  begin perform public.setting('exp.per_enemy_level'); r := r || E'llamar setting(): PERMITIDO (BAD)\n'; exception when others then r := r || E'llamar setting(): denegado ok\n'; end;
+  reset role; set local role anon;
+  begin perform public.start_wild_encounter(mine); r := r || E'anon inicia combate: PERMITIDO (BAD)\n'; exception when others then r := r || E'anon inicia combate: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
+
+-- =============================== 2. Tienda y taller ===============================
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; other uuid; res jsonb;
+begin
+  select id into mine from public.saves where user_id = uid;
+  select id into other from public.saves where user_id <> uid limit 1;
+  update public.saves set money = 1000 where id = mine;
+  delete from public.save_items where save_id = mine and item_id in ('potion','mat-grass','mat-normal','mat-ghost');
+  insert into public.save_items(save_id, item_id, quantity) values (mine,'potion',3),(mine,'mat-grass',2),(mine,'mat-normal',1),(mine,'mat-ghost',5);
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  res := public.shop_buy(mine, 'potion', 2);  r := r || 'comprar 2 pociones: ' || res::text || E' (dinero 940, potion 5)\n';
+  begin perform public.shop_buy(mine, 'master-ball', 1); r := r || E'objeto no a la venta: PERMITIDO (BAD)\n'; exception when others then r := r || E'objeto no a la venta: rechazado ok\n'; end;
+  begin perform public.shop_buy(mine, 'leftovers', 3); r := r || E'comprar sin dinero: PERMITIDO (BAD)\n'; exception when others then r := r || E'comprar sin dinero: rechazado ok\n'; end;
+  begin perform public.shop_buy(mine, 'potion', -5); r := r || E'cantidad negativa: PERMITIDO (BAD)\n'; exception when others then r := r || E'cantidad negativa: rechazada ok\n'; end;
+  begin perform public.shop_buy(other, 'potion', 1); r := r || E'comprar en partida ajena: PERMITIDO (BAD)\n'; exception when others then r := r || E'partida ajena: rechazado ok\n'; end;
+  res := public.shop_sell(mine, 'potion', 1);  r := r || 'vender 1 poción: ' || res::text || E' (dinero 955, potion 4)\n';
+  begin perform public.shop_sell(mine, 'potion', 99); r := r || E'vender de más: PERMITIDO (BAD)\n'; exception when others then r := r || E'vender de más: rechazado ok\n'; end;
+  begin perform public.shop_sell(mine, 'master-ball', 1); r := r || E'vender objeto no comerciable: PERMITIDO (BAD)\n'; exception when others then r := r || E'vender no comerciable: rechazado ok\n'; end;
+  res := public.shop_craft(mine, 'potion'); r := r || 'fabricar: ' || res::text || E' (potion 6, mat-grass 1, mat-normal 0)\n';
+  begin perform public.shop_craft(mine, 'potion'); r := r || E'fabricar sin materiales: PERMITIDO (BAD)\n'; exception when others then r := r || E'fabricar sin materiales: rechazado ok\n'; end;
+  begin perform public.shop_craft(mine, 'inventada'); r := r || E'receta inventada: PERMITIDO (BAD)\n'; exception when others then r := r || E'receta inventada: rechazada ok\n'; end;
+  begin perform 1 from public.shop_items; r := r || E'leer shop_items directamente: PERMITIDO (BAD)\n'; exception when others then r := r || E'leer shop_items directamente: denegado ok\n'; end;
+  reset role; set local role anon;
+  begin perform public.shop_buy(mine, 'potion', 1); r := r || E'anon compra: PERMITIDO (BAD)\n'; exception when others then r := r || E'anon compra: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
+
+-- =============================== 3. Objetos, curandera y evolución ===============================
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; other_member uuid; m uuid; res jsonb; n int;
+begin
+  select id into mine from public.saves where user_id = uid;
+  select pm.id into other_member from public.party_members pm join public.saves s on s.id = pm.save_id where s.user_id <> uid limit 1;
+  select id into m from public.party_members where save_id = mine and not is_starter order by slot limit 1;
+  update public.party_members set current_hp = 3, status = 'poison', held_item = null where id = m;
+  delete from public.save_items where save_id = mine and item_id in ('potion','antidote','revive','leftovers','oran-berry');
+  insert into public.save_items(save_id, item_id, quantity) values (mine,'potion',2),(mine,'antidote',1),(mine,'revive',1),(mine,'leftovers',1),(mine,'oran-berry',1);
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  res := public.use_item(m, 'potion');   r := r || 'poción: ' || res::text || E' (quantity 1)\n';
+  res := public.use_item(m, 'antidote'); r := r || 'antídoto: ' || res::text || E' (status null, quantity 0)\n';
+  begin perform public.use_item(m, 'antidote'); r := r || E'antídoto sin tenerlo: PERMITIDO (BAD)\n'; exception when others then r := r || E'antídoto sin tenerlo: rechazado ok\n'; end;
+  begin perform public.use_item(m, 'revive'); r := r || E'revivir a uno vivo: PERMITIDO (BAD)\n'; exception when others then r := r || E'revivir a uno vivo: rechazado ok\n'; end;
+  begin perform public.use_item(m, 'master-ball'); r := r || E'objeto inventado: PERMITIDO (BAD)\n'; exception when others then r := r || E'objeto inventado: rechazado ok\n'; end;
+  begin perform public.use_item(m, 'leftovers'); r := r || E'usar un equipable: PERMITIDO (BAD)\n'; exception when others then r := r || E'usar un equipable: rechazado ok\n'; end;
+  begin perform public.use_item(other_member, 'potion'); r := r || E'usar sobre miembro ajeno: PERMITIDO (BAD)\n'; exception when others then r := r || E'miembro ajeno: rechazado ok\n'; end;
+  res := public.equip_item(m, 'leftovers');  r := r || 'equipar: ' || res::text || E' (leftovers 0)\n';
+  res := public.equip_item(m, 'oran-berry'); r := r || 'cambiar: ' || res::text || E' (leftovers 1, oran-berry 0)\n';
+  begin perform public.equip_item(m, 'potion'); r := r || E'equipar una poción: PERMITIDO (BAD)\n'; exception when others then r := r || E'equipar poción: rechazado ok\n'; end;
+  n := public.heal_party(mine); r := r || 'curandera curó a ' || n || E' (>=1)\n';
+  n := public.heal_party(mine); r := r || 'segunda vez: ' || n || E' (0)\n';
+  begin perform public.evolve_member(m, 1); r := r || E'evolucionar a una especie cualquiera: PERMITIDO (BAD)\n'; exception when others then r := r || E'especie no válida: rechazado ok\n'; end;
+  begin perform public.evolve_member(other_member, 1); r := r || E'evolucionar miembro ajeno: PERMITIDO (BAD)\n'; exception when others then r := r || E'miembro ajeno: rechazado ok\n'; end;
+  begin perform 1 from public.item_defs; r := r || E'leer item_defs directamente: PERMITIDO (BAD)\n'; exception when others then r := r || E'leer item_defs directamente: denegado ok\n'; end;
+  reset role; set local role anon;
+  begin perform public.use_item(m, 'potion'); r := r || E'anon usa objeto: PERMITIDO (BAD)\n'; exception when others then r := r || E'anon usa objeto: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
