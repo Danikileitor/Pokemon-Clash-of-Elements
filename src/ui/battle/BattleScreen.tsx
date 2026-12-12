@@ -21,17 +21,12 @@ import {
   type Effectiveness,
   type Side,
 } from '@/battle/engine';
-import { applyExp, expForDefeated, expShare } from '@/battle/progress';
-import { getSetting } from '@/game/settings';
 import { ITEMS, itemById } from '@/battle/items';
-import { moneyForDefeated } from '@/battle/shop';
-import { FRIENDSHIP_MAX } from '@/battle/evolution';
-import { saveMoney } from '@/data/saves';
 import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/battle/effects';
 import { sfx } from '@/game/sfx';
 import { playCry, preloadCries } from '@/game/cries';
-import { rollLoot } from '@/battle/loot';
-import { addToBag, evolveMember, loadBag, loadDropTables, loadEvolutionOptions, maxHpAt, type EvolutionOption, loadPlayerParty, loadTypeChart, saveItemQuantity, type Bag, recruitToParty, savePartyProgress, type PartyRow } from '@/data/battleData';
+import { evolveMember, loadBag, loadEvolutionOptions, loadCombatants, maxHpAt, type EvolutionOption, loadPlayerParty, loadTypeChart, type Bag, type PartyRow } from '@/data/battleData';
+import { claimBattle, fetchPartyRows, recruitFromTicket, type BattleOutcome, type ClaimResult, type TeamReport } from '@/data/battles';
 import { finishDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
@@ -40,7 +35,7 @@ import { typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
 import { ReleasePicker } from '@/ui/battle/ReleasePicker';
 import { hasReleasable, removeAndCompact } from '@/battle/recruit';
-import { loadPartyInfo, releaseMember, type PartyMemberInfo } from '@/data/party';
+import { loadPartyInfo, type PartyMemberInfo } from '@/data/party';
 import { EvolutionScreen } from '@/ui/battle/EvolutionScreen';
 import type { TextKey } from '@/i18n';
 
@@ -85,6 +80,7 @@ type Phase =
 export function BattleScreen() {
   const enemiesInput = useGame((s) => s.enemies);
   const saveId = useGame((s) => s.saveId);
+  const ticket = useGame((s) => s.ticket);
   const endBattle = useGame((s) => s.endBattle);
   const duel = useGame((s) => s.duel);
   const t = useT();
@@ -118,8 +114,12 @@ export function BattleScreen() {
   const alive = useRef(true);
   /** Datos guardados de cada miembro, en el mismo orden que el equipo del motor (se reordena con los cambios). */
   const rows = useRef<PartyRow[]>([]);
-  const offers = useRef<Combatant[]>([]);
+  /** Rivales que piden unirse (tal y como los sorteó el servidor al cobrar el combate). */
+  const offers = useRef<{ index: number; c: Combatant }[]>([]);
   const offer = useRef<Combatant | null>(null);
+  const offerIndex = useRef(0);
+  /** Objetos gastados durante el combate: se descuentan de la mochila al cobrar. */
+  const itemsUsed = useRef<Record<string, number>>({});
   /** Posiciones del equipo que han subido de nivel en este combate (pueden evolucionar al terminar). */
   const leveled = useRef(new Set<number>());
   const [evolving, setEvolving] = useState<{ name: string; fromId: number; options: EvolutionOption[]; perform: (to: EvolutionOption) => Promise<void>; done: () => void } | null>(null);
@@ -291,7 +291,7 @@ export function BattleScreen() {
     if (left < 0) return;
     bag.current = { ...bag.current, [itemId]: left };
     setBagView(bag.current);
-    if (saveId) saveItemQuantity(saveId, itemId, left).catch((e) => console.error('[Combate] No se pudo guardar la mochila:', e));
+    itemsUsed.current[itemId] = (itemsUsed.current[itemId] ?? 0) + 1;
     void act({ kind: 'item', slot, itemId, target });
   };
 
@@ -451,23 +451,40 @@ export function BattleScreen() {
     }
   };
 
-  /** Guarda en Supabase la vida (y nivel/experiencia) de todo el equipo. `heal` = recuperación total. */
-  const persistParty = async (heal = false) => {
-    const s = battle.current;
-    if (!s) return;
-    const list = rows.current.map((r, i) => {
-      const c = s.teams.player[i]; // los reclutados en este combate no están en el motor: ya van con la vida llena
-      const hp = c ? (heal ? c.stats.hp : c.hp) : r.hp;
-      const status = c && !heal ? c.status : null; // tras la recuperación total no queda ningún estado
-      const heldItem = c ? (c.heldItem ?? null) : r.heldItem; // una baya consumida deja de estar equipada
-      rows.current[i] = { ...r, hp, status, heldItem };
-      return { id: r.id, level: r.level, exp: r.exp, hp, status, heldItem, friendship: rows.current[i].friendship };
+  /** Cómo ha acabado cada miembro del equipo (vida, estado y objeto equipado) para que el servidor lo guarde. */
+  const reportTeam = (shares: Set<number>): TeamReport[] => {
+    const st = battle.current!;
+    return rows.current.map((r, i) => {
+      const c = st.teams.player[i];
+      return { id: r.id, hp: c ? c.hp : r.hp, status: c ? c.status : r.status, heldItem: c ? (c.heldItem ?? null) : r.heldItem, shares: shares.has(i) };
     });
+  };
+
+  /** Vuelve a leer el equipo ya guardado por el servidor, manteniendo el orden que tiene en el combate. */
+  const syncRows = async () => {
+    if (!saveId) return;
     try {
-      await savePartyProgress(list);
+      const fresh = await fetchPartyRows(saveId);
+      rows.current = rows.current.map((r) => fresh.find((f) => f.id === r.id) ?? r);
     } catch (e) {
-      console.error('[Combate] No se pudo guardar el equipo:', e);
-      await say(tRef.current('battle.saveFailed'), 1200);
+      console.error('[Combate] No se pudo releer el equipo:', e);
+    }
+  };
+
+  /**
+   * Cobra el combate con su ticket: el servidor guarda el equipo y calcula las recompensas. Si falla (sin conexión,
+   * ticket caducado…) se avisa y se devuelve null: el combate termina sin recompensas.
+   */
+  const claim = async (outcome: BattleOutcome, shares: Set<number> = new Set()): Promise<ClaimResult | null> => {
+    if (!battle.current || !ticket) return null;
+    try {
+      const result = await claimBattle(ticket, outcome, reportTeam(shares), itemsUsed.current);
+      itemsUsed.current = {};
+      return result;
+    } catch (e) {
+      console.error('[Combate] No se pudo cobrar el combate:', e);
+      await say(tRef.current('battle.saveFailed'), 1500);
+      return null;
     }
   };
 
@@ -482,7 +499,8 @@ export function BattleScreen() {
       setPhase({ kind: 'busy' });
       await say(tRef.current('battle.lost'), 1500);
       await say(tRef.current('battle.blackout'), 1500);
-      await persistParty(true);
+      await claim('loss'); // el servidor cura a todo el equipo
+      await syncRows();
       setPhase({ kind: 'over', won: false });
       return;
     }
@@ -490,70 +508,68 @@ export function BattleScreen() {
     askReplacement();
   };
 
-  /** Victoria: experiencia para los activos que siguen en pie y, después, posibles reclutas. */
+  /** Victoria: el servidor reparte la experiencia, las esquirlas y el botín; aquí se cuenta lo que pasó. */
   const rewards = async () => {
     const s = battle.current!;
     setPhase({ kind: 'busy' });
     await say(tRef.current('battle.won'), 1000);
 
-    const defeated = s.teams.enemy.filter((e) => e.hp === 0);
     const sharers = [...Array(s.active.player).keys()].filter((i) => s.teams.player[i]?.hp > 0 && rows.current[i]);
-    const each = expShare(expForDefeated(defeated.map((e) => e.level)), sharers.length);
+    const result = await claim('win', new Set(sharers));
+    if (!result) {
+      setPhase({ kind: 'over', won: true });
+      return;
+    }
+
     for (const i of sharers) {
+      const m = result.members.find((x) => x.id === rows.current[i].id);
+      if (!m || m.expGain <= 0) continue;
       const name = viewRef.current!.player[i].name;
-      const result = applyExp(rows.current[i].level, rows.current[i].exp, each);
-      await say(tRef.current('battle.gainExp', { name, n: each }), 900);
-      const before = rows.current[i];
-      // Combatir juntos aumenta la amistad (un poco más al subir de nivel)
-      const friendship = Math.min(FRIENDSHIP_MAX, before.friendship + getSetting('friendship.per_win') + (result.gained > 0 ? getSetting('friendship.per_level_up') : 0));
-      rows.current[i] = { ...before, level: result.level, exp: result.exp, friendship };
-      if (result.gained > 0) {
+      await say(tRef.current('battle.gainExp', { name, n: m.expGain }), 900);
+      if (m.level > m.levelBefore) {
         leveled.current.add(i);
-        // Al subir de nivel los PS máximos aumentan y la diferencia se suma a los actuales
+        // Al subir de nivel los PS máximos aumentan; los PS actuales ya los calculó el servidor
         const c = s.teams.player[i];
         try {
-          const bonus = (await maxHpAt(before.speciesId, result.level)) - (await maxHpAt(before.speciesId, before.level));
+          const bonus = (await maxHpAt(rows.current[i].speciesId, m.level)) - (await maxHpAt(rows.current[i].speciesId, m.levelBefore));
           c.stats.hp += bonus;
-          c.hp += bonus;
         } catch (e) {
           console.error('[Combate] No se pudo calcular los PS del nuevo nivel:', e);
         }
+        c.hp = Math.min(c.stats.hp, m.hp);
         patchView((n) => {
-          n.player[i].level = result.level;
+          n.player[i].level = m.level;
           n.player[i].maxHp = c.stats.hp;
           n.player[i].hp = c.hp;
         });
-        await say(tRef.current('battle.levelUp', { name, level: result.level }), 1100);
+        await say(tRef.current('battle.levelUp', { name, level: m.level }), 1100);
       }
     }
-    await persistParty();
+    await syncRows();
 
-    // Esquirlas: cada rival derrotado deja algunas según su nivel
-    const earned = moneyForDefeated(defeated.map((e) => e.level));
-    if (earned > 0 && saveId) {
-      const total = useGame.getState().money + earned;
-      useGame.getState().setMoney(total);
-      await say(tRef.current('battle.money', { n: earned }), 800);
-      saveMoney(saveId, total).catch((e) => console.error('[Combate] No se pudo guardar el dinero:', e));
+    // Esquirlas
+    if (result.moneyEarned > 0) {
+      useGame.getState().setMoney(result.money);
+      await say(tRef.current('battle.money', { n: result.moneyEarned }), 800);
     }
 
-    // Botín: cada rival derrotado puede soltar objetos según su tabla
+    // Botín
+    const found = Object.entries(result.loot);
+    if (found.length > 0) {
+      for (const [id, n] of found) bag.current = { ...bag.current, [id]: (bag.current[id] ?? 0) + n };
+      setBagView(bag.current);
+      await say(tRef.current('battle.loot'), 800);
+      for (const [id, n] of found) await say(tRef.current('battle.lootItem', { n, item: tRef.current(`item.${id}` as TextKey) }), 900);
+    }
+
+    // Quién pide unirse lo ha sorteado el servidor (en un duelo nadie)
     try {
-      const ids = defeated.map((e) => e.speciesId);
-      const loot = rollLoot(ids, await loadDropTables(ids), Math.random);
-      const found = Object.entries(loot);
-      if (found.length > 0 && saveId) {
-        bag.current = await addToBag(saveId, bag.current, loot);
-        setBagView(bag.current);
-        await say(tRef.current('battle.loot'), 800);
-        for (const [id, n] of found) await say(tRef.current('battle.lootItem', { n, item: tRef.current(`item.${id}` as TextKey) }), 900);
-      }
+      const cs = await loadCombatants(result.offers.map((o) => ({ speciesId: o.speciesId, level: o.level })));
+      offers.current = result.offers.map((o, k) => ({ index: o.index, c: cs[k] }));
     } catch (e) {
-      console.error('[Combate] No se pudo repartir el botín:', e);
+      console.error('[Combate] No se pudo preparar a los reclutas:', e);
+      offers.current = [];
     }
-
-    // En un duelo el rival no se une al equipo
-    offers.current = duel ? [] : defeated.filter(() => Math.random() < getSetting('recruit.chance'));
     // Las evoluciones van antes de reclutar: usan los huecos tal y como estaban en el combate
     setPhase({ kind: 'busy' });
     await runEvolutions();
@@ -597,8 +613,9 @@ export function BattleScreen() {
   /** Pasa por los rivales que piden unirse; con el equipo lleno solo se avisa. */
   const nextOffer = async () => {
     for (;;) {
-      const o = offers.current.shift();
-      if (!o) {
+      const entry = offers.current.shift();
+      const o = entry?.c;
+      if (!entry || !o) {
         setPhase({ kind: 'busy' });
         setMessage(tRef.current('battle.won'));
         setPhase({ kind: 'over', won: true });
@@ -619,6 +636,7 @@ export function BattleScreen() {
         }
       }
       offer.current = o;
+      offerIndex.current = entry.index;
       const ask = tRef.current(full ? 'battle.recruitFullAsk' : 'battle.recruitAsk', { name: o.name, level: o.level });
       setMessage(ask);
       addLog(ask);
@@ -630,16 +648,17 @@ export function BattleScreen() {
   /** Con el equipo lleno: libera al elegido (su objeto vuelve a la mochila) y recluta al nuevo en la reserva. */
   const makeRoomAndRecruit = async (released: PartyMemberInfo) => {
     const o = offer.current;
-    if (!o || !saveId) return;
+    if (!o || !saveId || !ticket) return;
     setPhase({ kind: 'busy' });
     try {
-      await releaseMember(released.id);
-      rows.current = removeAndCompact(rows.current, released.id);
-      // Si llevaba un objeto equipado, ha vuelto a la mochila
+      // El servidor libera al elegido (su objeto vuelve a la mochila) y recluta al nuevo en la reserva
+      const res = await recruitFromTicket(ticket!, offerIndex.current, released.id);
+      const fresh = await fetchPartyRows(saveId);
+      rows.current = removeAndCompact(rows.current, released.id).map((r) => fresh.find((f) => f.id === r.id) ?? r);
+      const added = fresh.find((f) => f.id === res.id);
+      if (added) rows.current.push(added);
       bag.current = await loadBag(saveId);
       setBagView(bag.current);
-      const row = await recruitToParty(saveId, rows.current, o.speciesId, o.level);
-      rows.current.push(row);
       const msg = tRef.current('recruit.released', { released: released.name, name: o.name });
       await say(msg, 1800);
     } catch (e) {
@@ -650,7 +669,7 @@ export function BattleScreen() {
 
   const answerOffer = async (accept: boolean) => {
     const o = offer.current;
-    if (!o || !saveId) return;
+    if (!o || !saveId || !ticket) return;
     if (accept && rows.current.length >= MAX_TEAM) {
       setPhase({ kind: 'release', name: o.name, level: o.level, speciesId: o.speciesId });
       return;
@@ -658,7 +677,9 @@ export function BattleScreen() {
     setPhase({ kind: 'busy' });
     if (accept) {
       try {
-        const row = await recruitToParty(saveId, rows.current, o.speciesId, o.level);
+        const res = await recruitFromTicket(ticket, offerIndex.current);
+        const row = (await fetchPartyRows(saveId)).find((f) => f.id === res.id);
+        if (!row) throw new Error('No se encontró al nuevo miembro.');
         rows.current.push(row);
         await say(
           row.slot < PLAYER_ACTIVE ? tRef.current('battle.recruited', { name: o.name }) : tRef.current('battle.recruitedReserve', { name: o.name }),
@@ -697,7 +718,7 @@ export function BattleScreen() {
   const flee = async () => {
     setPhase({ kind: 'busy' });
     await say(tRef.current('battle.fled'), 900);
-    await persistParty();
+    await claim('flee');
     endBattle();
   };
 

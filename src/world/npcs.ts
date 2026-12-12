@@ -146,7 +146,7 @@ export const ALDEA_NPCS: NpcDef[] = [
     facing: 2,
     when: () => true,
     talk: (f) => (f.lumen_duel_done ? LUMEN_AGAIN : LUMEN_FIRST),
-    duel: (f) => (f.lumen_duel_done ? null : { enemies: [{ speciesId: 133, level: 6 }], onWin: LUMEN_WON, onLose: LUMEN_LOST }),
+    duel: (f) => (f.lumen_duel_done ? null : { id: 'lumen', onWin: LUMEN_WON, onLose: LUMEN_LOST }),
   },
   {
     id: 'ardan-aldea',

@@ -249,16 +249,6 @@ export async function loadPlayerParty(saveId: string): Promise<{ combatants: Com
   return { combatants, rows };
 }
 
-/** Guarda nivel, experiencia y vida de varios miembros del equipo. */
-export async function savePartyProgress(rows: Pick<PartyRow, 'id' | 'level' | 'exp' | 'hp' | 'status' | 'heldItem' | 'friendship'>[]): Promise<void> {
-  const db = client();
-  const results = await Promise.all(
-    rows.map((r) => db.from('party_members').update({ level: r.level, exp: r.exp, current_hp: r.hp, status: r.hp > 0 ? r.status : null, held_item: r.heldItem, friendship: r.friendship }).eq('id', r.id)),
-  );
-  const failed = results.find((r) => r.error);
-  if (failed?.error) throw new Error(failed.error.message);
-}
-
 /** Añade un Pokémon al primer hueco libre del equipo (0-3 activos, luego 4-7 reserva). */
 export async function recruitToParty(saveId: string, current: PartyRow[], speciesId: number, level: number, db: SupabaseClient = client()): Promise<PartyRow> {
   const taken = new Set(current.map((r) => r.slot));
@@ -273,30 +263,6 @@ export async function recruitToParty(saveId: string, current: PartyRow[], specie
     .single();
   if (error) throw new Error(error.message);
   return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp, status: null, nickname: null, heldItem: null, friendship: getSetting('friendship.start') };
-}
-
-// ---------- Encuentros salvajes ----------
-
-let wildPool: Promise<number[]> | null = null;
-
-/** Especies que pueden aparecer salvajes en el prado: formas básicas de las tres primeras generaciones, sin legendarios. */
-function loadWildPool(): Promise<number[]> {
-  wildPool ??= (async () => {
-    const { data, error } = await client()
-      .from('species')
-      .select('id')
-      .eq('evolution_stage', 1)
-      .lte('id', 386)
-      .eq('is_legendary', false)
-      .eq('is_mythical', false)
-      .limit(500);
-    if (error) throw new Error(error.message);
-    return data.map((r) => r.id);
-  })().catch((e) => {
-    wildPool = null;
-    throw e;
-  });
-  return wildPool;
 }
 
 /**
@@ -318,18 +284,6 @@ export async function healParty(saveId: string): Promise<number> {
     }),
   );
   return healed.reduce<number>((a, b) => a + b, 0);
-}
-
-/** De 1 a 3 Pokémon salvajes, con el nivel de la zona (por defecto 3-6). */
-export async function rollWildEncounter(levels: { min: number; max: number } = { min: 3, max: 6 }): Promise<Combatant[]> {
-  const pool = await loadWildPool();
-  const roll = Math.random();
-  const count = roll < 0.55 ? 1 : roll < 0.9 ? 2 : 3;
-  const specs = Array.from({ length: count }, () => ({
-    speciesId: pool[Math.floor(Math.random() * pool.length)],
-    level: levels.min + Math.floor(Math.random() * (levels.max - levels.min + 1)),
-  }));
-  return loadCombatants(specs);
 }
 
 /** PS máximos de una especie a cierto nivel (para sumar la diferencia al subir de nivel). */

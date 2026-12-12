@@ -23,6 +23,8 @@ interface GameState {
   notice: string | null;
   /** Enemigos del combate en curso (null fuera de combate). */
   enemies: Combatant[] | null;
+  /** Ticket del combate en curso: lo emite el servidor y es lo que permite cobrar las recompensas. */
+  ticket: string | null;
   /** Esquirlas: la moneda del juego. */
   money: number;
   setMoney: (money: number) => void;
@@ -35,7 +37,7 @@ interface GameState {
   /** Duelo guionizado en curso (un combate contra un rival fijo que reacciona con un guion al terminar). */
   duel: { onWin: Script; onLose: Script } | null;
   setDuel: (duel: { onWin: Script; onLose: Script } | null) => void;
-  startBattle: (enemies: Combatant[]) => void;
+  startBattle: (enemies: Combatant[], ticket: string) => void;
   endBattle: () => void;
   setScreen: (screen: Screen) => void;
   setStarter: (id: number) => void;
@@ -55,6 +57,7 @@ export const useGame = create<GameState>((set) => ({
   setHeroName: (heroName) => set({ heroName }),
   notice: null,
   enemies: null,
+  ticket: null,
   money: 0,
   setMoney: (money) => set({ money }),
   shopOpen: false,
@@ -63,8 +66,8 @@ export const useGame = create<GameState>((set) => ({
   setTeamOpen: (teamOpen) => set({ teamOpen }),
   duel: null,
   setDuel: (duel) => set({ duel }),
-  startBattle: (enemies) => set({ enemies, screen: 'battle' }),
-  endBattle: () => set({ enemies: null, screen: 'world' }),
+  startBattle: (enemies, ticket) => set({ enemies, ticket, screen: 'battle' }),
+  endBattle: () => set({ enemies: null, ticket: null, screen: 'world' }),
   setScreen: (screen) => set({ screen }),
   setStarter: (starterId) => set({ starterId }),
   setSaveId: (saveId) => set({ saveId }),
