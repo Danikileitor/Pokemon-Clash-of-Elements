@@ -1,4 +1,4 @@
-import { healParty } from '@/data/battleData';
+import { healPartyOnServer } from '@/data/itemsServer';
 import { playScript } from '@/game/dialogue';
 import { sfx } from '@/game/sfx';
 import { useGame } from '@/game/store';
@@ -19,7 +19,7 @@ export async function healTeam(scripts: HealScripts): Promise<void> {
   if (!saveId || healing) return;
   healing = true;
   try {
-    const changed = await healParty(saveId);
+    const changed = await healPartyOnServer(saveId);
     if (changed > 0) sfx.cue('heal');
     await playScript(changed > 0 ? scripts.healed : scripts.fine);
   } catch (e) {

@@ -25,7 +25,8 @@ import { ITEMS, itemById } from '@/battle/items';
 import { AILMENT_FX, TYPE_FX, aura, burst, projectile, type Point } from '@/ui/battle/effects';
 import { sfx } from '@/game/sfx';
 import { playCry, preloadCries } from '@/game/cries';
-import { evolveMember, loadBag, loadEvolutionOptions, loadCombatants, maxHpAt, type EvolutionOption, loadPlayerParty, loadTypeChart, type Bag, type PartyRow } from '@/data/battleData';
+import { loadBag, loadEvolutionOptions, loadCombatants, maxHpAt, type EvolutionOption, loadPlayerParty, loadTypeChart, type Bag, type PartyRow } from '@/data/battleData';
+import { evolveOnServer } from '@/data/itemsServer';
 import { claimBattle, fetchPartyRows, recruitFromTicket, type BattleOutcome, type ClaimResult, type TeamReport } from '@/data/battles';
 import { finishDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
@@ -595,7 +596,7 @@ export function BattleScreen() {
           fromId: row.speciesId,
           options,
           perform: async (to) => {
-            const hp = await evolveMember(row, to.id);
+            const { hp } = await evolveOnServer(row.id, to.id);
             rows.current[i] = { ...row, speciesId: to.id, hp };
             const c = battle.current?.teams.player[i];
             if (c) c.hp = hp;

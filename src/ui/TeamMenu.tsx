@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
 import { wantsTouchControls } from '@/game/touch';
 import { dialogueActive } from '@/game/dialogue';
-import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveHeldItem, saveMemberState, saveMoveOrder, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
-import { evolveMember, loadBag, loadItemEvolutionOptions, loadMemberMoves, saveItemQuantity, type Bag, type EvolutionOption } from '@/data/battleData';
+import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveMoveOrder, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
+import { loadBag, loadItemEvolutionOptions, loadMemberMoves, type Bag, type EvolutionOption } from '@/data/battleData';
+import { equipItem, evolveOnServer, useItemOn } from '@/data/itemsServer';
 import type { BattleMove } from '@/battle/engine';
 import { EVOLUTION_ITEMS, HELD_ITEMS, ITEMS, MATERIALS } from '@/battle/items';
 import { FRIENDSHIP_MAX } from '@/battle/evolution';
@@ -126,11 +127,14 @@ export function TeamMenu() {
     const { hp, status } = next;
     const left = bag[def.id] - 1;
     setBusy(true);
+    // Se ve al instante (vista previa) y el servidor confirma el resultado real
     setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, hp, status } : m)));
     setBag((b) => ({ ...b, [def.id]: left }));
     if (left <= 0) setItem(null);
     try {
-      await Promise.all([saveMemberState(member.id, { hp, status }), saveItemQuantity(saveId, def.id, left)]);
+      const res = await useItemOn(member.id, def.id);
+      setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, hp: res.hp, status: res.status } : m)));
+      setBag((b) => ({ ...b, [def.id]: res.quantity }));
     } catch (e) {
       setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
       await reload();
@@ -211,11 +215,8 @@ export function TeamMenu() {
     setBag(nextBag);
     setParty((p) => p && p.map((m) => (m.id === member.id ? { ...m, heldItem: itemId } : m)));
     try {
-      await saveHeldItem(member.id, itemId);
-      const saves: Promise<void>[] = [];
-      if (itemId) saves.push(saveItemQuantity(saveId, itemId, nextBag[itemId]));
-      if (old) saves.push(saveItemQuantity(saveId, old, nextBag[old]));
-      await Promise.all(saves);
+      const res = await equipItem(member.id, itemId);
+      setBag((b) => ({ ...b, ...res.items }));
     } catch (e) {
       setError(t('team.saveError', { error: e instanceof Error ? e.message : String(e) }));
       await reload();
@@ -241,11 +242,10 @@ export function TeamMenu() {
           options={evolving.options}
           perform={async (to) => {
             const m = evolving.member;
-            await evolveMember({ id: m.id, slot: m.slot, speciesId: m.speciesId, level: m.level, exp: m.exp, hp: m.hp, status: m.status, nickname: m.nickname, heldItem: m.heldItem, friendship: m.friendship }, to.id);
-            const left = (bag[evolving.itemId] ?? 1) - 1; // el objeto se gasta al completarse la evolución
-            await saveItemQuantity(saveId, evolving.itemId, left);
-            setBag((b) => ({ ...b, [evolving.itemId]: left }));
-            if (left <= 0) setItem(null);
+            // El servidor comprueba que la evolución es posible y gasta el objeto al completarla
+            const res = await evolveOnServer(m.id, to.id, evolving.itemId);
+            setBag((b) => ({ ...b, ...res.items }));
+            if ((res.items[evolving.itemId] ?? 0) <= 0) setItem(null);
           }}
           onDone={() => {
             setEvolving(null);

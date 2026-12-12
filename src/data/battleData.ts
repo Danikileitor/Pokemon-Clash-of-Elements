@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { localName, type NameSet } from '@/data/names';
 import { autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evolution';
-import { STARTER_KIT } from '@/battle/items';
+import { ensureBag } from '@/data/itemsServer';
 import { applyMoveOrder } from '@/battle/moveOrder';
 import type { DropRow } from '@/battle/loot';
 import {
@@ -265,27 +265,6 @@ export async function recruitToParty(saveId: string, current: PartyRow[], specie
   return { id: data.id, slot, speciesId, level, exp, hp: combatant.stats.hp, status: null, nickname: null, heldItem: null, friendship: getSetting('friendship.start') };
 }
 
-/**
- * Cura a todo el equipo: PS al máximo y sin estados (también a los debilitados).
- * Devuelve cuántos Pokémon necesitaban cuidados.
- */
-export async function healParty(saveId: string): Promise<number> {
-  const db = client();
-  const { data, error } = await db.from('party_members').select('id, species_id, level, current_hp, status').eq('save_id', saveId);
-  if (error) throw new Error(error.message);
-  const healed = await Promise.all(
-    data.map(async (m) => {
-      const max = await maxHpAt(m.species_id, m.level);
-      // current_hp nulo = PS al máximo
-      if ((m.current_hp === null || m.current_hp >= max) && !m.status) return 0;
-      const { error: e } = await db.from('party_members').update({ current_hp: max, status: null }).eq('id', m.id);
-      if (e) throw new Error(e.message);
-      return 1;
-    }),
-  );
-  return healed.reduce<number>((a, b) => a + b, 0);
-}
-
 /** PS máximos de una especie a cierto nivel (para sumar la diferencia al subir de nivel). */
 export async function maxHpAt(speciesId: number, level: number): Promise<number> {
   const { data, error } = await client().from('species').select('hp').eq('id', speciesId).single();
@@ -325,42 +304,16 @@ export async function loadItemEvolutionOptions(speciesId: number, itemId: string
   return toOptions(itemEvolutions(await loadEvolutionRows(speciesId), itemId));
 }
 
-/**
- * Evoluciona a un miembro del equipo: cambia su especie (mote, nivel y experiencia se conservan). Sus PS
- * máximos suben y la diferencia se suma a los actuales. Devuelve los PS nuevos.
- */
-export async function evolveMember(row: PartyRow, toSpeciesId: number): Promise<number> {
-  const [oldMax, newMax] = await Promise.all([maxHpAt(row.speciesId, row.level), maxHpAt(toSpeciesId, row.level)]);
-  const hp = row.hp > 0 ? Math.min(newMax, row.hp + Math.max(0, newMax - oldMax)) : 0;
-  const { error } = await client().from('party_members').update({ species_id: toSpeciesId, current_hp: hp }).eq('id', row.id);
-  if (error) throw new Error(error.message);
-  return hp;
-}
-
 // ---------- Mochila ----------
 
 export type Bag = Record<string, number>;
 
-/** Cantidades de cada objeto. Si la partida aún no tiene mochila se le da el kit inicial. */
+/** Cantidades de cada objeto. Si la partida aún no tiene mochila, el servidor le da el kit inicial. */
 export async function loadBag(saveId: string): Promise<Bag> {
-  const db = client();
-  const { data, error } = await db.from('save_items').select('item_id, quantity').eq('save_id', saveId);
+  await ensureBag(saveId);
+  const { data, error } = await client().from('save_items').select('item_id, quantity').eq('save_id', saveId);
   if (error) throw new Error(error.message);
-  if (data.length === 0) {
-    const rows = Object.entries(STARTER_KIT).map(([item_id, quantity]) => ({ save_id: saveId, item_id, quantity }));
-    const ins = await db.from('save_items').insert(rows);
-    if (ins.error) throw new Error(ins.error.message);
-    return { ...STARTER_KIT };
-  }
   return Object.fromEntries(data.map((r) => [r.item_id, r.quantity]));
-}
-
-/** Guarda la cantidad que queda de un objeto. */
-export async function saveItemQuantity(saveId: string, itemId: string, quantity: number): Promise<void> {
-  const { error } = await client()
-    .from('save_items')
-    .upsert({ save_id: saveId, item_id: itemId, quantity }, { onConflict: 'save_id,item_id' });
-  if (error) throw new Error(error.message);
 }
 
 // ---------- Botín ----------
@@ -375,12 +328,4 @@ export async function loadDropTables(speciesIds: number[]): Promise<DropRow[]> {
     .in('species_id', ids);
   if (error) throw new Error(error.message);
   return data.map((r) => ({ speciesId: r.species_id, itemId: r.item_id, chance: Number(r.chance), minQty: r.min_qty, maxQty: r.max_qty }));
-}
-
-/** Suma objetos a la mochila (en Supabase) y devuelve las cantidades resultantes. */
-export async function addToBag(saveId: string, current: Bag, loot: Record<string, number>): Promise<Bag> {
-  const next: Bag = { ...current };
-  const entries = Object.entries(loot);
-  await Promise.all(entries.map(([id, qty]) => saveItemQuantity(saveId, id, (next[id] = (current[id] ?? 0) + qty))));
-  return next;
 }

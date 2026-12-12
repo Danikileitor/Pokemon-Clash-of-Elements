@@ -72,12 +72,6 @@ async function loadAbilities(speciesIds: number[]): Promise<Map<number, { name: 
   return out;
 }
 
-/** Equipa (o quita, con null) el objeto de un miembro del equipo. */
-export async function saveHeldItem(id: string, itemId: string | null): Promise<void> {
-  const { error } = await client().from('party_members').update({ held_item: itemId }).eq('id', id);
-  if (error) throw new Error(error.message);
-}
-
 /** Equipo guardado, ordenado por hueco (0-3 activos, 4-7 reserva). */
 export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> {
   const db = client();
@@ -126,15 +120,6 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
       hp: Math.max(0, Math.min(r.current_hp, calcStats({ hp: sp.hp, attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 }, r.level).hp)),
     };
   });
-}
-
-/** Guarda la vida y el estado alterado de un miembro del equipo. */
-export async function saveMemberState(id: string, state: { hp: number; status: Ailment | null }): Promise<void> {
-  const { error } = await client()
-    .from('party_members')
-    .update({ current_hp: state.hp, status: state.hp > 0 ? state.status : null })
-    .eq('id', id);
-  if (error) throw new Error(error.message);
 }
 
 /** Pone o quita el mote de un miembro del equipo (vacío = vuelve al nombre de la especie). */
