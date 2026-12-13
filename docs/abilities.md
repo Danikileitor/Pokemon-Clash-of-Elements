@@ -44,7 +44,7 @@ La IA enemiga no elige un movimiento que el rival anula, porque calcula el daño
 
 ## Al entrar en combate
 
-- **Intimidación** (`intimidate`): baja 1 etapa el Ataque de todos los rivales activos. Se activa al empezar el combate (del más rápido al más lento), al cambiar de Pokémon y al sustituir a un caído. Lo frenan Cuerpo puro, Humo blanco y Corte fuerte.
+- **Intimidación** (`intimidate`): baja 1 etapa el Ataque de todos los rivales activos. Se activa al empezar el combate (del más rápido al más lento), al cambiar de Pokémon y al sustituir a un caído. Lo frenan Cuerpo puro, Humo blanco, Corte fuerte y Foco interno.
 
 ## Contacto (solo ataques físicos)
 
@@ -55,7 +55,7 @@ La IA enemiga no elige un movimiento que el rival anula, porque calcula el daño
 ## Estados y estadísticas
 
 - **Inmunidad a estados:** Flexibilidad (parálisis), Inmunidad (veneno), Insomnio y Espíritu vital (sueño), Velo agua (quemadura), Armadura magma (congelación), Ritmo propio (confusión).
-- **Foco interno** (`inner-focus`): ignora el retroceso.
+- **Foco interno** (`inner-focus`): ignora el retroceso y la bajada de Ataque de Intimidación (otras bajadas, como Gruñido, sí le afectan).
 - **Cuerpo puro / Humo blanco** (`clear-body`, `white-smoke`): ninguna bajada de estadística de un rival. **Corte fuerte** (`hyper-cutter`): solo el Ataque. **Vista lince** (`keen-eye`): solo la Precisión, e ignora las subidas de evasión del rival. Las bajadas que se causa uno mismo no se frenan.
 - **Sincronía** (`synchronize`): la parálisis, quemadura o veneno que le provocan se devuelven a quien los causó.
 
@@ -81,4 +81,3 @@ La IA enemiga no elige un movimiento que el rival anula, porque calcula el daño
 - No hay clima, así que las habilidades que dependen de él no están.
 - Un golpe de varios impactos se anula entero si el rival lo absorbe; el contacto se evalúa una vez por rival, no por impacto.
 - Las absorciones solo cuentan contra movimientos que hacen daño.
-- Foco interno solo ignora el retroceso (no Intimidación).

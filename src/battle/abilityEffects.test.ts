@@ -36,8 +36,8 @@ describe('habilidades: al entrar en combate', () => {
     expect(state.teams.player[0].stages.attack).toBe(-1);
   });
 
-  it('Cuerpo Puro, Humo Blanco y Corte Fuerte lo frenan; Vista Lince no', () => {
-    for (const [ab, blocked] of [['clear-body', true], ['white-smoke', true], ['hyper-cutter', true], ['keen-eye', false]] as const) {
+  it('Cuerpo Puro, Humo Blanco, Corte Fuerte y Foco interno lo frenan; Vista Lince no', () => {
+    for (const [ab, blocked] of [['clear-body', true], ['white-smoke', true], ['hyper-cutter', true], ['inner-focus', true], ['keen-eye', false]] as const) {
       const state = createBattle([withAbility(mon('A', [move('x')]), 'intimidate')], [withAbility(mon('B', [move('x')]), ab)]);
       const ev = enterAll(state);
       expect(state.teams.enemy[0].stages.attack).toBe(blocked ? 0 : -1);
@@ -132,6 +132,8 @@ describe('habilidades: estados y bajadas de estadísticas', () => {
   it('las bajadas de un rival se frenan, las propias no', () => {
     const growl = move('gruñido', { category: 'status', power: null, effects: effects({ statChanges: [{ stat: 'attack', change: -1 }], statChance: 100 }) });
     for (const ab of ['clear-body', 'white-smoke', 'hyper-cutter']) expect(run(A(), B(ab), growl).foe.stages.attack, ab).toBe(0);
+    // Foco interno solo para la Intimidación: un Gruñido sí le baja el Ataque
+    expect(run(A(), B('inner-focus'), growl).foe.stages.attack).toBe(-1);
     expect(run(A(), B('hyper-cutter'), move('x', { category: 'status', power: null, effects: effects({ statChanges: [{ stat: 'defense', change: -1 }], statChance: 100 }) })).foe.stages.defense).toBe(-1);
     expect(run(A(), B('keen-eye'), move('x', { category: 'status', power: null, effects: effects({ statChanges: [{ stat: 'accuracy', change: -1 }], statChance: 100 }) })).foe.stages.accuracy).toBe(0);
     // un movimiento que baja la defensa del propio usuario no se frena

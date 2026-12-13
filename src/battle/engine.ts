@@ -429,12 +429,12 @@ function applyAilment(
 
 /** Sube o baja una estadística; devuelve si cambió algo. */
 function changeStage(
-  state: BattleState, side: Side, slot: number, stat: StageStat, change: number, events: BattleEvent[], fromFoe = false,
+  state: BattleState, side: Side, slot: number, stat: StageStat, change: number, events: BattleEvent[], fromFoe: false | 'move' | 'intimidate' = false,
 ): boolean {
   const c = state.teams[side][slot];
   if (!isAlive(c) || change === 0) return false;
-  // Cuerpo Puro, Humo Blanco, Corte Fuerte y Vista Lince frenan las bajadas que causa un rival
-  if (fromFoe && change < 0 && (has(c, 'clear-body', 'white-smoke') || (has(c, 'hyper-cutter') && stat === 'attack') || (has(c, 'keen-eye') && stat === 'accuracy'))) {
+  // Cuerpo Puro y Humo Blanco frenan toda bajada de un rival; Corte Fuerte, la del Ataque; Foco interno, solo la de Intimidación; Vista Lince, la de Precisión
+  if (fromFoe && change < 0 && (has(c, 'clear-body', 'white-smoke') || (has(c, 'hyper-cutter') && stat === 'attack') || (has(c, 'inner-focus') && fromFoe === 'intimidate') || (has(c, 'keen-eye') && stat === 'accuracy'))) {
     events.push(abilityEvent(c, side, slot, 'immune'));
     return false;
   }
@@ -684,7 +684,7 @@ export function entryEvents(state: BattleState, side: Side, slot: number): Battl
   const targets = liveActive(state, foe);
   if (targets.length === 0) return events;
   events.push(abilityEvent(c, side, slot, 'trigger'));
-  for (const t of targets) changeStage(state, foe, t, 'attack', -1, events, true);
+  for (const t of targets) changeStage(state, foe, t, 'attack', -1, events, 'intimidate');
   return events;
 }
 
@@ -879,7 +879,7 @@ export function performAction(
       }
       if (fx.statChanges.length && fx.statTarget === 'target') {
         const chance = grace(fx.statChance || 100);
-        if (rng() * 100 < chance) for (const c of fx.statChanges) if (changeStage(state, t.side, t.slot, c.stat, c.change, events, !self)) acted = true;
+        if (rng() * 100 < chance) for (const c of fx.statChanges) if (changeStage(state, t.side, t.slot, c.stat, c.change, events, self ? false : 'move')) acted = true;
       }
     }
   }
