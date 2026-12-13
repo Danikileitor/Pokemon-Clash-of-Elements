@@ -38,15 +38,28 @@ import {
 } from '@/story/chapter1';
 
 import {
+  BOREAL_VIGIAS_END,
+  BOREAL_VIGIAS_FIRST,
+  BOREAL_VIGIAS_TRIAL,
   CEFIRA_AGAIN,
   CEFIRA_FAILED,
   CEFIRA_FINE,
   CEFIRA_FIRST,
   CEFIRA_HEALED,
+  CIERZO_AFTER,
+  CIERZO_END,
+  CIERZO_FIRST,
+  CIERZO_WAIT,
+  CRESTA_CHALLENGE,
+  CRESTA_LOST,
+  CRESTA_PASS,
   CRESTA_TALK,
+  CRESTA_WON,
   GARRA_VIGIAS,
   GARRA_VIGIAS_AGAIN,
+  MIRADOR_VISION,
   NIMBO_TALK,
+  VIGIAS_ARRIVAL,
 } from '@/story/chapter3';
 
 export type Flags = Record<string, boolean>;
@@ -213,7 +226,41 @@ export const VIGIAS_NPCS: NpcDef[] = [
     heals: { healed: CEFIRA_HEALED, fine: CEFIRA_FINE, failed: CEFIRA_FAILED },
   },
   { id: 'nimbo-vigias', speciesId: 333, tx: 20, tz: 14, facing: 0, when: () => true, talk: () => NIMBO_TALK }, // Swablu
-  { id: 'cresta-vigias', speciesId: 22, tx: 17, tz: 7, facing: 6, when: () => true, talk: () => CRESTA_TALK }, // Fearow
+  {
+    id: 'boreal-vigias',
+    speciesId: 17, // Pidgeotto
+    tx: 12,
+    tz: 12,
+    facing: 2,
+    when: (f) => !!f.vigias_arrived,
+    talk: (f) => (f.chapter3_done ? BOREAL_VIGIAS_END : f.vigias_trial_done ? BOREAL_VIGIAS_TRIAL : BOREAL_VIGIAS_FIRST),
+  },
+  {
+    id: 'cierzo-vigias',
+    speciesId: 227, // Skarmory
+    tx: 11,
+    tz: 7,
+    facing: 2,
+    when: (f) => !!f.vigias_arrived,
+    talk: (f) => (f.chapter3_done ? CIERZO_END : f.vigias_trial_done ? CIERZO_AFTER : f.met_cierzo ? CIERZO_WAIT : CIERZO_FIRST),
+  },
+  {
+    // Cresta cierra la escalera del Mirador hasta superar la Prueba del Aire.
+    id: 'cresta-guardia',
+    speciesId: 22, // Fearow
+    tx: 14,
+    tz: 7,
+    facing: 4,
+    when: (f) => !f.vigias_trial_done,
+    talk: (f) => (f.met_cierzo ? CRESTA_CHALLENGE : CRESTA_TALK),
+    duel: (f) => (f.met_cierzo && !f.vigias_trial_done ? { id: 'cresta', onWin: CRESTA_WON, onLose: CRESTA_LOST } : null),
+  },
+  { id: 'cresta-vigias', speciesId: 22, tx: 17, tz: 7, facing: 6, when: (f) => !!f.vigias_trial_done, talk: () => CRESTA_PASS },
 ];
 
-export const VIGIAS_TRIGGERS: TriggerDef[] = [];
+export const VIGIAS_TRIGGERS: TriggerDef[] = [
+  // Al llegar al Paso, Boreal sale al encuentro
+  { id: 'vigias-llegada', tx0: 1, tx1: 3, tz0: 11, tz1: 13, when: (f) => !f.vigias_arrived, script: VIGIAS_ARRIVAL },
+  // El Mirador de los Vientos: solo después de la Prueba del Aire
+  { id: 'mirador-vision', tx0: 7, tx1: 21, tz0: 1, tz1: 5, when: (f) => !!f.vigias_trial_done && !f.mirador_done, script: MIRADOR_VISION },
+];

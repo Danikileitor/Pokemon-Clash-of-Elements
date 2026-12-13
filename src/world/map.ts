@@ -187,7 +187,7 @@ export const VIGIAS = parseMap('Paso de los Vigías', [
   '#ooooo=================ooooo#',
   '#ooooo===F=========F===ooooo#',
   '#oooooT===============Tooooo#',
-  '#oooooFTFTFTF:::FTFTFTFooooo#',
+  '#oooooFTFTFTFT:TFTFTFTFooooo#',
   '#============:::============#',
   '#==WWWW=====F:::F=====WWWW==#',
   '#==WWWW==T===:::===T==WWWW==#',

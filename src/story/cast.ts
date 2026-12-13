@@ -26,4 +26,6 @@ export const CAST: Record<SpeakerId, Speaker> = {
   cefira: { name: L('Céfira', 'Zephyra'), speciesId: 334 }, // Altaria, la curandera del Paso
   nimbo: { name: L('Nimbo', 'Nimbus'), speciesId: 333 }, // Swablu, aprendiz de Vigía
   cresta: { name: L('Cresta', 'Crest'), speciesId: 22 }, // Fearow, guardiana del Mirador
+  cierzo: { name: L('Cierzo', 'Gale'), speciesId: 227 }, // Skarmory, el Alto Vigía
+  articuno: { name: L('Articuno', 'Articuno'), speciesId: 144 }, // la Escarcha Eterna
 };

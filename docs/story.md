@@ -74,6 +74,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Céfira** | Altaria | Curandera del Paso de los Vigías. Cura con canto: «el aire sabe llevar una nota hasta donde duele». Formal y serena. |
 | **Nimbo** | Swablu | Aprendiz de Vigía. Sueña con subir al Mirador y oír a las Aves con sus propias plumas. |
 | **Cresta** | Fearow | Guardiana del acceso al Mirador de los Vientos: solo pasa quien autoriza el Alto Vigía. |
+| **Cierzo** | Skarmory | Alto Vigía del Paso. Austero, de frases cortas y secas. Cien años esperando que el cielo responda: «no te pido que ganes; te pido que no te quiebres». |
 | **Cenizo** | Houndour | Vigía del camino del este. Desconfía de la niebla quieta. |
 | **Chispa** | Magby | Cría de la Aldea. Sueña con ser tan fuerte como Ardan. |
 | **Los Seis Guardianes** | Moltres, Articuno, Zapdos, Entei, Suicune, Raikou | Cada uno tiene su santuario y su prueba (ver actos). |
@@ -124,13 +125,13 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 | **Sendero de las Brasas** | Norte → Prado Albor. Sur → Aldea de Ceniza (se abre con `circle_reached`). |
 | **Aldea de Ceniza** | Norte → Sendero de las Brasas. Este → Camino de Escarcha (se abre con `chapter2_done`; antes, la niebla). Sin encuentros salvajes en la aldea. |
 | **Camino de Escarcha** | Oeste → Aldea de Ceniza. Este → Paso de los Vigías (se abre con `chapter2_done`). Nieve y roca; salvajes de hielo y voladores (niveles 8–11). |
-| **Paso de los Vigías** | Oeste → Camino de Escarcha. Pueblo de piedra, torres y estandartes azules, con el Mirador de los Vientos al norte (tras el parapeto). Sin encuentros salvajes. |
+| **Paso de los Vigías** | Oeste → Camino de Escarcha. Pueblo de piedra, torres y estandartes azules, con el Mirador de los Vientos al norte (tras la escalera que guarda Cresta hasta la Prueba del Aire). Sin encuentros salvajes. |
 
 ### Banderas de historia (se guardan en la partida)
 
 `prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`,
 `met_garra`, `met_savia`, `met_brasa`, `lumen_duel_done`, `ardan_spoke`, `met_ambar`, `altar_done`, `chapter2_done`,
-`met_garra_vigias`, `met_cefira`.
+`met_garra_vigias`, `met_cefira`, `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done`, `chapter3_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -139,6 +140,14 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 3. **Ardan.** Hasta medirse con Lumen, se niega a hablar. Después cuenta el origen de las Bestias (tres sombras que ardieron en la Torre Ceniza) y manda al Eco al **Altar de la Llama**.
 4. **El Altar.** Entei habla: las Bestias sostienen el mundo desde abajo; los de arriba creen que no pesan. Desde las alturas, una llama lejana (Moltres) responde sin ser oída. Entei no pide odiar a las Aves: «escúchalas igual que me has escuchado a mí».
 5. **Cierre.** «El Eco ha oído a las Bestias. Falta oír a las Aves.» **«Continuará…»**: el siguiente capítulo es el Paso de los Vigías.
+
+## 4c. Capítulo 3 — «El Paso de los Vigías» (guion de escenas)
+
+1. **La llegada.** La Voz presenta el Paso, un pueblo de torres que «no guardan tesoros: guardan el cielo». Boreal, que lleva toda la mañana sobrevolando el valle, sale al encuentro y manda al Eco con el Alto Vigía.
+2. **Cierzo.** Austero y escueto: «los Vigías no abrimos el Mirador a quien no ha demostrado que sabe sostenerse en el aire». El jugador elige su respuesta (venir a oír, o venir de parte de las Bestias; en el segundo caso Cierzo reconoce el nombre de Entei). Impone la **Prueba del Aire**: un combate contra Cresta. «No te pido que ganes: te pido que no te quiebres.»
+3. **Cresta.** Guarda la escalera del Mirador (un guardia que bloquea el paso entre dos torres). El duelo (Spearow nivel 11 y Taillow nivel 10, sin huida ni reclutamiento) se puede ganar o perder: Cresta deja pasar igualmente. Tras él se aparta y se queda a un lado de la escalera.
+4. **El Mirador de los Vientos.** Habla **Articuno**: las Aves nacieron con el viento y miran desde arriba; «quien mira desde arriba ve cada grieta antes de que se abra… y no puede cerrarla». Reconoce que oyó a Entei hace un siglo y no respondió: «callar también pesa». Pide al Eco que escuche a las Bestias como las ha escuchado a ellas.
+5. **Cierre.** Un trueno sin nubes rueda desde el este (Zapdos). «El Eco ha oído a las Bestias y a las Aves. Ahora viene lo más difícil: que ellos se oigan entre sí.» **«Continuará…»** El acto II son los seis santuarios.
 
 ## 5. Guía de estilo para los textos
 

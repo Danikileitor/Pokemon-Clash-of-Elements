@@ -256,6 +256,7 @@ segundo, el tercero vuelve a 0.
 | 0.43.0 | Capítulo 3 (1/4): el Camino de Escarcha, una ruta de nieve y roca entre la Aldea de Ceniza y el Paso de los Vigías. La salida este de la aldea se abre con el final del capítulo 2. Salvajes de hielo y voladores (niveles 8–11, ajustables en el panel) elegidos por el servidor; casilla de nieve nueva con encuentros. El extremo este queda cerrado por la ventisca hasta el siguiente tramo |
 | 0.44.0 | Capítulo 3 (2/4): el Paso de los Vigías, pueblo de piedra, torres y estandartes con el Mirador de los Vientos al norte y sin encuentros salvajes. Casillas nuevas: losa de piedra, torre y estandarte. Se llega por el este del Camino de Escarcha. Aún sin personajes |
 | 0.45.0 | Capítulo 3 (3/4): vecinos del Paso de los Vigías. Céfira (Altaria), curandera con canto; Garra reaparece con su tienda y su taller (el mismo mostrador de siempre); Nimbo y Cresta con los que hablar. Banderas nuevas `met_cefira` y `met_garra_vigias` |
+| 0.46.0 | Capítulo 3 (4/4): el guion del Paso de los Vigías. Llegada con Boreal, el Alto Vigía Cierzo (con elección), la Prueba del Aire (duelo contra Cresta, gane o pierda se abre la escalera), el Mirador de los Vientos donde habla Articuno y cierre «Continuará…». Banderas nuevas `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done` y `chapter3_done`; duelo `cresta` en el servidor |
 
 ## Diálogos e historia
 
