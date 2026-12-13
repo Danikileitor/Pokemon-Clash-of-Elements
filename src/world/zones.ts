@@ -1,8 +1,8 @@
 import { L, say, type Script, type Text } from '@/story/types';
-import { ALDEA, CAMINO, MEADOW, SENDERO, type WorldMapData } from '@/world/map';
+import { ALDEA, CAMINO, MEADOW, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
 import { ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -28,7 +28,7 @@ export interface ZoneDef {
   triggers: TriggerDef[];
   exits: ExitDef[];
   /** Nivel de los Pokémon salvajes de la zona (ambos incluidos). */
-  wildLevels: { min: number; max: number };
+  wildLevels?: { min: number; max: number };
 }
 
 /** Filas de la hoja de sprites: 0 abajo (hacia la cámara) y 4 arriba. */
@@ -48,13 +48,6 @@ const EAST_BLOCKED: Script = [
   say('hero', L(
     'El camino del este duerme bajo una niebla que no se mueve. Aún no es la hora de despertarlo.',
     'The eastern road sleeps beneath a mist that does not stir. It is not yet time to wake it.',
-  ), 'Worried'),
-];
-
-const STORM_BLOCKED: Script = [
-  say('hero', L(
-    'Un muro de ventisca cierra el paso. Más allá se adivinan torres, pero hoy el viento no deja pasar a nadie.',
-    'A wall of blizzard closes the pass. Towers can be glimpsed beyond, but today the wind lets no one through.',
   ), 'Worried'),
 ];
 
@@ -165,19 +158,37 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         arrive: { tx: 26, tz: 13, direction: LEFT },
       },
       {
-        // El Paso de los Vigías llegará con el siguiente tramo del capítulo 3: hasta entonces, la ventisca.
         id: 'camino-este',
         tx0: 33,
         tx1: 33,
         tz0: 10,
         tz1: 12,
-        to: 'aldea',
-        arrive: { tx: 26, tz: 13, direction: LEFT },
-        when: () => false,
-        blocked: STORM_BLOCKED,
+        to: 'vigias',
+        arrive: { tx: 1, tz: 12, direction: RIGHT },
+        when: (f) => !!f.chapter2_done,
+        blocked: EAST_BLOCKED,
       },
     ],
     wildLevels: { min: 8, max: 11 },
+  },
+  vigias: {
+    id: 'vigias',
+    name: L('Paso de los Vigías', 'Watchers’ Pass'),
+    map: VIGIAS,
+    npcs: [],
+    triggers: [],
+    exits: [
+      {
+        id: 'vigias-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 11,
+        tz1: 13,
+        to: 'camino',
+        arrive: { tx: 32, tz: 11, direction: LEFT },
+      },
+    ],
+    // Sin `wildLevels`: el pueblo no tiene encuentros salvajes (todo su suelo es de piedra).
   },
 };
 

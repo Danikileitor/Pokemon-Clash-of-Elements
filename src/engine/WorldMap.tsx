@@ -16,6 +16,11 @@ const COLORS = {
   petalB: '#e8618c',
   ash: '#76727a',
   snow: '#e6edf4',
+  stone: '#a3a6b3',
+  tower: '#6f7384',
+  towerTop: '#4d5163',
+  pole: '#5a4636',
+  banner: '#2f6fd0',
   house: '#8a6a52',
   roof: '#6a3030',
   brazier: '#4a4650',
@@ -59,7 +64,7 @@ export function WorldMap({ map }: { map: WorldMapData }) {
       );
 
     // Suelo bajo todo el mapa: hierba, o nieve en los mapas helados (así las rocas y los pinos no se apoyan en verde)
-    const snowy = map.tiles.some((row) => row.includes('snow'));
+    const snowy = map.tiles.some((row) => row.includes('snow') || row.includes('stone'));
     add('box', [0, -0.1, 0], [map.width, 0.2, map.height], snowy ? palette.snow : palette.grass);
 
     map.tiles.forEach((row, tz) =>
@@ -93,6 +98,20 @@ export function WorldMap({ map }: { map: WorldMapData }) {
             break;
           case 'snow':
             add('box', [x, 0.01, z], [1, 0.04, 1], palette.snow);
+            break;
+          case 'stone':
+            add('box', [x, 0.012, z], [1, 0.05, 1], palette.stone);
+            break;
+          case 'tower':
+            add('box', [x, 0.012, z], [1, 0.05, 1], palette.stone);
+            add('cylinder', [x, 0.9, z], [0.8, 1.8, 0.8], palette.tower);
+            add('cylinder', [x, 1.9, z], [1, 0.2, 1], palette.towerTop);
+            add('cone', [x, 2.25, z], [0.9, 0.6, 0.9], palette.towerTop);
+            break;
+          case 'banner':
+            add('box', [x, 0.012, z], [1, 0.05, 1], palette.stone);
+            add('cylinder', [x, 0.8, z], [0.08, 1.6, 0.08], palette.pole);
+            add('box', [x + 0.2, 1.25, z], [0.32, 0.55, 0.04], palette.banner);
             break;
           case 'wall':
             add('box', [x, 0.6, z], [1, 1.2, 1], palette.house);

@@ -21,7 +21,13 @@ describe('valores por defecto', () => {
   });
   it('los niveles salvajes por defecto son los de cada zona', () => {
     for (const z of Object.values(ZONES)) {
-      expect(wildLevels(z.id, { min: 0, max: 0 })).toEqual(z.wildLevels);
+      if (z.wildLevels) expect(wildLevels(z.id, { min: 0, max: 0 })).toEqual(z.wildLevels);
+    }
+  });
+  it('una zona sin niveles salvajes no tiene ajustes ni casillas con encuentros (así el servidor tampoco da encuentros)', () => {
+    for (const z of Object.values(ZONES).filter((z) => !z.wildLevels)) {
+      expect(SETTING_DEFS.some((d) => d.key === `wild.${z.id}.min`), z.id).toBe(false);
+      expect(z.map.tiles.flat().some((t) => t === 'grass' || t === 'snow'), z.id).toBe(false);
     }
   });
   it('cada ajuste tiene un valor por defecto dentro de su propio rango', () => {

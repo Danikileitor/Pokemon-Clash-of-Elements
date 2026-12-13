@@ -4,10 +4,11 @@
  *   o  roca (bloquea)             *  flores (decoración)  @  punto de salida (sobre camino)
  *   ,  ceniza (suelo de la aldea, sin encuentros)  W  muro de casa (bloquea)  ^  brasero (bloquea)
  *   ;  nieve (suelo del camino helado, con encuentros)
+ *   =  losa de piedra (suelo del Paso de los Vigías, sin encuentros)  T  torre (bloquea)  F  estandarte (bloquea)
  * El mapa se centra en el origen del mundo: la casilla (0,0) es la esquina noroeste.
  */
 
-export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow';
+export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow' | 'stone' | 'tower' | 'banner';
 
 export interface WorldMapData {
   name: string;
@@ -31,6 +32,9 @@ const LEGEND: Record<string, Tile> = {
   W: 'wall',
   '^': 'ember',
   ';': 'snow',
+  '=': 'stone',
+  T: 'tower',
+  F: 'banner',
 };
 
 export function parseMap(name: string, rows: string[]): WorldMapData {
@@ -173,4 +177,32 @@ export const CAMINO = parseMap('Camino de Escarcha', [
   '#;#####;;;;;;;;;;;;;;;####;;;###;#',
   '#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#',
   '##################################',
+]);
+
+/** Paso de los Vigías: el pueblo de piedra y estandartes de los devotos de las Aves, con el Mirador de los Vientos al norte. */
+export const VIGIAS = parseMap('Paso de los Vigías', [
+  '#############################',
+  '#oooooT===============Tooooo#',
+  '#ooooo===F=========F===ooooo#',
+  '#ooooo=================ooooo#',
+  '#ooooo===F=========F===ooooo#',
+  '#oooooT===============Tooooo#',
+  '#oooooFTFTFTF:::FTFTFTFooooo#',
+  '#============:::============#',
+  '#==WWWW=====F:::F=====WWWW==#',
+  '#==WWWW==T===:::===T==WWWW==#',
+  '#==WWWW=====F:::F=====WWWW==#',
+  '::::::::::::::::::::::::::::#',
+  '::@:::::::::::::::::::::::::#',
+  '::::::::::::::::::::::::::::#',
+  '#============:::============#',
+  '#==WWWW=WWWWF:::FWWWW=WWWW==#',
+  '#==WWWW=WWWW=:::=WWWW=WWWW==#',
+  '#==WWWW=WWWWF:::FWWWW=WWWW==#',
+  '#============:::============#',
+  '#o=======T==F:::F==T=======o#',
+  '#====T=======:::=======T====#',
+  '#=o=========F:::F=========o=#',
+  '#==o=========:::=========o==#',
+  '#############################',
 ]);
