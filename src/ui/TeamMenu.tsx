@@ -1,3 +1,4 @@
+import { isImplementedAbility } from '@/battle/abilities';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
 import { wantsTouchControls } from '@/game/touch';
@@ -478,6 +479,11 @@ function Detail({
         </div>
         <div className="team__ability">
           <b>{t('team.ability')}</b> {member.ability ? member.ability.name : t('team.noAbility')}
+          {member.ability && (
+            isImplementedAbility(member.ability.slug)
+              ? <span className="badge badge--ability" title={t('team.abilityActiveHint')}>{t('team.abilityActive')}</span>
+              : <span className="badge badge--ability-off" title={t('team.abilityInertHint')}>{t('team.abilityInert')}</span>
+          )}
           {member.ability?.desc && <small>{member.ability.desc}</small>}
         </div>
         <div className="team__held">

@@ -844,3 +844,8 @@ kbd { display: inline-block; min-width: 1.4em; margin: 0 0.15em; padding: 0 0.3e
 .admin__danger h3 { grid-column: 1 / -1; margin: 0; color: #ff8a8a; }
 .admin__danger p { grid-column: 1 / -1; margin: 0; }
 button.danger { background: #a33a42; border-color: #a33a42; color: #fff; }
+
+/* Habilidades: nombre en la tarjeta de combate y si tienen efecto en el menú de equipo */
+.hp__ability { font-size: 0.62rem; color: #7ad7ff; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 0.05rem; }
+.badge--ability { margin-left: 0.4rem; background: #2c7a4b; vertical-align: middle; }
+.badge--ability-off { margin-left: 0.4rem; background: #3a4468; color: #b8c2e0; vertical-align: middle; }

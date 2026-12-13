@@ -5,6 +5,8 @@ import {
   autoReplace,
   chooseEnemyAction,
   endRound,
+  enterAll,
+  entryEvents,
   itemUsable,
   performAction,
   startRound,
@@ -49,11 +51,13 @@ interface Mon {
   maxHp: number;
   status: Ailment | null;
   confused: boolean;
+  /** Nombre de su habilidad (solo se enseña en los Pokémon del jugador). */
+  ability: string | null;
 }
 type View = Record<Side, Mon[]>;
 
-const toMon = (c: Combatant): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp, status: c.status, confused: c.confusion > 0 });
-const snapshot = (s: BattleState): View => ({ player: s.teams.player.map(toMon), enemy: s.teams.enemy.map(toMon) });
+const toMon = (c: Combatant, own: boolean): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp, status: c.status, confused: c.confusion > 0, ability: own && c.ability ? (c.abilityName ?? c.ability) : null });
+const snapshot = (s: BattleState): View => ({ player: s.teams.player.map((c) => toMon(c, true)), enemy: s.teams.enemy.map((c) => toMon(c, false)) });
 
 const fxColor = (type: string) => TYPE_FX[type]?.colors[0] ?? '#ffffff';
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -185,7 +189,8 @@ export function BattleScreen() {
           s.teams.player.forEach((c) => (c.hp = c.stats.hp)); // equipo entero caído: recuperación total
           setViewBoth(snapshot(s));
         }
-        for (const ev of autoReplace(s, 'player')) {
+        // Entran los activos (Intimidación…) y después los suplentes de los caídos
+        for (const ev of [...enterAll(s), ...autoReplace(s, 'player')]) {
           if (!alive.current) return;
           await showEvent(ev);
         }
@@ -431,6 +436,9 @@ export function BattleScreen() {
         flash(ev.side, ev.slot, 'hit');
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T('battle.recoil', { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
+      case 'ability':
+        glow(ev.side, ev.slot, '✦', '#7ad7ff');
+        return say(T(`battle.ability.${ev.reason}` as TextKey, { who: who(ev.side, ev.slot), ability: ev.name }), 900);
       case 'hits':
         return say(T('battle.hits', { n: ev.count }), 700);
       case 'faint':
@@ -712,7 +720,7 @@ export function BattleScreen() {
     const ev = replaceFainted(s, 'player', slot, withSlot);
     if (!ev) return;
     setPhase({ kind: 'busy' });
-    await showEvent(ev);
+    for (const e of [ev, ...entryEvents(s, 'player', slot)]) await showEvent(e);
     askReplacement();
   };
 
@@ -1010,6 +1018,7 @@ function HpPlate({ mon }: { mon: Mon }) {
         <span className="hp__name">{mon.name}</span>
         <span className="hp__lv">{t('level.short', { level: mon.level })}</span>
       </div>
+      {mon.ability && <div className="hp__ability" title={mon.ability}>✦ {mon.ability}</div>}
       <div className="hp__bar" role="progressbar" aria-valuenow={mon.hp} aria-valuemin={0} aria-valuemax={mon.maxHp}>
         <div className={`hp__fill hp__fill--${tone}`} style={{ width: `${pct}%` }} />
       </div>

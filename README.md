@@ -259,6 +259,7 @@ segundo, el tercero vuelve a 0.
 | 0.46.0 | Capítulo 3 (4/4): el guion del Paso de los Vigías. Llegada con Boreal, el Alto Vigía Cierzo (con elección), la Prueba del Aire (duelo contra Cresta, gane o pierda se abre la escalera), el Mirador de los Vientos donde habla Articuno y cierre «Continuará…». Banderas nuevas `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done` y `chapter3_done`; duelo `cresta` en el servidor |
 | 0.46.1 | Cierre del capítulo 3: la biblia de la historia (`docs/story.md`, también en el proyecto de Claude) recoge el capítulo, Cierzo y las banderas nuevas, y `supabase/tests/server-rules.sql` suma el bloque 6 con la cadena de banderas y el duelo de Cresta |
 | 0.46.2 | Habilidades (1/5): cada Pokémon lleva una de las habilidades normales de su especie, siempre la misma (se reparte por su identificador; los salvajes la sortean) y el combate la conoce. Antes el menú mostraba siempre la primera, así que algunos Pokémon pueden mostrar ahora la otra |
+| 0.47.0 | Habilidades en combate: 61 habilidades con efecto real (daño y defensa, inmunidades y absorciones, Intimidación al entrar, efectos de contacto, inmunidad a estados, bajadas de estadísticas, fin de ronda y cambios). Mensajes en español e inglés, nombre de la habilidad en la tarjeta de combate y marca «En combate» / «Sin efecto aún» en el menú de equipo. Lista completa y simplificaciones en `docs/abilities.md` |
 
 ## Diálogos e historia
 
@@ -267,6 +268,8 @@ segundo, el tercero vuelve a 0.
 - El progreso se guarda como banderas en `saves.story_flags`. La biblia de la historia está en `docs/story.md`.
 
 ## Panel de administración
+
+Las habilidades de los Pokémon y su efecto en combate están en `docs/abilities.md`.
 
 La página `/admin` (oculta; solo para cuentas administradoras) permite cambiar variables del juego y gestionar las partidas de los jugadores. Cómo se da el permiso, cómo se protege y qué hace cada pestaña está en `docs/admin.md`.
 

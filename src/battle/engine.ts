@@ -75,10 +75,12 @@ export interface Volatile {
   confusion: number;
   stages: Stages;
   flinched: boolean;
+  /** Absorbió un ataque de fuego con Absorbe Fuego: sus ataques de fuego salen potenciados hasta que se retire. */
+  flashFire?: boolean;
 }
 
 export const newStages = (): Stages => ({ attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0, accuracy: 0, evasion: 0 });
-export const newVolatile = (): Volatile => ({ status: null, sleepTurns: 0, confusion: 0, stages: newStages(), flinched: false });
+export const newVolatile = (): Volatile => ({ status: null, sleepTurns: 0, confusion: 0, stages: newStages(), flinched: false, flashFire: false });
 
 export interface Combatant extends Volatile {
   speciesId: number;
@@ -137,6 +139,8 @@ export type BattleEvent =
   | { type: 'hits'; count: number }
   | { type: 'item'; side: Side; slot: number; item: string; target: number }
   | { type: 'revive'; side: Side; slot: number; hp: number }
+  /** Una habilidad entra en juego: anula un golpe (`immune`), lo absorbe (`absorb`) o salta su efecto (`trigger`). */
+  | { type: 'ability'; side: Side; slot: number; ability: string; name: string; reason: 'immune' | 'absorb' | 'trigger' }
   | { type: 'end'; winner: Side };
 
 /** El jugador combate con 4 y tiene hasta 4 en reserva. */
@@ -200,7 +204,25 @@ export interface DamageResult {
   crit: boolean;
 }
 
-/** Daño de un golpe de un movimiento ofensivo. Devuelve 0 si el defensor es inmune. */
+/** Habilidades que anulan o absorben los golpes de un tipo, y qué hacen al recibirlos. */
+const ABSORB: Record<string, { type: string; kind: 'immune' | 'heal' | 'flash' | 'boost'; stat?: StageStat }> = {
+  'levitate': { type: 'ground', kind: 'immune' },
+  'flash-fire': { type: 'fire', kind: 'flash' },
+  'water-absorb': { type: 'water', kind: 'heal' },
+  'dry-skin': { type: 'water', kind: 'heal' },
+  'volt-absorb': { type: 'electric', kind: 'heal' },
+  'lightning-rod': { type: 'electric', kind: 'boost', stat: 'spAttack' },
+  'storm-drain': { type: 'water', kind: 'boost', stat: 'spAttack' },
+  'sap-sipper': { type: 'grass', kind: 'boost', stat: 'attack' },
+  'motor-drive': { type: 'electric', kind: 'boost', stat: 'speed' },
+};
+const absorbRule = (c: Combatant, moveType: string) => {
+  const r = c.ability ? ABSORB[c.ability] : undefined;
+  return r && r.type === moveType ? r : null;
+};
+const has = (c: Combatant, ...slugs: string[]) => !!c.ability && slugs.includes(c.ability);
+
+/** Daño de un golpe de un movimiento ofensivo. Devuelve 0 si el defensor es inmune (por tipo o por habilidad). */
 export function calcDamage(
   attacker: Combatant,
   defender: Combatant,
@@ -208,24 +230,53 @@ export function calcDamage(
   chart: Effectiveness,
   rng: Rng,
 ): DamageResult {
-  const power = move.power ?? 0;
+  let power = move.power ?? 0;
   const physical = move.category === 'physical';
+  const struggle = move === STRUGGLE;
 
   const effectiveness = typeMultiplier(chart, move.type, defender.types);
   if (effectiveness === 0) return { damage: 0, effectiveness, crit: false };
+  if (absorbRule(defender, move.type)) return { damage: 0, effectiveness: 0, crit: false };
+  // Superviviente nato (Wonder Guard): solo le hacen daño los golpes supereficaces
+  if (!struggle && has(defender, 'wonder-guard') && effectiveness <= 1) return { damage: 0, effectiveness: 0, crit: false };
+
+  // Potencia: Técnico y las habilidades de apuro (con un tercio de vida o menos) y Absorbe Fuego
+  if (!struggle) {
+    if (has(attacker, 'technician') && power <= 60) power *= 1.5;
+    const pinch = attacker.hp * 3 <= attacker.stats.hp;
+    if (pinch && ((has(attacker, 'blaze') && move.type === 'fire') || (has(attacker, 'torrent') && move.type === 'water')
+      || (has(attacker, 'overgrow') && move.type === 'grass') || (has(attacker, 'swarm') && move.type === 'bug'))) power *= 1.5;
+    if (attacker.flashFire && move.type === 'fire') power *= 1.5;
+  }
 
   const crit = rng() < critChance(move.effects?.critRate ?? 0);
   // En un crítico se ignoran las etapas desfavorables al atacante
   const atkStage = attacker.stages[physical ? 'attack' : 'spAttack'];
   const defStage = defender.stages[physical ? 'defense' : 'spDefense'];
   let atk = (physical ? attacker.stats.attack : attacker.stats.spAttack) * stageMultiplier(crit ? Math.max(0, atkStage) : atkStage);
-  const def = (physical ? defender.stats.defense : defender.stats.spDefense) * stageMultiplier(crit ? Math.min(0, defStage) : defStage);
-  if (physical && attacker.status === 'burn') atk *= 0.5;
+  let def = (physical ? defender.stats.defense : defender.stats.spDefense) * stageMultiplier(crit ? Math.min(0, defStage) : defStage);
+  if (physical && has(attacker, 'huge-power', 'pure-power')) atk *= 2;
+  if (physical && attacker.status) {
+    if (has(attacker, 'guts')) atk *= 1.5; // con Agallas un estado potencia el ataque y la quemadura no lo reduce
+    else if (attacker.status === 'burn') atk *= 0.5;
+  }
+  if (physical && defender.status && has(defender, 'marvel-scale')) def *= 1.5;
+  if (physical && has(defender, 'fur-coat')) def *= 2;
 
   const base = Math.floor((Math.floor((2 * attacker.level) / 5 + 2) * power * atk) / def / 50) + 2;
-  const stab = attacker.types.includes(move.type) ? 1.5 : 1;
+  const stab = attacker.types.includes(move.type) ? (has(attacker, 'adaptability') ? 2 : 1.5) : 1;
   const roll = 0.85 + rng() * 0.15;
-  const damage = Math.max(1, Math.floor(base * (crit ? 1.5 : 1) * stab * effectiveness * roll));
+
+  // Modificadores finales según la habilidad de quien recibe el golpe y la del que lo da
+  let mod = 1;
+  if (has(defender, 'thick-fat') && (move.type === 'fire' || move.type === 'ice')) mod *= 0.5;
+  if (has(defender, 'heatproof') && move.type === 'fire') mod *= 0.5;
+  if (has(defender, 'dry-skin') && move.type === 'fire') mod *= 1.25;
+  if (has(defender, 'multiscale') && defender.hp === defender.stats.hp) mod *= 0.5;
+  if (has(defender, 'solid-rock', 'filter') && effectiveness > 1) mod *= 0.75;
+  if (has(attacker, 'tinted-lens') && effectiveness < 1) mod *= 2;
+
+  const damage = Math.max(1, Math.floor(base * (crit ? 1.5 : 1) * stab * effectiveness * roll * mod));
   return { damage, effectiveness, crit };
 }
 
@@ -297,7 +348,7 @@ export function autoReplace(state: BattleState, side: Side): BattleEvent[] {
     const reserve = liveReserve(state, side)[0];
     if (reserve === undefined) break;
     const ev = replaceFainted(state, side, slot, reserve);
-    if (ev) out.push(ev);
+    if (ev) out.push(ev, ...entryEvents(state, side, slot));
   }
   return out;
 }
@@ -333,30 +384,60 @@ const asAilment = (a: string | null): Ailment | 'confusion' | null =>
 const rand = (rng: Rng, min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
 
 /** Intenta aplicar un estado; añade el suceso correspondiente. Devuelve si se aplicó. */
+/** Habilidades que impiden cada estado. */
+const STATUS_GUARD: Record<string, string[]> = {
+  paralysis: ['limber'],
+  poison: ['immunity'],
+  sleep: ['insomnia', 'vital-spirit'],
+  burn: ['water-veil'],
+  freeze: ['magma-armor'],
+  confusion: ['own-tempo'],
+};
+
+/** `from`: quién lo provoca con un movimiento (para Sincronía). */
 function applyAilment(
   state: BattleState, side: Side, slot: number, ailment: Ailment | 'confusion', rng: Rng, events: BattleEvent[],
+  from?: { side: Side; slot: number },
 ): boolean {
   const c = state.teams[side][slot];
   if (!isAlive(c)) return false;
+  const blocked = () => {
+    if (!c.ability || !STATUS_GUARD[ailment]?.includes(c.ability)) return false;
+    events.push(abilityEvent(c, side, slot, 'immune'));
+    return true;
+  };
   if (ailment === 'confusion') {
-    if (c.confusion > 0) return false;
+    if (c.confusion > 0 || blocked()) return false;
     c.confusion = rand(rng, 2, 4);
     events.push({ type: 'confused', side, slot });
     return true;
   }
-  if (c.status || c.types.some((t) => IMMUNE[ailment]?.includes(t))) return false;
+  if (c.status || c.types.some((t) => IMMUNE[ailment]?.includes(t)) || blocked()) return false;
   c.status = ailment;
   c.sleepTurns = ailment === 'sleep' ? rand(rng, 1, 3) : 0;
   events.push({ type: 'ailment', side, slot, ailment });
+  // Sincronía: quemadura, veneno o parálisis se devuelven a quien los provocó
+  if (from && has(c, 'synchronize') && (ailment === 'paralysis' || ailment === 'burn' || ailment === 'poison')) {
+    const source = state.teams[from.side][from.slot];
+    if (isAlive(source) && !source.status) {
+      const echo: BattleEvent[] = [];
+      if (applyAilment(state, from.side, from.slot, ailment, rng, echo)) events.push(abilityEvent(c, side, slot, 'trigger'), ...echo);
+    }
+  }
   return true;
 }
 
 /** Sube o baja una estadística; devuelve si cambió algo. */
 function changeStage(
-  state: BattleState, side: Side, slot: number, stat: StageStat, change: number, events: BattleEvent[],
+  state: BattleState, side: Side, slot: number, stat: StageStat, change: number, events: BattleEvent[], fromFoe = false,
 ): boolean {
   const c = state.teams[side][slot];
   if (!isAlive(c) || change === 0) return false;
+  // Cuerpo Puro, Humo Blanco, Corte Fuerte y Vista Lince frenan las bajadas que causa un rival
+  if (fromFoe && change < 0 && (has(c, 'clear-body', 'white-smoke') || (has(c, 'hyper-cutter') && stat === 'attack') || (has(c, 'keen-eye') && stat === 'accuracy'))) {
+    events.push(abilityEvent(c, side, slot, 'immune'));
+    return false;
+  }
   const now = c.stages[stat];
   const next = Math.max(-6, Math.min(6, now + change));
   if (next === now) {
@@ -590,6 +671,71 @@ function useItem(state: BattleState, side: Side, a: Extract<Action, { kind: 'ite
  * Resuelve UNA acción de un Pokémon (atacar, cambiar o usar un objeto) y añade los sucesos a `events`.
  * Es lo que usa el combate turno a turno: cada Pokémon actúa cuando le toca.
  */
+const abilityLabel = (c: Combatant) => c.abilityName ?? c.ability ?? '';
+const abilityEvent = (c: Combatant, side: Side, slot: number, reason: 'immune' | 'absorb' | 'trigger'): BattleEvent =>
+  ({ type: 'ability', side, slot, ability: c.ability ?? '', name: abilityLabel(c), reason });
+
+/** Al entrar en combate: Intimidación baja el Ataque de los rivales activos. */
+export function entryEvents(state: BattleState, side: Side, slot: number): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  const c = state.teams[side][slot];
+  if (!isAlive(c) || !has(c, 'intimidate')) return events;
+  const foe: Side = side === 'player' ? 'enemy' : 'player';
+  const targets = liveActive(state, foe);
+  if (targets.length === 0) return events;
+  events.push(abilityEvent(c, side, slot, 'trigger'));
+  for (const t of targets) changeStage(state, foe, t, 'attack', -1, events, true);
+  return events;
+}
+
+/** Al empezar el combate entran todos los activos, del más rápido al más lento. */
+export function enterAll(state: BattleState): BattleEvent[] {
+  return turnOrder(state).flatMap((o) => entryEvents(state, o.side, o.slot));
+}
+
+/** Al retirarse por un cambio: Cura Natural quita el estado y Regeneración devuelve un tercio de los PS. */
+function leaveEvents(state: BattleState, side: Side, slot: number, events: BattleEvent[]) {
+  const c = state.teams[side][slot];
+  if (!isAlive(c)) return;
+  if (has(c, 'natural-cure') && c.status) {
+    const ailment = c.status;
+    c.status = null;
+    c.sleepTurns = 0;
+    events.push(abilityEvent(c, side, slot, 'trigger'), { type: 'cured', side, slot, ailment });
+  }
+  if (has(c, 'regenerator') && c.hp < c.stats.hp) {
+    const amount = Math.min(c.stats.hp - c.hp, Math.max(1, Math.floor(c.stats.hp / 3)));
+    c.hp += amount;
+    events.push(abilityEvent(c, side, slot, 'trigger'), { type: 'heal', side, slot, amount, hp: c.hp });
+  }
+}
+
+/**
+ * Habilidades que anulan o absorben un golpe: Levitación, Absorbe Agua/Elec/Fuego, Pararrayos, Colector,
+ * Herbívoro, Motor Eléctrico, Piel Seca y Superviviente nato. Devuelve si el golpe quedó anulado.
+ */
+function abilityBlock(state: BattleState, side: Side, slot: number, move: BattleMove, chart: Effectiveness, events: BattleEvent[]): boolean {
+  const c = state.teams[side][slot];
+  if (!c.ability) return false;
+  const base = { side, slot, ability: c.ability, name: abilityLabel(c) };
+  const rule = absorbRule(c, move.type);
+  if (!rule) {
+    // Solo cuenta como habilidad si el tipo por sí solo no lo habría anulado ya
+    if (c.ability === 'wonder-guard' && move !== STRUGGLE && typeMultiplier(chart, move.type, c.types) > 0) {
+      events.push({ type: 'ability', ...base, reason: 'immune' });
+      return true;
+    }
+    return false;
+  }
+  events.push({ type: 'ability', ...base, reason: rule.kind === 'immune' ? 'immune' : 'absorb' });
+  if (rule.kind === 'heal') {
+    const amount = Math.min(c.stats.hp - c.hp, Math.max(1, Math.floor(c.stats.hp / 4)));
+    if (amount > 0) { c.hp += amount; events.push({ type: 'heal', side, slot, amount, hp: c.hp }); }
+  } else if (rule.kind === 'flash') c.flashFire = true;
+  else if (rule.kind === 'boost' && rule.stat) changeStage(state, side, slot, rule.stat, 1, events);
+  return true;
+}
+
 export function performAction(
   state: BattleState,
   side: Side,
@@ -605,13 +751,16 @@ export function performAction(
   if (a.kind === 'switch') {
     const incoming = team[a.with];
     if (a.with < state.active[side] || a.with >= MAX_TEAM || !isAlive(incoming)) return;
+    leaveEvents(state, side, a.slot, events);
     // Al retirarse se pierden los cambios de estadísticas y la confusión (el estado persistente se queda)
     user.stages = newStages();
     user.confusion = 0;
     user.flinched = false;
+    user.flashFire = false;
     team[a.slot] = incoming;
     team[a.with] = user;
     events.push({ type: 'switch', side: side, slot: a.slot, with: a.with, from: user.name, to: incoming.name });
+    events.push(...entryEvents(state, side, a.slot));
     return;
   }
 
@@ -647,7 +796,9 @@ export function performAction(
 
     // Precisión (los efectos sobre uno mismo no fallan)
     if (!self && move.accuracy !== null) {
-      const mult = accuracyMultiplier(user.stages.accuracy - target.stages.evasion);
+      // Vista Lince ignora las subidas de evasión del rival; Ojo compuesto sube la precisión un 30 %
+      const evasion = has(user, 'keen-eye') ? Math.min(0, target.stages.evasion) : target.stages.evasion;
+      const mult = accuracyMultiplier(user.stages.accuracy - evasion) * (has(user, 'compound-eyes') ? 1.3 : 1);
       if (rng() * 100 >= move.accuracy * mult) {
         events.push({ type: 'miss', side: side, slot: a.slot });
         continue;
@@ -656,45 +807,79 @@ export function performAction(
 
     if (damaging) {
       const chartFor: Effectiveness = move === STRUGGLE ? () => 1 : chart;
-      const hits = fx && fx.maxHits && fx.maxHits > 1 ? rand(rng, fx.minHits ?? 1, fx.maxHits) : 1;
+      const hits = fx && fx.maxHits && fx.maxHits > 1 ? (has(user, 'skill-link') ? fx.maxHits : rand(rng, fx.minHits ?? 1, fx.maxHits)) : 1;
       let landed = 0;
       let dealt = 0;
       for (let h = 0; h < hits && isAlive(target); h++) {
         const { damage, effectiveness, crit } = calcDamage(user, target, move, chartFor, rng);
         if (effectiveness === 0) {
-          if (landed === 0) events.push({ type: 'noEffect', side: t.side, slot: t.slot });
+          if (landed === 0 && !abilityBlock(state, t.side, t.slot, move, chart, events)) events.push({ type: 'noEffect', side: t.side, slot: t.slot });
           break;
         }
-        dealt += hurt(state, t.side, t.slot, damage, events);
+        // Robustez: a vida completa, un golpe que lo debilitaría lo deja con 1 PS
+        let amount = damage;
+        const sturdy = has(target, 'sturdy') && target.hp === target.stats.hp && amount >= target.hp;
+        if (sturdy) amount = Math.max(0, target.hp - 1);
+        dealt += hurt(state, t.side, t.slot, amount, events);
         landed += 1;
-        events.push({ type: 'damage', side: t.side, slot: t.slot, amount: damage, hp: target.hp, effectiveness, crit });
+        events.push({ type: 'damage', side: t.side, slot: t.slot, amount, hp: target.hp, effectiveness, crit });
+        if (sturdy) events.push({ type: 'ability', side: t.side, slot: t.slot, ability: 'sturdy', name: abilityLabel(target), reason: 'trigger' });
       }
       if (landed === 0) continue;
       acted = true;
       totalDamage += dealt;
       if (landed > 1) events.push({ type: 'hits', count: landed });
+      const contact = move.category === 'physical' && !self;
+      // Piel Tosca y Punta Acero hieren a quien los toca, incluso si caen
+      if (contact && has(target, 'rough-skin', 'iron-barbs') && isAlive(user) && !has(user, 'magic-guard')) {
+        events.push(abilityEvent(target, t.side, t.slot, 'trigger'));
+        const lost = hurt(state, side, a.slot, Math.max(1, Math.floor(user.stats.hp / 8)), events);
+        events.push({ type: 'recoil', side, slot: a.slot, amount: lost, hp: user.hp });
+        checkFaint(state, side, a.slot, events);
+        if (state.winner) break;
+      }
       if (target.hp === 0) {
         checkFaint(state, t.side, t.slot, events);
         if (state.winner) break;
+        // Autoestima: tumbar a un rival sube el Ataque
+        if (has(user, 'moxie') && isAlive(user)) {
+          events.push(abilityEvent(user, side, a.slot, 'trigger'));
+          changeStage(state, side, a.slot, 'attack', 1, events);
+        }
         continue; // un caído no sufre efectos secundarios
+      }
+      // Estática, Punto Tóxico, Cuerpo Llama y Efecto Espora: al contacto pueden dejar un estado
+      if (contact && isAlive(user) && isAlive(target) && rng() < 0.3) {
+        const kind = target.ability;
+        const ail: Ailment | null = kind === 'static' ? 'paralysis' : kind === 'poison-point' ? 'poison' : kind === 'flame-body' ? 'burn'
+          : kind === 'effect-spore' ? (['poison', 'paralysis', 'sleep'] as const)[Math.floor(rng() * 3)] : null;
+        if (ail) {
+          const tmp: BattleEvent[] = [];
+          if (applyAilment(state, side, a.slot, ail, rng, tmp)) events.push(abilityEvent(target, t.side, t.slot, 'trigger'), ...tmp);
+        }
       }
     }
 
     // Efectos sobre el objetivo (estado, retroceso, cambios de estadísticas)
     if (fx) {
       const sure = !damaging; // los movimientos de estado aplican sus efectos con 100 % si no indican otra cosa
+      // Gracia serena dobla las probabilidades de los efectos secundarios de los ataques
+      const grace = (n: number) => (damaging && has(user, 'serene-grace') ? Math.min(100, n * 2) : n);
       const ail = asAilment(fx.ailment);
       if (ail) {
-        const chance = sure ? fx.ailmentChance || 100 : fx.ailmentChance;
+        const chance = sure ? fx.ailmentChance || 100 : grace(fx.ailmentChance);
         if (chance > 0 && rng() * 100 < chance) {
-          if (applyAilment(state, t.side, t.slot, ail, rng, events)) acted = true;
-          else if (sure) events.push({ type: 'failed', side: t.side, slot: t.slot });
+          if (applyAilment(state, t.side, t.slot, ail, rng, events, self ? undefined : { side, slot: a.slot })) acted = true;
+          else if (sure && events[events.length - 1]?.type !== 'ability') events.push({ type: 'failed', side: t.side, slot: t.slot });
         }
       }
-      if (damaging && fx.flinchChance > 0 && rng() * 100 < fx.flinchChance) target.flinched = true;
+      if (damaging && fx.flinchChance > 0 && rng() * 100 < grace(fx.flinchChance)) {
+        if (has(target, 'inner-focus')) events.push(abilityEvent(target, t.side, t.slot, 'immune'));
+        else target.flinched = true;
+      }
       if (fx.statChanges.length && fx.statTarget === 'target') {
-        const chance = fx.statChance || 100;
-        if (rng() * 100 < chance) for (const c of fx.statChanges) if (changeStage(state, t.side, t.slot, c.stat, c.change, events)) acted = true;
+        const chance = grace(fx.statChance || 100);
+        if (rng() * 100 < chance) for (const c of fx.statChanges) if (changeStage(state, t.side, t.slot, c.stat, c.change, events, !self)) acted = true;
       }
     }
   }
@@ -703,7 +888,8 @@ export function performAction(
   // Efectos sobre el propio usuario
   if (fx && isAlive(user)) {
     if (fx.statChanges.length && fx.statTarget === 'user' && (!damaging || totalDamage > 0 || targets.some((t) => t.side === side))) {
-      if (rng() * 100 < (fx.statChance || 100)) for (const c of fx.statChanges) if (changeStage(state, side, a.slot, c.stat, c.change, events)) acted = true;
+      const own = damaging && has(user, 'serene-grace') ? Math.min(100, (fx.statChance || 100) * 2) : fx.statChance || 100;
+      if (rng() * 100 < own) for (const c of fx.statChanges) if (changeStage(state, side, a.slot, c.stat, c.change, events)) acted = true;
     }
     if (fx.healing > 0) {
       const amount = Math.min(user.stats.hp - user.hp, Math.max(1, Math.floor((user.stats.hp * fx.healing) / 100)));
@@ -715,7 +901,8 @@ export function performAction(
       if (fx.drain > 0) {
         const gain = Math.min(user.stats.hp - user.hp, amount);
         if (gain > 0) { user.hp += gain; events.push({ type: 'heal', side: side, slot: a.slot, amount: gain, hp: user.hp }); }
-      } else {
+      } else if (!has(user, 'rock-head', 'magic-guard')) {
+        // Cabeza Roca y Muro Mágico evitan el retroceso de los movimientos
         const lost = hurt(state, side, a.slot, amount, events);
         events.push({ type: 'recoil', side: side, slot: a.slot, amount: lost, hp: user.hp });
         checkFaint(state, side, a.slot, events);
@@ -728,7 +915,7 @@ export function performAction(
     checkFaint(state, side, a.slot, events);
   }
   if (!damaging && !acted && !fx) events.push({ type: 'status', side: side, slot: a.slot, move: move.name });
-  else if (!damaging && !acted && fx && !events.some((e, i) => i > events.length - 6 && (e.type === 'failed' || e.type === 'miss' || e.type === 'statLimit'))) {
+  else if (!damaging && !acted && fx && !events.some((e, i) => i > events.length - 6 && (e.type === 'failed' || e.type === 'miss' || e.type === 'statLimit' || e.type === 'ability'))) {
     events.push({ type: 'status', side: side, slot: a.slot, move: move.name });
   }
 }
@@ -739,20 +926,37 @@ export function startRound(state: BattleState): { events: BattleEvent[]; order: 
   return { events: [{ type: 'turn', turn: state.turn }], order: turnOrder(state) };
 }
 
-/** Fin de ronda: quemaduras y veneno. */
-export function endRound(state: BattleState): BattleEvent[] {
+/** Fin de ronda: quemaduras, veneno, objetos equipados y habilidades (Impulso, Mudar, Antídoto). */
+export function endRound(state: BattleState, rng: Rng = Math.random): BattleEvent[] {
   const events: BattleEvent[] = [];
   if (state.winner) return events;
   for (const o of turnOrder(state)) {
     const c = state.teams[o.side][o.slot];
     c.flinched = false;
     if (!isAlive(c)) continue;
-    if (c.status === 'burn' || c.status === 'poison') {
+    if (c.status === 'poison' && has(c, 'poison-heal')) {
+      // Antídoto: el veneno cura en lugar de dañar
+      const gained = Math.min(c.stats.hp - c.hp, Math.max(1, Math.floor(c.stats.hp / 8)));
+      if (gained > 0) { c.hp += gained; events.push(abilityEvent(c, o.side, o.slot, 'trigger'), { type: 'heal', side: o.side, slot: o.slot, amount: gained, hp: c.hp }); }
+    } else if ((c.status === 'burn' || c.status === 'poison') && !has(c, 'magic-guard')) {
       const amount = hurt(state, o.side, o.slot, Math.max(1, Math.floor(c.stats.hp / (c.status === 'burn' ? 16 : 8))), events);
       events.push({ type: 'statusDamage', side: o.side, slot: o.slot, ailment: c.status, amount, hp: c.hp });
       checkFaint(state, o.side, o.slot, events);
       if (state.winner) break;
       if (!isAlive(c)) continue;
+    }
+    // Mudar: un tercio de las veces se libra del estado
+    if (c.status && has(c, 'shed-skin') && rng() < 1 / 3) {
+      const ailment = c.status;
+      c.status = null;
+      c.sleepTurns = 0;
+      events.push(abilityEvent(c, o.side, o.slot, 'trigger'), { type: 'cured', side: o.side, slot: o.slot, ailment });
+    }
+    // Impulso: sube la Velocidad cada ronda
+    if (has(c, 'speed-boost')) {
+      const before = events.length;
+      events.push(abilityEvent(c, o.side, o.slot, 'trigger'));
+      if (!changeStage(state, o.side, o.slot, 'speed', 1, events)) events.splice(before);
     }
     // Objetos equipados
     const max = c.stats.hp;
@@ -788,6 +992,6 @@ export function resolveTurn(
     if (state.winner) break;
     performAction(state, q.side, q.action!, chart, rng, events);
   }
-  events.push(...endRound(state));
+  events.push(...endRound(state, rng));
   return events;
 }
