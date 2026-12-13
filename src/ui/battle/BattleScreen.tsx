@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { WeatherLayer } from './WeatherLayer';
+import { WEATHER_ICON, type Weather } from '@/battle/weather';
+import type { Cue } from '@/game/sfx';
 import {
   MAX_TEAM,
   PLAYER_ACTIVE,
@@ -56,6 +59,8 @@ interface Mon {
 }
 type View = Record<Side, Mon[]>;
 
+/** Sonido con el que empieza cada clima. */
+const WEATHER_CUE: Record<Weather, Cue> = { sun: 'weatherSun', rain: 'weatherRain', sand: 'weatherSand', hail: 'weatherHail', snow: 'weatherSnow' };
 const toMon = (c: Combatant, own: boolean): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp, status: c.status, confused: c.confusion > 0, ability: own && c.ability ? (c.abilityName ?? c.ability) : null });
 const snapshot = (s: BattleState): View => ({ player: s.teams.player.map((c) => toMon(c, true)), enemy: s.teams.enemy.map((c) => toMon(c, false)) });
 
@@ -103,6 +108,13 @@ export function BattleScreen() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const addLog = useCallback((text: string, kind: LogEntry['kind'] = 'line') => setLog((l) => [...l, { text, kind }]), []);
   const fxLayer = useRef<HTMLDivElement>(null);
+  /** Clima que se ve en el campo y rondas que le quedan (lo mueven los sucesos `weather`). */
+  const [weatherView, setWeatherState] = useState<{ kind: Weather; turns: number } | null>(null);
+  const weatherRef = useRef<{ kind: Weather; turns: number } | null>(null);
+  const setWeatherView = (w: { kind: Weather; turns: number } | null) => {
+    weatherRef.current = w;
+    setWeatherState(w);
+  };
   /** Tipo del último movimiento lanzado: da color al estallido de su golpe. */
   const lastMove = useRef<{ type: string }>({ type: 'normal' });
   const [fx, setFx] = useState<{ side: Side; slot: number; kind: 'attack' | 'hit'; n: number } | null>(null);
@@ -436,6 +448,28 @@ export function BattleScreen() {
         flash(ev.side, ev.slot, 'hit');
         patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
         return say(T('battle.recoil', { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
+      case 'weather': {
+        if (ev.reason === 'start' && ev.weather) {
+          sfx.cue(WEATHER_CUE[ev.weather]);
+          setWeatherView({ kind: ev.weather, turns: ev.turns });
+          return say(T(`battle.weather.start.${ev.weather}` as TextKey), 1000);
+        }
+        if (ev.reason === 'tick' && ev.weather) {
+          setWeatherView({ kind: ev.weather, turns: Math.max(0, ev.turns - 1) }); // las que quedan tras esta ronda
+          return say(T(`battle.weather.tick.${ev.weather}` as TextKey), 700);
+        }
+        if (ev.reason === 'end') {
+          const prev = weatherRef.current?.kind;
+          setWeatherView(null);
+          if (prev) return say(T(`battle.weather.end.${prev}` as TextKey), 900);
+        }
+        return;
+      }
+      case 'weatherDamage':
+        sfx.cue('burnTick');
+        flash(ev.side, ev.slot, 'hit');
+        patchView((n) => (n[ev.side][ev.slot].hp = ev.hp));
+        return say(T(`battle.weatherDamage.${ev.weather}` as TextKey, { who: who(ev.side, ev.slot), amount: ev.amount }), 800);
       case 'ability':
         glow(ev.side, ev.slot, '✦', '#7ad7ff');
         return say(T(`battle.ability.${ev.reason}` as TextKey, { who: who(ev.side, ev.slot), ability: ev.name }), 900);
@@ -779,6 +813,13 @@ export function BattleScreen() {
         })}
       </ol>
       <section className="battle__field">
+        <WeatherLayer weather={weatherView?.kind ?? null} />
+        {weatherView && (
+          <div className={`weather-badge weather-badge--${weatherView.kind}`} role="status" title={t('weather.hint', { name: t(`weather.${weatherView.kind}` as TextKey), n: weatherView.turns })}>
+            <span aria-hidden="true">{WEATHER_ICON[weatherView.kind]}</span> {t(`weather.${weatherView.kind}` as TextKey)}
+            <span className="weather-badge__turns">{weatherView.turns}</span>
+          </div>
+        )}
         <div className="battle__enemies" style={{ gridTemplateColumns: `repeat(${enemyCols}, minmax(0, 1fr))` }}>
           {enemyCards.map((m, i) => (
             <button

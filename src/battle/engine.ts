@@ -6,6 +6,10 @@
 // De momento los movimientos de estado no hacen nada (los efectos llegarán más adelante).
 
 import { itemById, type ItemDef } from './items.ts';
+import {
+  SOLAR_MOVES, WEATHER_ABILITIES, WEATHER_MOVES, WEATHER_NEGATING, WEATHER_TURNS, effectiveMoveType, isIcy, solarPowerMod,
+  takesWeatherDamage, weatherAccuracy, weatherHealPercent, weatherPowerMod, weatherSpeedMod, type Weather,
+} from './weather';
 
 export type Side = 'player' | 'enemy';
 export type Category = 'physical' | 'special' | 'status';
@@ -53,6 +57,8 @@ export interface MoveEffects {
 }
 
 export interface BattleMove {
+  /** Identificador de PokéAPI (`sunny-day`, `thunder`…); lo usan los movimientos que dependen del clima. */
+  slug?: string;
   id: number;
   name: string;
   type: string;
@@ -104,6 +110,8 @@ export interface BattleState {
   active: Record<Side, number>;
   turn: number;
   winner: Side | null;
+  /** Clima del campo y rondas que le quedan (null = despejado). Ver `weather.ts`. */
+  weather: { kind: Weather; turns: number } | null;
 }
 
 export type Target = { side: Side; slot: number };
@@ -141,6 +149,9 @@ export type BattleEvent =
   | { type: 'revive'; side: Side; slot: number; hp: number }
   /** Una habilidad entra en juego: anula un golpe (`immune`), lo absorbe (`absorb`) o salta su efecto (`trigger`). */
   | { type: 'ability'; side: Side; slot: number; ability: string; name: string; reason: 'immune' | 'absorb' | 'trigger' }
+  /** El clima cambia (`start`), se mantiene una ronda más (`tick`), termina (`end`) o no pudo cambiar (`fail`). */
+  | { type: 'weather'; weather: Weather | null; turns: number; reason: 'start' | 'tick' | 'end' | 'fail' }
+  | { type: 'weatherDamage'; side: Side; slot: number; weather: Weather; amount: number; hp: number }
   | { type: 'end'; winner: Side };
 
 /** El jugador combate con 4 y tiene hasta 4 en reserva. */
@@ -194,14 +205,37 @@ export const stageMultiplier = (n: number) => (n >= 0 ? (2 + n) / 2 : 2 / (2 - n
 export const accuracyMultiplier = (n: number) => (n >= 0 ? (3 + n) / 3 : 3 / (3 - n));
 
 /** Velocidad real: etapas y parálisis. */
-export function effectiveSpeed(c: Combatant): number {
-  return Math.max(1, Math.floor(c.stats.speed * stageMultiplier(c.stages.speed) * (c.status === 'paralysis' ? 0.5 : 1)));
+export function effectiveSpeed(c: Combatant, weather: Weather | null = null): number {
+  return Math.max(1, Math.floor(c.stats.speed * stageMultiplier(c.stages.speed) * (c.status === 'paralysis' ? 0.5 : 1) * weatherSpeedMod(c, weather)));
 }
 
 export interface DamageResult {
   damage: number;
   effectiveness: number;
   crit: boolean;
+}
+
+/**
+ * Clima que se nota ahora mismo: el del campo, salvo que un Pokémon activo lleve Aclimatación o Bucle aire,
+ * que lo anulan mientras estén en combate.
+ */
+export function activeWeather(state: BattleState): Weather | null {
+  if (!state.weather) return null;
+  for (const side of ['player', 'enemy'] as const) {
+    for (const slot of liveActive(state, side)) {
+      const ab = state.teams[side][slot].ability;
+      if (ab && WEATHER_NEGATING.includes(ab)) return null;
+    }
+  }
+  return state.weather.kind;
+}
+
+/** Cambia el clima del campo (dura `WEATHER_TURNS` rondas). Devuelve false si ya era ese. */
+export function setWeather(state: BattleState, kind: Weather, events: BattleEvent[]): boolean {
+  if (state.weather?.kind === kind) return false;
+  state.weather = { kind, turns: WEATHER_TURNS };
+  events.push({ type: 'weather', weather: kind, turns: WEATHER_TURNS, reason: 'start' });
+  return true;
 }
 
 /** Habilidades que anulan o absorben los golpes de un tipo, y qué hacen al recibirlos. */
@@ -229,24 +263,30 @@ export function calcDamage(
   move: BattleMove,
   chart: Effectiveness,
   rng: Rng,
+  weather: Weather | null = null,
 ): DamageResult {
-  let power = move.power ?? 0;
+  // Meteorobola cambia de tipo con el clima y dobla su potencia
+  const mtype = effectiveMoveType(move.slug, move.type, weather);
+  let power = (move.power ?? 0) * (move.slug === 'weather-ball' && weather ? 2 : 1);
   const physical = move.category === 'physical';
   const struggle = move === STRUGGLE;
 
-  const effectiveness = typeMultiplier(chart, move.type, defender.types);
+  const effectiveness = typeMultiplier(chart, mtype, defender.types);
   if (effectiveness === 0) return { damage: 0, effectiveness, crit: false };
-  if (absorbRule(defender, move.type)) return { damage: 0, effectiveness: 0, crit: false };
+  if (absorbRule(defender, mtype)) return { damage: 0, effectiveness: 0, crit: false };
   // Superviviente nato (Wonder Guard): solo le hacen daño los golpes supereficaces
   if (!struggle && has(defender, 'wonder-guard') && effectiveness <= 1) return { damage: 0, effectiveness: 0, crit: false };
 
   // Potencia: Técnico y las habilidades de apuro (con un tercio de vida o menos) y Absorbe Fuego
   if (!struggle) {
+    power *= weatherPowerMod(weather, mtype); // el sol potencia el fuego y la lluvia el agua
+    if (move.slug && SOLAR_MOVES.includes(move.slug)) power *= solarPowerMod(weather);
+    if (has(attacker, 'sand-force') && weather === 'sand' && (mtype === 'rock' || mtype === 'ground' || mtype === 'steel')) power *= 1.3;
     if (has(attacker, 'technician') && power <= 60) power *= 1.5;
     const pinch = attacker.hp * 3 <= attacker.stats.hp;
-    if (pinch && ((has(attacker, 'blaze') && move.type === 'fire') || (has(attacker, 'torrent') && move.type === 'water')
-      || (has(attacker, 'overgrow') && move.type === 'grass') || (has(attacker, 'swarm') && move.type === 'bug'))) power *= 1.5;
-    if (attacker.flashFire && move.type === 'fire') power *= 1.5;
+    if (pinch && ((has(attacker, 'blaze') && mtype === 'fire') || (has(attacker, 'torrent') && mtype === 'water')
+      || (has(attacker, 'overgrow') && mtype === 'grass') || (has(attacker, 'swarm') && mtype === 'bug'))) power *= 1.5;
+    if (attacker.flashFire && mtype === 'fire') power *= 1.5;
   }
 
   const crit = rng() < critChance(move.effects?.critRate ?? 0);
@@ -256,22 +296,26 @@ export function calcDamage(
   let atk = (physical ? attacker.stats.attack : attacker.stats.spAttack) * stageMultiplier(crit ? Math.max(0, atkStage) : atkStage);
   let def = (physical ? defender.stats.defense : defender.stats.spDefense) * stageMultiplier(crit ? Math.min(0, defStage) : defStage);
   if (physical && has(attacker, 'huge-power', 'pure-power')) atk *= 2;
+  if (!physical && weather === 'sun' && has(attacker, 'solar-power')) atk *= 1.5;
   if (physical && attacker.status) {
     if (has(attacker, 'guts')) atk *= 1.5; // con Agallas un estado potencia el ataque y la quemadura no lo reduce
     else if (attacker.status === 'burn') atk *= 0.5;
   }
   if (physical && defender.status && has(defender, 'marvel-scale')) def *= 1.5;
   if (physical && has(defender, 'fur-coat')) def *= 2;
+  // La tormenta de arena protege a los de roca (Def. esp. ×1,5) y la nieve a los de hielo (Defensa ×1,5)
+  if (!physical && weather === 'sand' && defender.types.includes('rock')) def *= 1.5;
+  if (physical && weather === 'snow' && defender.types.includes('ice')) def *= 1.5;
 
   const base = Math.floor((Math.floor((2 * attacker.level) / 5 + 2) * power * atk) / def / 50) + 2;
-  const stab = attacker.types.includes(move.type) ? (has(attacker, 'adaptability') ? 2 : 1.5) : 1;
+  const stab = attacker.types.includes(mtype) ? (has(attacker, 'adaptability') ? 2 : 1.5) : 1;
   const roll = 0.85 + rng() * 0.15;
 
   // Modificadores finales según la habilidad de quien recibe el golpe y la del que lo da
   let mod = 1;
-  if (has(defender, 'thick-fat') && (move.type === 'fire' || move.type === 'ice')) mod *= 0.5;
-  if (has(defender, 'heatproof') && move.type === 'fire') mod *= 0.5;
-  if (has(defender, 'dry-skin') && move.type === 'fire') mod *= 1.25;
+  if (has(defender, 'thick-fat') && (mtype === 'fire' || mtype === 'ice')) mod *= 0.5;
+  if (has(defender, 'heatproof') && mtype === 'fire') mod *= 0.5;
+  if (has(defender, 'dry-skin') && mtype === 'fire') mod *= 1.25;
   if (has(defender, 'multiscale') && defender.hp === defender.stats.hp) mod *= 0.5;
   if (has(defender, 'solid-rock', 'filter') && effectiveness > 1) mod *= 0.75;
   if (has(attacker, 'tinted-lens') && effectiveness < 1) mod *= 2;
@@ -300,6 +344,7 @@ export function createBattle(
     active: { player: Math.min(PLAYER_ACTIVE, player.length), enemy: enemyActive },
     turn: 0,
     winner: null,
+    weather: null,
   };
 }
 
@@ -402,7 +447,9 @@ function applyAilment(
   const c = state.teams[side][slot];
   if (!isAlive(c)) return false;
   const blocked = () => {
-    if (!c.ability || !STATUS_GUARD[ailment]?.includes(c.ability)) return false;
+    // Defensa Hoja: con sol, ningún estado (la confusión sí entra)
+    const leaf = ailment !== 'confusion' && has(c, 'leaf-guard') && activeWeather(state) === 'sun';
+    if (!leaf && (!c.ability || !STATUS_GUARD[ailment]?.includes(c.ability))) return false;
     events.push(abilityEvent(c, side, slot, 'immune'));
     return true;
   };
@@ -503,13 +550,20 @@ export function chooseEnemyAction(state: BattleState, slot: number, chart: Effec
   let bestScore = -1;
   for (const { m, i } of usableMoves(me)) {
     let score: number;
-    if (m.category === 'status' || !m.power) {
+    const makes = m.slug ? WEATHER_MOVES[m.slug] : undefined;
+    if (makes) {
+      score = state.weather?.kind === makes ? 0 : 35; // cambiar el clima solo si aún no es ese
+    } else if (m.category === 'status' || !m.power) {
       score = statusScore(me, foe, m, chart);
     } else {
-      const acc = (m.accuracy ?? 100) / 100;
-      const stab = me.types.includes(m.type) ? 1.5 : 1;
+      const w = activeWeather(state);
+      const wAcc = weatherAccuracy(m.slug, w);
+      const acc = (wAcc === undefined ? m.accuracy ?? 100 : wAcc ?? 100) / 100;
+      const mt = effectiveMoveType(m.slug, m.type, w);
+      const stab = me.types.includes(mt) ? 1.5 : 1;
       const hits = m.effects ? ((m.effects.minHits ?? 1) + (m.effects.maxHits ?? 1)) / 2 : 1;
-      score = m.power * acc * stab * hits * typeMultiplier(chart, m.type, foe.types);
+      const power = m.power * weatherPowerMod(w, mt) * (m.slug === 'weather-ball' && w ? 2 : 1) * (m.slug && SOLAR_MOVES.includes(m.slug) ? solarPowerMod(w) : 1);
+      score = power * acc * stab * hits * typeMultiplier(chart, mt, foe.types);
       if (m.effects) score += statusScore(me, foe, m, chart) * 0.3;
     }
     score *= 0.9 + rng() * 0.2;
@@ -536,6 +590,7 @@ interface Queued {
 }
 
 function buildQueue(state: BattleState, playerActions: Action[], enemyActions: Action[]): Queued[] {
+  const weather = activeWeather(state);
   const queue: Queued[] = [];
   const seen = new Set<string>();
   for (const [side, actions] of [['player', playerActions], ['enemy', enemyActions]] as const) {
@@ -545,14 +600,14 @@ function buildQueue(state: BattleState, playerActions: Action[], enemyActions: A
       if (action.slot < 0 || action.slot >= state.active[side] || !isAlive(user) || seen.has(key)) continue;
       seen.add(key);
       const move = action.kind === 'move' ? user.moves[action.moveIndex] ?? STRUGGLE : null;
-      queue.push({ action, side, slot: action.slot, priority: action.kind === 'switch' ? 100 : move!.priority, speed: effectiveSpeed(user) });
+      queue.push({ action, side, slot: action.slot, priority: action.kind === 'switch' ? 100 : move!.priority, speed: effectiveSpeed(user, weather) });
     }
   }
   // Los activos sin orden (aún no elegida) cuentan con prioridad normal
   for (const side of ['player', 'enemy'] as const) {
     for (const slot of liveActive(state, side)) {
       if (seen.has(`${side}:${slot}`)) continue;
-      queue.push({ action: null, side, slot, priority: 0, speed: effectiveSpeed(state.teams[side][slot]) });
+      queue.push({ action: null, side, slot, priority: 0, speed: effectiveSpeed(state.teams[side][slot], weather) });
     }
   }
   // Empates: primero el jugador y luego por posición, así el orden es siempre el mismo
@@ -675,11 +730,54 @@ const abilityLabel = (c: Combatant) => c.abilityName ?? c.ability ?? '';
 const abilityEvent = (c: Combatant, side: Side, slot: number, reason: 'immune' | 'absorb' | 'trigger'): BattleEvent =>
   ({ type: 'ability', side, slot, ability: c.ability ?? '', name: abilityLabel(c), reason });
 
-/** Al entrar en combate: Intimidación baja el Ataque de los rivales activos. */
+/**
+ * Habilidades que actúan con el clima al final de la ronda: Cura Lluvia, Gélido, Piel Seca, Hidratación y Poder Solar.
+ * Devuelve false si el Pokémon cae por el camino.
+ */
+function weatherAbilities(state: BattleState, side: Side, slot: number, weather: Weather, events: BattleEvent[]): boolean {
+  const c = state.teams[side][slot];
+  const heal = (div: number) => {
+    const amount = Math.min(c.stats.hp - c.hp, Math.max(1, Math.floor(c.stats.hp / div)));
+    if (amount > 0) {
+      c.hp += amount;
+      events.push(abilityEvent(c, side, slot, 'trigger'), { type: 'heal', side, slot, amount, hp: c.hp });
+    }
+  };
+  const sting = (div: number) => {
+    if (has(c, 'magic-guard')) return;
+    events.push(abilityEvent(c, side, slot, 'trigger'));
+    const amount = hurt(state, side, slot, Math.max(1, Math.floor(c.stats.hp / div)), events);
+    events.push({ type: 'weatherDamage', side, slot, weather, amount, hp: c.hp });
+    checkFaint(state, side, slot, events);
+  };
+  if (has(c, 'rain-dish') && weather === 'rain') heal(16);
+  if (has(c, 'ice-body') && isIcy(weather)) heal(16);
+  if (has(c, 'dry-skin')) {
+    if (weather === 'rain') heal(8);
+    else if (weather === 'sun') sting(8);
+  }
+  if (has(c, 'solar-power') && weather === 'sun') sting(8);
+  if (isAlive(c) && has(c, 'hydration') && weather === 'rain' && c.status) {
+    const ailment = c.status;
+    c.status = null;
+    c.sleepTurns = 0;
+    events.push(abilityEvent(c, side, slot, 'trigger'), { type: 'cured', side, slot, ailment });
+  }
+  return isAlive(c);
+}
+
+/** Al entrar en combate: las habilidades de clima lo cambian e Intimidación baja el Ataque de los rivales activos. */
 export function entryEvents(state: BattleState, side: Side, slot: number): BattleEvent[] {
   const events: BattleEvent[] = [];
   const c = state.teams[side][slot];
-  if (!isAlive(c) || !has(c, 'intimidate')) return events;
+  if (!isAlive(c)) return events;
+  // Sequía, Llovizna, Chorro Arena y Nevada cambian el clima al entrar
+  const makes = c.ability ? WEATHER_ABILITIES[c.ability] : undefined;
+  if (makes && state.weather?.kind !== makes) {
+    events.push(abilityEvent(c, side, slot, 'trigger'));
+    setWeather(state, makes, events);
+  }
+  if (!has(c, 'intimidate')) return events;
   const foe: Side = side === 'player' ? 'enemy' : 'player';
   const targets = liveActive(state, foe);
   if (targets.length === 0) return events;
@@ -714,14 +812,14 @@ function leaveEvents(state: BattleState, side: Side, slot: number, events: Battl
  * Habilidades que anulan o absorben un golpe: Levitación, Absorbe Agua/Elec/Fuego, Pararrayos, Colector,
  * Herbívoro, Motor Eléctrico, Piel Seca y Superviviente nato. Devuelve si el golpe quedó anulado.
  */
-function abilityBlock(state: BattleState, side: Side, slot: number, move: BattleMove, chart: Effectiveness, events: BattleEvent[]): boolean {
+function abilityBlock(state: BattleState, side: Side, slot: number, move: BattleMove, mtype: string, chart: Effectiveness, events: BattleEvent[]): boolean {
   const c = state.teams[side][slot];
   if (!c.ability) return false;
   const base = { side, slot, ability: c.ability, name: abilityLabel(c) };
-  const rule = absorbRule(c, move.type);
+  const rule = absorbRule(c, mtype);
   if (!rule) {
     // Solo cuenta como habilidad si el tipo por sí solo no lo habría anulado ya
-    if (c.ability === 'wonder-guard' && move !== STRUGGLE && typeMultiplier(chart, move.type, c.types) > 0) {
+    if (c.ability === 'wonder-guard' && move !== STRUGGLE && typeMultiplier(chart, mtype, c.types) > 0) {
       events.push({ type: 'ability', ...base, reason: 'immune' });
       return true;
     }
@@ -771,6 +869,7 @@ export function performAction(
 
   if (!canAct(state, side, a.slot, rng, events)) return;
   if (state.winner) return;
+  const weather = activeWeather(state);
 
   // Si hay PP en algún movimiento pero el elegido no tiene, no se hace nada; si no queda ninguno: Forcejeo.
   const chosen = user.moves[a.moveIndex];
@@ -782,7 +881,14 @@ export function performAction(
   const move = chosen && chosen.pp > 0 ? chosen : STRUGGLE;
   if (move !== STRUGGLE) move.pp -= 1;
   const targets = pickTargets(state, side, a, move, rng);
-  events.push({ type: 'move', side, slot: a.slot, move: move.name, moveType: move.type, category: move.category, targets });
+  const mtype = effectiveMoveType(move.slug, move.type, weather);
+  events.push({ type: 'move', side, slot: a.slot, move: move.name, moveType: mtype, category: move.category, targets });
+  // Día soleado, Danza lluvia, Tormenta de arena, Granizo y Paisaje nevado cambian el clima
+  const makes = move.slug ? WEATHER_MOVES[move.slug] : undefined;
+  if (makes) {
+    if (!setWeather(state, makes, events)) events.push({ type: 'failed', side, slot: a.slot });
+    return;
+  }
   if (targets.length === 0) return;
   const fx = move.effects;
   const damaging = move.category !== 'status' && !!move.power;
@@ -795,11 +901,16 @@ export function performAction(
     const self = t.side === side && t.slot === a.slot;
 
     // Precisión (los efectos sobre uno mismo no fallan)
-    if (!self && move.accuracy !== null) {
+    // Trueno y Vendaval no fallan con lluvia (y bajan con sol); Ventisca no falla con granizo ni nieve
+    const wAcc = weatherAccuracy(move.slug, weather);
+    const baseAcc = wAcc === undefined ? move.accuracy : wAcc;
+    if (!self && baseAcc !== null) {
       // Vista Lince ignora las subidas de evasión del rival; Ojo compuesto sube la precisión un 30 %
       const evasion = has(user, 'keen-eye') ? Math.min(0, target.stages.evasion) : target.stages.evasion;
-      const mult = accuracyMultiplier(user.stages.accuracy - evasion) * (has(user, 'compound-eyes') ? 1.3 : 1);
-      if (rng() * 100 >= move.accuracy * mult) {
+      let mult = accuracyMultiplier(user.stages.accuracy - evasion) * (has(user, 'compound-eyes') ? 1.3 : 1);
+      // Velo Arena (con tormenta de arena) y Manto Níveo (con granizo o nieve) dan un 20 % más de evasión
+      if ((has(target, 'sand-veil') && weather === 'sand') || (has(target, 'snow-cloak') && isIcy(weather))) mult *= 0.8;
+      if (rng() * 100 >= baseAcc * mult) {
         events.push({ type: 'miss', side: side, slot: a.slot });
         continue;
       }
@@ -811,9 +922,9 @@ export function performAction(
       let landed = 0;
       let dealt = 0;
       for (let h = 0; h < hits && isAlive(target); h++) {
-        const { damage, effectiveness, crit } = calcDamage(user, target, move, chartFor, rng);
+        const { damage, effectiveness, crit } = calcDamage(user, target, move, chartFor, rng, weather);
         if (effectiveness === 0) {
-          if (landed === 0 && !abilityBlock(state, t.side, t.slot, move, chart, events)) events.push({ type: 'noEffect', side: t.side, slot: t.slot });
+          if (landed === 0 && !abilityBlock(state, t.side, t.slot, move, mtype, chart, events)) events.push({ type: 'noEffect', side: t.side, slot: t.slot });
           break;
         }
         // Robustez: a vida completa, un golpe que lo debilitaría lo deja con 1 PS
@@ -847,6 +958,11 @@ export function performAction(
           changeStage(state, side, a.slot, 'attack', 1, events);
         }
         continue; // un caído no sufre efectos secundarios
+      }
+      // Escupe arena: al recibir un golpe levanta una tormenta de arena
+      if (has(target, 'sand-spit') && state.weather?.kind !== 'sand') {
+        events.push(abilityEvent(target, t.side, t.slot, 'trigger'));
+        setWeather(state, 'sand', events);
       }
       // Estática, Punto Tóxico, Cuerpo Llama y Efecto Espora: al contacto pueden dejar un estado
       if (contact && isAlive(user) && isAlive(target) && rng() < 0.3) {
@@ -889,10 +1005,12 @@ export function performAction(
   if (fx && isAlive(user)) {
     if (fx.statChanges.length && fx.statTarget === 'user' && (!damaging || totalDamage > 0 || targets.some((t) => t.side === side))) {
       const own = damaging && has(user, 'serene-grace') ? Math.min(100, (fx.statChance || 100) * 2) : fx.statChance || 100;
-      if (rng() * 100 < own) for (const c of fx.statChanges) if (changeStage(state, side, a.slot, c.stat, c.change, events)) acted = true;
+      const boost = move.slug === 'growth' && weather === 'sun' ? 2 : 1; // Desarrollo sube el doble con sol
+      if (rng() * 100 < own) for (const c of fx.statChanges) if (changeStage(state, side, a.slot, c.stat, c.change * boost, events)) acted = true;
     }
     if (fx.healing > 0) {
-      const amount = Math.min(user.stats.hp - user.hp, Math.max(1, Math.floor((user.stats.hp * fx.healing) / 100)));
+      const percent = weatherHealPercent(move.slug, fx.healing, weather); // Fotosíntesis y similares cambian con el clima
+      const amount = Math.min(user.stats.hp - user.hp, Math.max(1, Math.floor((user.stats.hp * percent) / 100)));
       if (amount > 0) { user.hp += amount; events.push({ type: 'heal', side: side, slot: a.slot, amount, hp: user.hp }); acted = true; }
       else events.push({ type: 'failed', side: side, slot: a.slot });
     }
@@ -930,10 +1048,24 @@ export function startRound(state: BattleState): { events: BattleEvent[]; order: 
 export function endRound(state: BattleState, rng: Rng = Math.random): BattleEvent[] {
   const events: BattleEvent[] = [];
   if (state.winner) return events;
+  const weather = activeWeather(state);
+  if (state.weather && weather) events.push({ type: 'weather', weather, turns: state.weather.turns, reason: 'tick' });
   for (const o of turnOrder(state)) {
     const c = state.teams[o.side][o.slot];
     c.flinched = false;
     if (!isAlive(c)) continue;
+    // Tormenta de arena y granizo hieren a 1/16 de los PS a quien no se protege
+    if (weather && takesWeatherDamage(c, weather)) {
+      const amount = hurt(state, o.side, o.slot, Math.max(1, Math.floor(c.stats.hp / 16)), events);
+      events.push({ type: 'weatherDamage', side: o.side, slot: o.slot, weather, amount, hp: c.hp });
+      checkFaint(state, o.side, o.slot, events);
+      if (state.winner) break;
+      if (!isAlive(c)) continue;
+    }
+    if (weather && !weatherAbilities(state, o.side, o.slot, weather, events)) {
+      if (state.winner) break;
+      continue;
+    }
     if (c.status === 'poison' && has(c, 'poison-heal')) {
       // Antídoto: el veneno cura en lugar de dañar
       const gained = Math.min(c.stats.hp - c.hp, Math.max(1, Math.floor(c.stats.hp / 8)));
@@ -970,6 +1102,14 @@ export function endRound(state: BattleState, rng: Rng = Math.random): BattleEven
     else if (c.heldItem === 'oran-berry' && c.hp * 2 <= max) {
       heldHeal(Math.max(1, Math.floor(max / 4)));
       c.heldItem = null; // la baya se consume
+    }
+  }
+  // El clima gasta una ronda y, al agotarse, termina
+  if (!state.winner && state.weather) {
+    state.weather.turns -= 1;
+    if (state.weather.turns <= 0) {
+      state.weather = null;
+      events.push({ type: 'weather', weather: null, turns: 0, reason: 'end' });
     }
   }
   return events;

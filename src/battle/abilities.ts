@@ -23,6 +23,10 @@ export const IMPLEMENTED_ABILITIES = [
   // Fin de ronda, cambios y otras
   'speed-boost', 'shed-skin', 'poison-heal', 'natural-cure', 'regenerator', 'magic-guard', 'rock-head',
   'serene-grace', 'compound-eyes', 'skill-link', 'synchronize', 'moxie',
+  // climas
+  'drought', 'drizzle', 'sand-stream', 'snow-warning', 'sand-spit', 'chlorophyll', 'swift-swim', 'sand-rush', 'slush-rush',
+  'sand-force', 'solar-power', 'sand-veil', 'snow-cloak', 'rain-dish', 'ice-body', 'hydration', 'leaf-guard', 'overcoat',
+  'cloud-nine', 'air-lock',
 ] as const;
 
 const IMPLEMENTED = new Set<string>(IMPLEMENTED_ABILITIES);

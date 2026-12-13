@@ -169,7 +169,9 @@ export function hitSound(o: Out, effectiveness: number, crit: boolean): void {
 
 // ---------- Otros sucesos ----------
 
-export type Cue = 'blip' | 'miss' | 'ailment' | 'statUp' | 'statDown' | 'heal' | 'cured' | 'item' | 'burnTick' | 'confused' | 'revive';
+export type Cue =
+  | 'blip' | 'miss' | 'ailment' | 'statUp' | 'statDown' | 'heal' | 'cured' | 'item' | 'burnTick' | 'confused' | 'revive'
+  | 'weatherSun' | 'weatherRain' | 'weatherSand' | 'weatherHail' | 'weatherSnow';
 
 export function cueSound(o: Out, cue: Cue): void {
   switch (cue) {
@@ -210,6 +212,26 @@ export function cueSound(o: Out, cue: Cue): void {
       break;
     case 'confused':
       tone(o, 'sine', 500, 900, 0.4, 0.2, 0, 40);
+      break;
+    // Climas: un arpegio cálido, un chaparrón de ruido, un soplo de arena, granizo que repiquetea y campanitas
+    case 'weatherSun':
+      [523, 659, 784, 1047].forEach((f, i) => tone(o, 'triangle', f, f * 1.01, 0.45, 0.14, i * 0.1));
+      hiss(o, 'highpass', 3000, 6000, 0.5, 0.05);
+      break;
+    case 'weatherRain':
+      hiss(o, 'bandpass', 3500, 5500, 0.9, 0.32, 0, 0.7);
+      hiss(o, 'highpass', 6000, 8000, 0.9, 0.12);
+      break;
+    case 'weatherSand':
+      hiss(o, 'lowpass', 1200, 350, 1, 0.5);
+      hiss(o, 'bandpass', 900, 500, 0.9, 0.25, 0.1, 0.6);
+      break;
+    case 'weatherHail':
+      for (let i = 0; i < 8; i++) hiss(o, 'highpass', 4000 + i * 100, 7000, 0.05, 0.5, i * 0.07 + (i % 3) * 0.02);
+      tone(o, 'sine', 1500, 1200, 0.12, 0.1);
+      break;
+    case 'weatherSnow':
+      [1568, 1319, 1047].forEach((f, i) => tone(o, 'sine', f, f, 0.5, 0.1, i * 0.16));
       break;
   }
 }

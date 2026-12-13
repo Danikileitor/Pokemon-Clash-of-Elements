@@ -7,7 +7,7 @@ Cada Pokémon tiene **una habilidad**, elegida de entre las dos normales de su e
 - **Interfaz:** los mensajes salen con el suceso `ability` (`battle.ability.immune|absorb|trigger`). El menú de equipo marca cada habilidad como «En combate» o «Sin efecto aún» y la tarjeta de combate muestra la del jugador.
 - **Pruebas:** `abilityDamage.test.ts` (daño, inmunidades, absorciones) y `abilityEffects.test.ts` (entrada, contacto, estados, fin de ronda, cambios y 60 combates simulados con todas mezcladas).
 
-Las habilidades que no están en la lista se muestran pero no hacen nada.
+Las habilidades que no están en la lista se muestran pero no hacen nada. `IMPLEMENTED_ABILITIES` tiene ahora 81 (61 de combate y 20 de clima).
 
 ## Daño y defensa
 
@@ -76,8 +76,42 @@ La IA enemiga no elige un movimiento que el rival anula, porque calcula el daño
 - **Encadenado** (`skill-link`): los golpes múltiples dan siempre el máximo.
 - **Autoestima** (`moxie`): tumbar a un rival (si el combate sigue) sube 1 el Ataque.
 
+## Clima
+
+Hay un solo clima activo en el campo. Dura **5 rondas** (se muestra en la insignia de arriba a la izquierda del campo, con su icono y la cuenta atrás). Un clima nuevo sustituye al anterior; repetir el mismo falla. Código: `src/battle/weather.ts` (datos y reglas) y `src/battle/engine.ts` (efectos).
+
+| Clima | Lo provocan | Efectos |
+|---|---|---|
+| Sol (`sun`) | Día soleado, Sequía | Fuego ×1,5, agua ×0,5. Síntesis, Rayo de sol y Luz lunar curan más (67 %). Crecimiento sube dos etapas. Trueno y Vendaval bajan a 50 % de precisión. |
+| Lluvia (`rain`) | Danza lluvia, Llovizna | Agua ×1,5, fuego ×0,5. Trueno y Vendaval no fallan. Síntesis y similares curan solo 25 %. |
+| Tormenta de arena (`sand`) | Tormenta de arena, Chorro de arena | Daña ⅟₁₆ al final de la ronda, salvo a roca, tierra y acero. La Defensa Especial de las rocas sube ×1,5. Recuperación del Refuerzo costero sube a 67 %. |
+| Granizo (`hail`) | Granizo | Daña ⅟₁₆ al final de la ronda, salvo a hielo. Ventisca no falla. |
+| Nieve (`snow`) | Paisaje nevado, Aviso de nieve | Sin daño. La Defensa de los de hielo sube ×1,5. Ventisca no falla. |
+
+**Movimientos que dependen del clima:** Pelota climática cambia de tipo (fuego, agua, roca, hielo) y duplica su poder; Rayo solar y Cuchilla solar bajan a la mitad de poder con lluvia, arena, granizo o nieve; Trueno, Vendaval y Ventisca cambian de precisión; Síntesis, Rayo de sol, Luz lunar, Refuerzo costero y Crecimiento cambian de efecto.
+
+**Habilidades de clima (20):**
+- **Lo invocan al entrar:** Sequía, Llovizna, Chorro de arena y Aviso de nieve (con el mismo orden que Intimidación). Chorro de arena también lo provoca al recibir un golpe (Escupearena).
+- **Velocidad ×2 con su clima:** Clorofila (sol), Nado rápido (lluvia), Ímpetu arena (arena), Quitanieves (granizo o nieve).
+- **Daño:** Poder arena (×1,3 en arena), Poder solar (Ataque Especial ×1,5 en sol, pero pierde ⅛ de PS por ronda).
+- **Defensa:** Velo arena y Manto níveo (precisión rival ×0,8 en su clima), Cura lluvia y Cuerpo de hielo (curan ⅟₁₆ al final de la ronda), Hidratación (cura el estado con lluvia), Hoja guardia (sin estados con sol), Funda (inmune al daño de clima).
+- **Piel seca** ya existía y ahora reacciona: cura ⅛ con lluvia y pierde ⅛ con sol.
+- **Anulan el clima:** Nubes y Bloqueo aéreo hacen que **no haya clima efectivo** mientras estén en el campo (los efectos desaparecen, la cuenta atrás sigue).
+- **Muro mágico** evita el daño de arena, granizo y Poder solar.
+
+**Interfaz:** una capa de partículas en canvas (lluvia, rayos y motas, rachas de arena, cristales de granizo, nieve) con fundido al empezar y acabar, un tinte de color y un sonido sintetizado por clima. Con «reducir movimiento» activado solo queda el tinte. Los mensajes salen en español e inglés.
+
+**Pruebas:** `weather.test.ts`, `weatherEngine.test.ts`, `weatherAbilities.test.ts` y `weatherFx.test.ts` (partículas).
+
+**Simplificaciones del clima:**
+- Rayo solar y Cuchilla solar no tienen turno de carga: atacan al instante, y con cualquier clima que no sea sol pierden la mitad de poder.
+- No hay Velo aurora, Recepción helada, terrenos ni climas primigenios, ni Cálculo del clima, Predicción, Don floral o Pulso Oricalco.
+- Funda no incluye la inmunidad a polvos.
+- Hay tanto Granizo (daña) como Nieve (no daña), como en la 9.ª generación.
+- Las duraciones no se alargan con objetos.
+
 ## Simplificaciones
 
-- No hay clima, así que las habilidades que dependen de él no están.
+- El clima existe (ver abajo), pero solo los cinco básicos: no hay climas extremos, terrenos ni pantallas como Velo aurora.
 - Un golpe de varios impactos se anula entero si el rival lo absorbe; el contacto se evalúa una vez por rival, no por impacto.
 - Las absorciones solo cuentan contra movimientos que hacen daño.

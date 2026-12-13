@@ -96,6 +96,7 @@ function mapTarget(t: string | null): MoveTarget {
     case 'user':
     case 'user-or-ally':
     case 'users-field':
+    case 'entire-field': // el clima y demás efectos de campo: no se elige rival
       return 'user';
     case 'all-opponents':
     case 'all-other-pokemon':
@@ -146,6 +147,7 @@ function pickMoves(learned: { level: number; move: MoveRow }[], level: number): 
   if (chosen.length === 0 && learned[0]) chosen = [learned[0].move];
   return chosen.map((m) => ({
     id: m.id,
+    slug: m.name,
     name: localName(m),
     type: m.type,
     category: m.category,
