@@ -5,6 +5,7 @@ import { localName, type NameSet } from '@/data/names';
 import { autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evolution';
 import { ensureBag } from '@/data/itemsServer';
 import { applyMoveOrder } from '@/battle/moveOrder';
+import { abilityFor, loadAbilityOptions } from '@/data/abilities';
 import type { DropRow } from '@/battle/loot';
 import {
   calcStats,
@@ -48,6 +49,8 @@ export function loadTypeChart(): Promise<Effectiveness> {
 export interface CombatantSpec {
   speciesId: number;
   level: number;
+  /** Con qué se elige su habilidad (el identificador del miembro del equipo); sin él se sortea. */
+  seed?: string;
 }
 
 interface MoveRow {
@@ -162,8 +165,9 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
   const db = client();
 
   // Una consulta por especie: cada una cabe de sobra en el límite de 1000 filas de la API
-  const [speciesRes, ...movesRes] = await Promise.all([
+  const [speciesRes, abilityOptions, ...movesRes] = await Promise.all([
     db.from('species').select('id, name, name_es, name_en, types, hp, attack, defense, sp_attack, sp_defense, speed').in('id', ids),
+    loadAbilityOptions(ids),
     ...ids.map((id) => db.from('species_moves').select(`species_id, learn_level, moves(${MOVE_COLUMNS})`).eq('species_id', id)),
   ]);
   if (speciesRes.error) throw new Error(speciesRes.error.message);
@@ -179,13 +183,14 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
     learnsets.set(row.species_id, list);
   }
 
-  return specs.map(({ speciesId, level }) => {
+  return specs.map(({ speciesId, level, seed }) => {
     const sp = bySpecies.get(speciesId);
     if (!sp) throw new Error(`Especie ${speciesId} no encontrada.`);
     const stats = calcStats(
       { hp: sp.hp, attack: sp.attack, defense: sp.defense, spAttack: sp.sp_attack, spDefense: sp.sp_defense, speed: sp.speed },
       level,
     );
+    const ability = abilityFor(abilityOptions.get(speciesId), seed ?? String(Math.random()));
     return {
       ...newVolatile(),
       speciesId,
@@ -195,6 +200,8 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
       stats,
       hp: stats.hp,
       moves: pickMoves(learnsets.get(speciesId) ?? [], level),
+      ability: ability?.slug ?? null,
+      abilityName: ability?.name ?? null,
     };
   });
 }
@@ -234,7 +241,7 @@ export async function loadPlayerParty(saveId: string): Promise<{ combatants: Com
     .order('slot');
   if (error) throw new Error(error.message);
   const rows = data.map((m) => ({ id: m.id, slot: m.slot, speciesId: m.species_id, level: m.level, exp: m.exp, hp: m.current_hp, status: (m.status as Ailment | null) ?? null, nickname: m.nickname, heldItem: m.held_item as string | null, friendship: m.friendship }));
-  const combatants = await loadCombatants(rows.map((r) => ({ speciesId: r.speciesId, level: r.level })));
+  const combatants = await loadCombatants(rows.map((r) => ({ speciesId: r.speciesId, level: r.level, seed: r.id })));
   // La vida guardada nunca pasa del máximo (por ejemplo, si el nivel cambió)
   combatants.forEach((c, i) => {
     c.hp = Math.max(0, Math.min(c.stats.hp, rows[i].hp));

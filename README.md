@@ -258,6 +258,7 @@ segundo, el tercero vuelve a 0.
 | 0.45.0 | Capítulo 3 (3/4): vecinos del Paso de los Vigías. Céfira (Altaria), curandera con canto; Garra reaparece con su tienda y su taller (el mismo mostrador de siempre); Nimbo y Cresta con los que hablar. Banderas nuevas `met_cefira` y `met_garra_vigias` |
 | 0.46.0 | Capítulo 3 (4/4): el guion del Paso de los Vigías. Llegada con Boreal, el Alto Vigía Cierzo (con elección), la Prueba del Aire (duelo contra Cresta, gane o pierda se abre la escalera), el Mirador de los Vientos donde habla Articuno y cierre «Continuará…». Banderas nuevas `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done` y `chapter3_done`; duelo `cresta` en el servidor |
 | 0.46.1 | Cierre del capítulo 3: la biblia de la historia (`docs/story.md`, también en el proyecto de Claude) recoge el capítulo, Cierzo y las banderas nuevas, y `supabase/tests/server-rules.sql` suma el bloque 6 con la cadena de banderas y el duelo de Cresta |
+| 0.46.2 | Habilidades (1/5): cada Pokémon lleva una de las habilidades normales de su especie, siempre la misma (se reparte por su identificador; los salvajes la sortean) y el combate la conoce. Antes el menú mostraba siempre la primera, así que algunos Pokémon pueden mostrar ahora la otra |
 
 ## Diálogos e historia
 

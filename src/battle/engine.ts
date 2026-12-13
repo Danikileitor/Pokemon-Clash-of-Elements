@@ -90,6 +90,10 @@ export interface Combatant extends Volatile {
   moves: BattleMove[];
   /** Objeto equipado (id de `items.ts`); null/ausente = ninguno. Una baya se consume al usarse. */
   heldItem?: string | null;
+  /** Habilidad (nombre de PokéAPI: `blaze`, `intimidate`…); null/ausente = ninguna. Ver `abilities.ts`. */
+  ability?: string | null;
+  /** Nombre de la habilidad en el idioma del jugador (para los mensajes). */
+  abilityName?: string | null;
 }
 
 export interface BattleState {

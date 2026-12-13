@@ -1,8 +1,8 @@
 import { supabase } from '@/lib/supabase';
 import { calcStats, type Ailment, type Stats } from '@/battle/engine';
 import { expForLevel, totalExp } from '@/battle/progress';
+import { abilityFor, loadAbilityOptions, type AbilityInfo } from '@/data/abilities';
 import { localName } from '@/data/names';
-import { useLang } from '@/i18n';
 
 function client() {
   if (!supabase) throw new Error('Supabase no está configurado.');
@@ -28,8 +28,8 @@ export interface PartyMemberInfo {
   /** PS actuales guardados. */
   hp: number;
   status: Ailment | null;
-  /** Habilidad de la especie (la primera normal) con su descripción; null si aún no se han cargado las habilidades. */
-  ability: { name: string; desc: string | null } | null;
+  /** Su habilidad (una de las normales de la especie, siempre la misma) con su descripción; null si aún no se han cargado las habilidades. */
+  ability: AbilityInfo | null;
   /** Objeto equipado (id del catálogo) o null. */
   heldItem: string | null;
   /** Amistad (0-255). */
@@ -40,36 +40,6 @@ export interface PartyMemberInfo {
   isStarter: boolean;
   /** Unido por la historia: no se puede liberar. */
   storyLocked: boolean;
-}
-
-interface AbilityRow {
-  name: string;
-  name_es: string | null;
-  name_en: string | null;
-  desc_es: string | null;
-  desc_en: string | null;
-}
-
-/**
- * Habilidad de cada especie: la primera normal (hueco 1, o el 2 si falta). Si las habilidades aún no se han
- * cargado (npm run seed:abilities) o la consulta falla, devuelve un mapa vacío en vez de romper el menú.
- */
-async function loadAbilities(speciesIds: number[]): Promise<Map<number, { name: string; desc: string | null }>> {
-  const out = new Map<number, { name: string; desc: string | null }>();
-  const { data, error } = await client()
-    .from('species_abilities')
-    .select('species_id, slot, abilities(name, name_es, name_en, desc_es, desc_en)')
-    .in('species_id', speciesIds)
-    .eq('is_hidden', false)
-    .order('slot');
-  if (error || !data) return out;
-  const lang = useLang.getState().lang;
-  for (const row of data as unknown as { species_id: number; abilities: AbilityRow | null }[]) {
-    if (out.has(row.species_id) || !row.abilities) continue;
-    const a = row.abilities;
-    out.set(row.species_id, { name: localName(a), desc: (lang === 'es' ? (a.desc_es ?? a.desc_en) : a.desc_en) ?? null });
-  }
-  return out;
 }
 
 /** Equipo guardado, ordenado por hueco (0-3 activos, 4-7 reserva). */
@@ -89,7 +59,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
     .in('id', [...new Set(rows.map((r) => r.species_id))]);
   if (spError) throw new Error(spError.message);
   const byId = new Map(species.map((s) => [s.id, s]));
-  const abilities = await loadAbilities([...byId.keys()]);
+  const abilities = await loadAbilityOptions([...byId.keys()]);
 
   return rows.map((r) => {
     const sp = byId.get(r.species_id);
@@ -110,7 +80,7 @@ export async function loadPartyInfo(saveId: string): Promise<PartyMemberInfo[]> 
         { hp: sp.hp, attack: sp.attack, defense: sp.defense, spAttack: sp.sp_attack, spDefense: sp.sp_defense, speed: sp.speed },
         r.level,
       ),
-      ability: abilities.get(r.species_id) ?? null,
+      ability: abilityFor(abilities.get(r.species_id), r.id),
       heldItem: (r.held_item as string | null) ?? null,
       friendship: r.friendship,
       moveOrder: (r.move_order as number[] | null) ?? null,
