@@ -1,4 +1,5 @@
 import { L, say, type Script, type Text } from '@/story/types';
+import type { Weather } from '@/battle/weather';
 import { ALDEA, CAMINO, MEADOW, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
 import { ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
@@ -29,6 +30,8 @@ export interface ZoneDef {
   exits: ExitDef[];
   /** Nivel de los Pokémon salvajes de la zona (ambos incluidos). */
   wildLevels?: { min: number; max: number };
+  /** Clima propio del lugar: todo combate empieza con él y vuelve a él cuando se acaba uno provocado. */
+  weather?: Weather;
 }
 
 /** Filas de la hoja de sprites: 0 abajo (hacia la cámara) y 4 arriba. */
@@ -144,6 +147,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
   camino: {
     id: 'camino',
     name: L('Camino de Escarcha', 'Frost Road'),
+    weather: 'snow',
     map: CAMINO,
     npcs: [],
     triggers: [],

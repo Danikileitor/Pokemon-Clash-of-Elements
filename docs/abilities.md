@@ -88,6 +88,8 @@ Hay un solo clima activo en el campo. Dura **5 rondas** (se muestra en la insign
 | Granizo (`hail`) | Granizo | Daña ⅟₁₆ al final de la ronda, salvo a hielo. Ventisca no falla. |
 | Nieve (`snow`) | Paisaje nevado, Aviso de nieve | Sin daño. La Defensa de los de hielo sube ×1,5. Ventisca no falla. |
 
+**Clima del lugar:** una zona puede tener su propio clima (`weather` en `src/world/zones.ts`; hoy solo el Camino de Escarcha, con nieve). Todo combate en ella empieza con ese clima, que es **permanente**: no cuenta rondas ni avisa cada ronda, y la insignia no muestra cuenta atrás. Si un movimiento o una habilidad provoca otro clima, este dura 5 rondas como siempre y, al acabarse, **vuelve el del lugar** («Ha dejado de llover» y después «Vuelve a nevar sobre el lugar»). Usar el clima del propio lugar mientras hay otro encima lo recupera de forma permanente, y si ya es ese, falla. Nubes y Bloqueo aéreo lo anulan como a cualquier otro. Para dar clima a otra zona basta con añadir `weather: 'sun'` (o el que sea) a su definición.
+
 **Movimientos que dependen del clima:** Pelota climática cambia de tipo (fuego, agua, roca, hielo) y duplica su poder; Rayo solar y Cuchilla solar bajan a la mitad de poder con lluvia, arena, granizo o nieve; Trueno, Vendaval y Ventisca cambian de precisión; Síntesis, Rayo de sol, Luz lunar, Refuerzo costero y Crecimiento cambian de efecto.
 
 **Habilidades de clima (20):**
@@ -101,7 +103,7 @@ Hay un solo clima activo en el campo. Dura **5 rondas** (se muestra en la insign
 
 **Interfaz:** una capa de partículas en canvas (lluvia, rayos y motas, rachas de arena, cristales de granizo, nieve) con fundido al empezar y acabar, un tinte de color y un sonido sintetizado por clima. Con «reducir movimiento» activado solo queda el tinte. Los mensajes salen en español e inglés.
 
-**Pruebas:** `weather.test.ts`, `weatherEngine.test.ts`, `weatherAbilities.test.ts` y `weatherFx.test.ts` (partículas).
+**Pruebas:** `weather.test.ts`, `weatherEngine.test.ts`, `weatherAbilities.test.ts`, `weatherBase.test.ts` (clima del lugar) y `weatherFx.test.ts` (partículas).
 
 **Simplificaciones del clima:**
 - Rayo solar y Cuchilla solar no tienen turno de carga: atacan al instante, y con cualquier clima que no sea sol pierden la mitad de poder.

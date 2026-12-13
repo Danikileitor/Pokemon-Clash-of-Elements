@@ -111,7 +111,10 @@ export interface BattleState {
   turn: number;
   winner: Side | null;
   /** Clima del campo y rondas que le quedan (null = despejado). Ver `weather.ts`. */
-  weather: { kind: Weather; turns: number } | null;
+  /** Clima del campo. `turns: null` = permanente (el clima base de la zona, que no se agota). */
+  weather: { kind: Weather; turns: number | null } | null;
+  /** Clima propio del lugar del combate: es el que vuelve cuando se acaba un clima provocado. */
+  baseWeather: Weather | null;
 }
 
 export type Target = { side: Side; slot: number };
@@ -150,7 +153,7 @@ export type BattleEvent =
   /** Una habilidad entra en juego: anula un golpe (`immune`), lo absorbe (`absorb`) o salta su efecto (`trigger`). */
   | { type: 'ability'; side: Side; slot: number; ability: string; name: string; reason: 'immune' | 'absorb' | 'trigger' }
   /** El clima cambia (`start`), se mantiene una ronda más (`tick`), termina (`end`) o no pudo cambiar (`fail`). */
-  | { type: 'weather'; weather: Weather | null; turns: number; reason: 'start' | 'tick' | 'end' | 'fail' }
+  | { type: 'weather'; weather: Weather | null; turns: number | null; reason: 'start' | 'tick' | 'end' | 'restore' | 'fail' }
   | { type: 'weatherDamage'; side: Side; slot: number; weather: Weather; amount: number; hp: number }
   | { type: 'end'; winner: Side };
 
@@ -230,11 +233,15 @@ export function activeWeather(state: BattleState): Weather | null {
   return state.weather.kind;
 }
 
-/** Cambia el clima del campo (dura `WEATHER_TURNS` rondas). Devuelve false si ya era ese. */
+/**
+ * Cambia el clima del campo. Dura `WEATHER_TURNS` rondas, salvo que sea el clima base del lugar, que es permanente.
+ * Devuelve false si ya era ese.
+ */
 export function setWeather(state: BattleState, kind: Weather, events: BattleEvent[]): boolean {
   if (state.weather?.kind === kind) return false;
-  state.weather = { kind, turns: WEATHER_TURNS };
-  events.push({ type: 'weather', weather: kind, turns: WEATHER_TURNS, reason: 'start' });
+  const turns = kind === state.baseWeather ? null : WEATHER_TURNS;
+  state.weather = { kind, turns };
+  events.push({ type: 'weather', weather: kind, turns, reason: 'start' });
   return true;
 }
 
@@ -333,7 +340,7 @@ export function calcDamage(
 export function createBattle(
   player: Combatant[],
   enemy: Combatant[],
-  options: { enemyActive?: number } = {},
+  options: { enemyActive?: number; weather?: Weather | null } = {},
 ): BattleState {
   for (const [name, team] of [['jugador', player], ['enemigo', enemy]] as const) {
     if (team.length === 0 || team.length > MAX_TEAM) throw new Error(`Equipo ${name} no válido (${team.length}).`);
@@ -344,7 +351,8 @@ export function createBattle(
     active: { player: Math.min(PLAYER_ACTIVE, player.length), enemy: enemyActive },
     turn: 0,
     winner: null,
-    weather: null,
+    weather: options.weather ? { kind: options.weather, turns: null } : null,
+    baseWeather: options.weather ?? null,
   };
 }
 
@@ -1049,7 +1057,10 @@ export function endRound(state: BattleState, rng: Rng = Math.random): BattleEven
   const events: BattleEvent[] = [];
   if (state.winner) return events;
   const weather = activeWeather(state);
-  if (state.weather && weather) events.push({ type: 'weather', weather, turns: state.weather.turns, reason: 'tick' });
+  // El clima base es permanente y no cuenta atrás, así que no avisa cada ronda
+  if (state.weather && state.weather.turns !== null && weather) {
+    events.push({ type: 'weather', weather, turns: state.weather.turns, reason: 'tick' });
+  }
   for (const o of turnOrder(state)) {
     const c = state.teams[o.side][o.slot];
     c.flinched = false;
@@ -1105,11 +1116,16 @@ export function endRound(state: BattleState, rng: Rng = Math.random): BattleEven
     }
   }
   // El clima gasta una ronda y, al agotarse, termina
-  if (!state.winner && state.weather) {
+  if (!state.winner && state.weather && state.weather.turns !== null) {
     state.weather.turns -= 1;
     if (state.weather.turns <= 0) {
       state.weather = null;
       events.push({ type: 'weather', weather: null, turns: 0, reason: 'end' });
+      // Si el lugar tiene su propio clima, vuelve en cuanto se acaba el provocado
+      if (state.baseWeather) {
+        state.weather = { kind: state.baseWeather, turns: null };
+        events.push({ type: 'weather', weather: state.baseWeather, turns: null, reason: 'restore' });
+      }
     }
   }
   return events;

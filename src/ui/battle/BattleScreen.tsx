@@ -35,6 +35,7 @@ import { evolveOnServer } from '@/data/itemsServer';
 import { claimBattle, fetchPartyRows, recruitFromTicket, type BattleOutcome, type ClaimResult, type TeamReport } from '@/data/battles';
 import { finishDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
+import { ZONES } from '@/world/zones';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useT } from '@/i18n';
 import { typeLabel } from '@/data/typeInfo';
@@ -109,9 +110,9 @@ export function BattleScreen() {
   const addLog = useCallback((text: string, kind: LogEntry['kind'] = 'line') => setLog((l) => [...l, { text, kind }]), []);
   const fxLayer = useRef<HTMLDivElement>(null);
   /** Clima que se ve en el campo y rondas que le quedan (lo mueven los sucesos `weather`). */
-  const [weatherView, setWeatherState] = useState<{ kind: Weather; turns: number } | null>(null);
-  const weatherRef = useRef<{ kind: Weather; turns: number } | null>(null);
-  const setWeatherView = (w: { kind: Weather; turns: number } | null) => {
+  const [weatherView, setWeatherState] = useState<{ kind: Weather; turns: number | null } | null>(null);
+  const weatherRef = useRef<{ kind: Weather; turns: number | null } | null>(null);
+  const setWeatherView = (w: { kind: Weather; turns: number | null } | null) => {
     weatherRef.current = w;
     setWeatherState(w);
   };
@@ -185,8 +186,11 @@ export function BattleScreen() {
         preloadCries([...party.combatants, ...enemiesInput].map((c) => c.speciesId));
         setBagView(items);
         rows.current = party.rows;
-        battle.current = createBattle(party.combatants, enemiesInput);
+        // El clima del lugar (nieve en el Camino de Escarcha…) es el clima de partida del combate
+        const zoneWeather = ZONES[useGame.getState().zoneId]?.weather ?? null;
+        battle.current = createBattle(party.combatants, enemiesInput, { weather: zoneWeather });
         setViewBoth(snapshot(battle.current));
+        if (zoneWeather) setWeatherView({ kind: zoneWeather, turns: null });
         const names = enemiesInput.map((e) => e.name);
         setPhase({ kind: 'busy' });
         await say(
@@ -200,6 +204,10 @@ export function BattleScreen() {
         if (alive.current && liveActive(s, 'player').length === 0 && liveReserve(s, 'player').length === 0) {
           s.teams.player.forEach((c) => (c.hp = c.stats.hp)); // equipo entero caído: recuperación total
           setViewBoth(snapshot(s));
+        }
+        if (zoneWeather && alive.current) {
+          sfx.cue(WEATHER_CUE[zoneWeather]);
+          await say(tRef.current(`battle.weather.base.${zoneWeather}` as TextKey), 1000);
         }
         // Entran los activos (Intimidación…) y después los suplentes de los caídos
         for (const ev of [...enterAll(s), ...autoReplace(s, 'player')]) {
@@ -455,13 +463,19 @@ export function BattleScreen() {
           return say(T(`battle.weather.start.${ev.weather}` as TextKey), 1000);
         }
         if (ev.reason === 'tick' && ev.weather) {
-          setWeatherView({ kind: ev.weather, turns: Math.max(0, ev.turns - 1) }); // las que quedan tras esta ronda
+          setWeatherView({ kind: ev.weather, turns: Math.max(0, (ev.turns ?? 1) - 1) }); // las que quedan tras esta ronda
           return say(T(`battle.weather.tick.${ev.weather}` as TextKey), 700);
         }
         if (ev.reason === 'end') {
           const prev = weatherRef.current?.kind;
           setWeatherView(null);
           if (prev) return say(T(`battle.weather.end.${prev}` as TextKey), 900);
+        }
+        if (ev.reason === 'restore' && ev.weather) {
+          // Se acaba el clima provocado y vuelve el del lugar
+          sfx.cue(WEATHER_CUE[ev.weather]);
+          setWeatherView({ kind: ev.weather, turns: null });
+          return say(T(`battle.weather.restore.${ev.weather}` as TextKey), 1000);
         }
         return;
       }
@@ -815,9 +829,11 @@ export function BattleScreen() {
       <section className="battle__field">
         <WeatherLayer weather={weatherView?.kind ?? null} />
         {weatherView && (
-          <div className={`weather-badge weather-badge--${weatherView.kind}`} role="status" title={t('weather.hint', { name: t(`weather.${weatherView.kind}` as TextKey), n: weatherView.turns })}>
+          <div className={`weather-badge weather-badge--${weatherView.kind}`} role="status" title={weatherView.turns === null
+            ? t('weather.hintBase', { name: t(`weather.${weatherView.kind}` as TextKey) })
+            : t('weather.hint', { name: t(`weather.${weatherView.kind}` as TextKey), n: weatherView.turns })}>
             <span aria-hidden="true">{WEATHER_ICON[weatherView.kind]}</span> {t(`weather.${weatherView.kind}` as TextKey)}
-            <span className="weather-badge__turns">{weatherView.turns}</span>
+            {weatherView.turns !== null && <span className="weather-badge__turns">{weatherView.turns}</span>}
           </div>
         )}
         <div className="battle__enemies" style={{ gridTemplateColumns: `repeat(${enemyCols}, minmax(0, 1fr))` }}>

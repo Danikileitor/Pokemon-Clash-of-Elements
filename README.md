@@ -262,6 +262,7 @@ segundo, el tercero vuelve a 0.
 | 0.47.0 | Habilidades en combate: 61 habilidades con efecto real (daño y defensa, inmunidades y absorciones, Intimidación al entrar, efectos de contacto, inmunidad a estados, bajadas de estadísticas, fin de ronda y cambios). Mensajes en español e inglés, nombre de la habilidad en la tarjeta de combate y marca «En combate» / «Sin efecto aún» en el menú de equipo. Lista completa y simplificaciones en `docs/abilities.md` |
 | 0.47.1 | Foco interno también frena la bajada de Ataque de Intimidación (otras bajadas, como Gruñido, le siguen afectando) |
 | 0.48.0 | Climas: sol, lluvia, tormenta de arena, granizo y nieve (5 rondas) con insignia, partículas, sonido y mensajes; movimientos y 20 habilidades que dependen de ellos (Sequía, Llovizna, Clorofila, Nubes, Poder solar...) |
+| 0.49.0 | Clima del lugar: los combates en una zona con clima (nieve en el Camino de Escarcha) empiezan con él, y al acabarse un clima provocado vuelve el del lugar |
 
 ## Diálogos e historia
 
