@@ -1,6 +1,6 @@
 import { L, say, type Script, type Text } from '@/story/types';
 import { ALDEA, CAMINO, MEADOW, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
 export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias';
 
@@ -175,8 +175,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     id: 'vigias',
     name: L('Paso de los Vigías', 'Watchers’ Pass'),
     map: VIGIAS,
-    npcs: [],
-    triggers: [],
+    npcs: VIGIAS_NPCS,
+    triggers: VIGIAS_TRIGGERS,
     exits: [
       {
         id: 'vigias-oeste',

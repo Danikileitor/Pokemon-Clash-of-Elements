@@ -71,6 +71,9 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Savia** | Chansey | Curandera del Prado Albor. Cuida de lo que el Día Partido hiere. Dulce, paciente, nada ingenua: sabe que su savia cura heridas, no miedos. |
 | **Ardan** | Arcanine | Alfa de la Manada de las Brasas. Sereno y orgulloso de la ceniza. Mide a quien llega antes de bendecirlo: «quien no sabe medirse no sabe escuchar». |
 | **Ámbar** | Miltank | Curandera de la Aldea de Ceniza. Maternal y práctica: «ninguna herida se cura sola». |
+| **Céfira** | Altaria | Curandera del Paso de los Vigías. Cura con canto: «el aire sabe llevar una nota hasta donde duele». Formal y serena. |
+| **Nimbo** | Swablu | Aprendiz de Vigía. Sueña con subir al Mirador y oír a las Aves con sus propias plumas. |
+| **Cresta** | Fearow | Guardiana del acceso al Mirador de los Vientos: solo pasa quien autoriza el Alto Vigía. |
 | **Cenizo** | Houndour | Vigía del camino del este. Desconfía de la niebla quieta. |
 | **Chispa** | Magby | Cría de la Aldea. Sueña con ser tan fuerte como Ardan. |
 | **Los Seis Guardianes** | Moltres, Articuno, Zapdos, Entei, Suicune, Raikou | Cada uno tiene su santuario y su prueba (ver actos). |
@@ -126,7 +129,8 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 ### Banderas de historia (se guardan en la partida)
 
 `prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`,
-`met_garra`, `met_savia`, `met_brasa`, `lumen_duel_done`, `ardan_spoke`, `met_ambar`, `altar_done`, `chapter2_done`.
+`met_garra`, `met_savia`, `met_brasa`, `lumen_duel_done`, `ardan_spoke`, `met_ambar`, `altar_done`, `chapter2_done`,
+`met_garra_vigias`, `met_cefira`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 

@@ -37,6 +37,18 @@ import {
   SAVIA_HEALED,
 } from '@/story/chapter1';
 
+import {
+  CEFIRA_AGAIN,
+  CEFIRA_FAILED,
+  CEFIRA_FINE,
+  CEFIRA_FIRST,
+  CEFIRA_HEALED,
+  CRESTA_TALK,
+  GARRA_VIGIAS,
+  GARRA_VIGIAS_AGAIN,
+  NIMBO_TALK,
+} from '@/story/chapter3';
+
 export type Flags = Record<string, boolean>;
 
 /** Un personaje del mundo: un Pokémon quieto al que se le habla con E. */
@@ -177,3 +189,31 @@ export const ALDEA_TRIGGERS: TriggerDef[] = [
   // El Altar de la Llama: solo después de hablar con Ardan
   { id: 'altar-vision', tx0: 12, tx1: 15, tz0: 13, tz1: 13, when: (f) => !!f.ardan_spoke && !f.altar_done, script: ALTAR_VISION },
 ];
+
+/** Personajes del Paso de los Vigías. */
+export const VIGIAS_NPCS: NpcDef[] = [
+  {
+    id: 'garra-vigias',
+    speciesId: 52, // Meowth
+    tx: 18,
+    tz: 12,
+    facing: 6,
+    when: () => true,
+    talk: (f) => (f.met_garra_vigias ? GARRA_VIGIAS_AGAIN : GARRA_VIGIAS),
+    opensShop: true,
+  },
+  {
+    id: 'cefira-vigias',
+    speciesId: 334, // Altaria
+    tx: 11,
+    tz: 9,
+    facing: 2,
+    when: () => true,
+    talk: (f) => (f.met_cefira ? CEFIRA_AGAIN : CEFIRA_FIRST),
+    heals: { healed: CEFIRA_HEALED, fine: CEFIRA_FINE, failed: CEFIRA_FAILED },
+  },
+  { id: 'nimbo-vigias', speciesId: 333, tx: 20, tz: 14, facing: 0, when: () => true, talk: () => NIMBO_TALK }, // Swablu
+  { id: 'cresta-vigias', speciesId: 22, tx: 17, tz: 7, facing: 6, when: () => true, talk: () => CRESTA_TALK }, // Fearow
+];
+
+export const VIGIAS_TRIGGERS: TriggerDef[] = [];

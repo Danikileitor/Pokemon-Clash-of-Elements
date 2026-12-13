@@ -23,4 +23,7 @@ export const CAST: Record<SpeakerId, Speaker> = {
   cenizo: { name: L('Cenizo', 'Cinder'), speciesId: 228 }, // Houndour, vigía del camino del este
   chispa: { name: L('Chispa', 'Spark'), speciesId: 240 }, // Magby, cría de la Aldea
   entei: { name: L('Entei', 'Entei'), speciesId: 244 }, // el Volcán que Camina
+  cefira: { name: L('Céfira', 'Zephyra'), speciesId: 334 }, // Altaria, la curandera del Paso
+  nimbo: { name: L('Nimbo', 'Nimbus'), speciesId: 333 }, // Swablu, aprendiz de Vigía
+  cresta: { name: L('Cresta', 'Crest'), speciesId: 22 }, // Fearow, guardiana del Mirador
 };
