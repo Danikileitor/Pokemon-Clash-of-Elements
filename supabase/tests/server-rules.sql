@@ -226,3 +226,28 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 6 · Capítulo 3 (v0.46.0): la cadena de banderas no se puede saltar y el duelo de Cresta existe con sus rivales.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = story_flags - 'vigias_arrived' - 'met_cierzo' - 'vigias_trial_done' - 'mirador_done' - 'chapter3_done' where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'mirador_done'); r := r || E'saltar al mirador PERMITIDO (BAD)\n'; exception when others then r := r || E'saltar al mirador: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'chapter3_done'); r := r || E'saltar al final PERMITIDO (BAD)\n'; exception when others then r := r || E'saltar al final: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'vigias_arrived'); perform public.set_story_flag(mine, 'met_cierzo'); perform public.set_story_flag(mine, 'vigias_trial_done');
+  perform public.set_story_flag(mine, 'mirador_done'); res := public.set_story_flag(mine, 'chapter3_done');
+  r := r || 'cadena en orden: chapter3_done=' || (res->>'chapter3_done') || E' (true ok)\n';
+  res := public.start_duel(mine, 'cresta');
+  r := r || 'duelo cresta: ' || (res->'enemies')::text || E' (Spearow 11 + Taillow 10 ok)\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
