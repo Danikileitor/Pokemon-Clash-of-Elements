@@ -1,0 +1,103 @@
+# Eldara: mapa del mundo y progresión (Acto II)
+
+Este documento fija la geografía, las conexiones, el clima y los niveles del **Acto II** (capítulos 4 a 10). Es el plano de
+trabajo: cada capítulo lo sigue y, si algo cambia al construirlo, se corrige aquí. La historia vive en `docs/story.md`;
+las zonas, en `src/world/zones.ts`; los ajustes de niveles, en el panel de administrador (`wild.<zona>.min|max`).
+
+## 1. Qué hay hoy (Acto I)
+
+| Zona | Id | Conexiones | Niveles salvajes | Clima |
+| --- | --- | --- | --- | --- |
+| Prado Albor | `meadow` | Sur → Sendero | 3–6 | — |
+| Sendero de las Brasas | `sendero` | Norte → Prado, sur → Aldea | 5–8 | — |
+| Aldea de Ceniza | `aldea` | Norte → Sendero, este → Camino | sin salvajes | — |
+| Camino de Escarcha | `camino` | Oeste → Aldea, este → Vigías | 8–11 | nieve |
+| Paso de los Vigías | `vigias` | Oeste → Camino, norte → Mirador | sin salvajes | — |
+
+## 2. La forma del mundo
+
+El Acto I dejó una línea (Prado → Sendero → Aldea → Camino → Vigías). El Acto II la convierte en **tres polos** unidos por
+esa línea. Cada Guardián vive en el borde de su polo, con una **ruta** (zona de salvajes) y un **santuario** (sin salvajes:
+la prueba, el jefe y la Brasa).
+
+```
+                 Cumbre de la Tormenta (Zapdos)
+                          |  Senda del Trueno
+   Cumbre de Escarcha ── Paso de los Vigías ── Camino de Escarcha ── Aldea de Ceniza ── Risco del Alba (Moltres)
+   (Articuno)                (polo del Cielo)                            (polo de la Manada)    Ruta de la Ceniza → Caldera (Entei)
+                                                                              |
+                                                                       Sendero de las Brasas
+                                                                              |
+   Orilla de la Aurora (Suicune) ── Prado Albor ── Llanura de la Tormenta (Raikou)
+                                  (polo del Prado)
+```
+
+- **Polo de la Manada (Aldea):** oeste → ruta del Alba y Moltres; sur → ruta de la Ceniza y Entei.
+- **Polo del Cielo (Vigías):** norte (desde el Mirador) → ruta de Escarcha y Articuno; este → Senda del Trueno y Zapdos.
+- **Polo del Prado:** oeste → Orilla de la Aurora y Suicune; este → Llanura de la Tormenta y Raikou.
+- **Capítulo 10:** las **Ruinas de la Torre Ceniza**, al sur de la Aldea, solo se abren con las seis Brasas.
+
+Las salidas nuevas existen desde el principio, cerradas por la niebla con el mensaje de siempre (`blocked`), y cada
+capítulo abre la suya.
+
+## 3. Orden, zonas, clima y niveles
+
+El orden es **lineal** (lo marca `docs/story.md`): cada capítulo exige acabar el anterior. Las zonas de ruta tienen salvajes;
+los santuarios no.
+
+| Cap. | Guardián | Ruta (zona) | Santuario (zona) | Clima ruta / santuario | Salvajes (ruta) | Jefe |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | Moltres | Risco del Alba (`alba`) | Santuario del Alba (`santuario_alba`) | sol / sol | 11–14 (fuego, volador) | Moltres 18 |
+| 5 | Entei | Ruta de la Ceniza (`ceniza`) | Caldera de Entei (`caldera`) | arena / sol | 14–17 (fuego, tierra, roca) | Entei 22 |
+| 6 | Articuno | Senda de Escarcha (`escarcha`) | Cumbre de Escarcha (`cumbre_escarcha`) | granizo / nieve | 17–20 (hielo, volador) | Articuno 26 |
+| 7 | Suicune | Orilla de la Aurora (`orilla`) | Santuario de la Aurora (`santuario_aurora`) | lluvia / despejado | 20–23 (agua, hielo) | Suicune 30 |
+| 8 | Zapdos | Senda del Trueno (`trueno`) | Cumbre de la Tormenta (`cumbre_tormenta`) | lluvia / lluvia | 23–26 (eléctrico, volador) | Zapdos 34 |
+| 9 | Raikou | Llanura de la Tormenta (`llanura`) | Santuario del Rayo (`santuario_rayo`) | arena / lluvia | 26–29 (eléctrico, normal) | Raikou 38 |
+| 10 | El Silencio | — | Ruinas de la Torre Ceniza (`ruinas`) | — / sin clima | 30–34 (fantasma, oscuro) | Manifestación 42 |
+
+- Los niveles salvajes y de jefe son un **punto de partida**: son ajustes del panel de administrador, así que se afinan sin
+  tocar el código. Cada zona nueva necesita su fila en `game_zones` y sus ajustes `wild.<zona>.min|max` en
+  `game_setting_defaults` (las pruebas de paridad lo vigilan).
+- Los tipos de cada ruta los elige el servidor (`start_wild_encounter`) con un filtro por tipos como el del Camino de
+  Escarcha; las especies legendarias y las demasiado fuertes quedan fuera.
+- Los **Guardianes no se reclutan** (decisión de diseño): son aliados de la historia. Entregan la Brasa y siguen en su santuario.
+- Las **Brasas del Eco** son solo historia y acceso, sin bonus de combate (decisión de diseño).
+
+## 4. Qué lleva cada capítulo
+
+Cada santuario es una escena en tres tiempos, con la misma estructura para que el servidor y las pruebas la reconozcan:
+
+1. **Llegada:** La Voz presenta el lugar y aparece el **guardián del santuario** (un PNJ de la facción afín).
+2. **Prueba:** un pequeño rompecabezas con los interactuables (interruptores, puertas, cofres) y un **duelo** con el guardián.
+3. **Guardián:** diálogo con el Guardián, combate de jefe y entrega de la **Brasa del Eco**.
+
+Además, cada **ruta** tiene un campamento con **curandera** y, en los capítulos 4, 6 y 8, a **Garra** con su tienda.
+
+| Cap. | Prueba (interactuables) |
+| --- | --- |
+| 4 | Encender los cuatro braseros del Alba en el orden del amanecer. |
+| 5 | Cruzar la caldera activando las plataformas de roca sobre la lava. |
+| 6 | Atravesar el hielo resbaladizo hasta el interruptor del centro. |
+| 7 | Bajar el nivel de las aguas con tres compuertas para abrir el paso. |
+| 8 | Reconectar los pararrayos de la cumbre para abrir la puerta. |
+| 9 | Seguir el rayo por la llanura hasta los tres postes de la tormenta. |
+| 10 | Sin prueba: la revelación de El Silencio y su manifestación. |
+
+## 5. Banderas e hilo de la historia
+
+Las banderas siguen el patrón actual (`story_flag_defs`, con requisitos en cadena). Por cada Guardián `X`:
+
+- `met_<guardián del santuario>` → `X_trial_done` (la prueba y el duelo) → `X_duel_done` (el combate de Guardián) → `ember_X` (la Brasa) → `chapterN_done`.
+- El capítulo N exige `chapter(N-1)_done`, y la zona de su ruta se abre con esa bandera.
+- El capítulo 10 exige las seis Brasas (`ember_moltres` … `ember_raikou`), y cierra el acto con `act2_done`.
+
+Cada bandera nueva y cada zona nueva necesita su fila en una migración; la prueba de paridad avisa si se olvida.
+
+## 6. Riesgos y decisiones abiertas
+
+- **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. Conviene un **mapa del mundo con viaje rápido** a los
+  lugares visitados con curandera; no está en las tareas del Acto II, queda como propuesta.
+- **Ritmo de niveles:** el salto de 11 a 14 y de 18 a 42 en seis capítulos supone al jugador subiendo de nivel por el camino;
+  se revisa en la tarea final con un recorrido real.
+- **Jefes:** los movimientos de los Guardianes vienen de sus listas de aprendizaje; el combate de jefe (tarea propia) permite
+  fijarlos por servidor si no resultan suficientemente épicos.

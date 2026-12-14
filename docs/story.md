@@ -89,7 +89,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 3. **El Paso de los Vigías**. Primer pueblo de los Vigías. Las Aves hablan a través de sus devotos.
 
 ### Acto II — Los Seis Santuarios
-4–9. Un santuario por Guardián (Moltres, Entei, Articuno, Suicune, Zapdos, Raikou). Cada uno pone a prueba al
+4–9. Un santuario por Guardián (Moltres, Entei, Articuno, Suicune, Zapdos, Raikou), en ese orden. La geografía, el clima, los niveles y las pruebas de cada uno están en `docs/world.md`. Cada uno pone a prueba al
    protagonista y le entrega una **Brasa del Eco**. Con cada una el Eco crece y la verdad se aclara: los Guardianes no
    se odian; **se han dejado de oír**.
 10. **La Voz que Calla**. Se revela El Silencio.
