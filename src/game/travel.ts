@@ -16,8 +16,12 @@ const BANNER_MS = 2400;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Cambia de zona por una salida: fundido, mapa nuevo, aparición en la casilla de llegada y cartel con el nombre. */
-export async function travel(exit: ExitDef): Promise<void> {
+export const travel = (exit: ExitDef): Promise<void> => travelTo(exit.to, exit.arrive);
+
+/** Lo mismo desde cualquier sitio (el viaje rápido del mapa del mundo usa las casillas de llegada del campamento). */
+export async function travelTo(to: ZoneId, arrive: ExitDef['arrive']): Promise<void> {
   if (traveling()) return;
+  const exit = { to, arrive };
   useTravel.setState({ phase: 'out', banner: null });
   await sleep(FADE_MS);
 

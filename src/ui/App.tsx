@@ -13,6 +13,7 @@ import { ZoneFade } from '@/ui/ZoneFade';
 import { TouchControls } from '@/ui/TouchControls';
 import { wantsTouchControls } from '@/game/touch';
 import { ShopScreen } from '@/ui/ShopScreen';
+import { WorldMapScreen } from '@/ui/WorldMapScreen';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
@@ -57,6 +58,7 @@ function Screens() {
   const screen = useGame((s) => s.screen);
   const teamOpen = useGame((s) => s.teamOpen);
   const shopOpen = useGame((s) => s.shopOpen);
+  const mapOpen = useGame((s) => s.mapOpen);
   const talking = useDialogue((s) => s.runner !== null);
   const touch = useMemo(wantsTouchControls, []);
   const setScreen = useGame((s) => s.setScreen);
@@ -105,8 +107,9 @@ function Screens() {
       {screen === 'world' && <StoryDirector />}
       {screen === 'world' && <WorldPrompt />}
       {screen === 'world' && <ZoneFade />}
-      {screen === 'world' && touch && !teamOpen && !shopOpen && !talking && <TouchControls />}
+      {screen === 'world' && touch && !teamOpen && !shopOpen && !mapOpen && !talking && <TouchControls />}
       {screen === 'world' && <ShopScreen />}
+      {screen === 'world' && <WorldMapScreen />}
       <DialogueBox />
     </>
   );

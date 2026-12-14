@@ -119,10 +119,17 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Uso:** pulsar E junto a un cofre o un interruptor (aviso «E · Abrir» / «E · Activar»; en táctil lo hace el botón de Hablar). Cofres e interruptores son sólidos. Un cofre abierto ya no avisa.
 - **Material de los cofres:** objetos del catálogo o materiales `mat-<tipo>`, de 1 a 20 unidades.
 
+## 5e. Mapa del mundo y viaje rápido en el código
+
+- **Abrir:** botón «Mapa» (bajo «Equipo») o la tecla M; Esc cierra. Con un diálogo, la tienda o el menú de equipo abiertos no se abre. El mundo se pausa mientras está abierto.
+- **Qué se ve:** `src/world/atlas.ts` da el sitio de cada zona en un lienzo de 100 × 56 y los caminos salen de las salidas de `zones.ts`. Una zona se **descubre** cuando se cumple su `opensWith` (la misma bandera que la abre en el servidor, `game_zones.requires_flag`); la zona donde se está siempre se ve.
+- **Viaje rápido:** solo a zonas con `camp` cuya bandera de curandera ya está marcada (`met_savia`, `met_ambar`, `met_cefira`...). La llegada es la casilla del campamento, junto a la curandera, y se usa el mismo fundido y cartel que las salidas (`travelTo`). Se guarda la zona como en cualquier viaje. A zonas sin campamento solo se llega a pie.
+- **Para cada zona nueva:** añadir su sitio en `ATLAS`, su `opensWith` (igual que en la migración) y, si tiene curandera, su `camp` con la bandera de la curandera y una casilla de llegada pisable, fuera de salidas y escenas. Las pruebas (`zones.test.ts`, `storyParity.test.ts`) fallan si falta algo, si las banderas no coinciden con el servidor o si la zona queda aislada del resto del mapa.
+- **Límite conocido:** el servidor no sabe si has hablado con la curandera; solo comprueba que la zona está abierta (`set_zone`). Es un atajo de comodidad, no una puerta.
+
 ## 6. Riesgos y decisiones abiertas
 
-- **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. Conviene un **mapa del mundo con viaje rápido** a los
-  lugares visitados con curandera; no está en las tareas del Acto II, queda como propuesta.
+- **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.
 - **Ritmo de niveles:** el salto de 11 a 14 y de 18 a 42 en seis capítulos supone al jugador subiendo de nivel por el camino;
   se revisa en la tarea final con un recorrido real.
 - **Jefes:** los movimientos de los Guardianes vienen de sus listas de aprendizaje; el combate de jefe (tarea propia) permite

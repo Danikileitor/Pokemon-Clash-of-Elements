@@ -109,7 +109,7 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
     const game = useGame.getState();
     const { triggers, exits } = zoneRef.current;
     const map = mapRef.current;
-    if (game.screen !== 'world' || game.teamOpen || game.shopOpen || dialogueActive() || traveling()) {
+    if (game.screen !== 'world' || game.teamOpen || game.shopOpen || game.mapOpen || dialogueActive() || traveling()) {
       wantsTalk.current = false;
       wantsJump.current = false;
       actor.current.moving = false;

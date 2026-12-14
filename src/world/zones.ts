@@ -22,9 +22,21 @@ export interface ExitDef {
   blocked?: Script;
 }
 
+/** Un campamento con curandera: si se ha conocido (su bandera), es un destino de viaje rápido desde el mapa del mundo. */
+export interface CampDef {
+  /** Bandera de historia que se marca al hablar por primera vez con su curandera. Debe existir en el servidor. */
+  flag: string;
+  /** Casilla donde se aparece al viajar (junto a la curandera, fuera de cualquier salida). */
+  arrive: { tx: number; tz: number; direction: number };
+}
+
 export interface ZoneDef {
   id: ZoneId;
   name: Text;
+  /** Bandera que abre la zona en el servidor (`game_zones.requires_flag`); sin ella, está abierta desde el principio. Se descubre en el mapa al cumplirse. */
+  opensWith?: string;
+  /** Campamento con curandera: destino de viaje rápido. */
+  camp?: CampDef;
   map: WorldMapData;
   npcs: NpcDef[];
   triggers: TriggerDef[];
@@ -62,6 +74,7 @@ const EAST_BLOCKED: Script = [
 export const ZONES: Record<ZoneId, ZoneDef> = {
   meadow: {
     id: 'meadow',
+    camp: { flag: 'met_savia', arrive: { tx: 16, tz: 10, direction: LEFT } },
     name: L('Prado Albor', 'Dawn Meadow'),
     map: MEADOW,
     npcs: MEADOW_NPCS,
@@ -89,6 +102,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
   },
   sendero: {
     id: 'sendero',
+    opensWith: 'circle_reached',
     name: L('Sendero de las Brasas', 'Ember Trail'),
     map: SENDERO,
     npcs: [],
@@ -120,6 +134,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
   },
   aldea: {
     id: 'aldea',
+    opensWith: 'circle_reached',
+    camp: { flag: 'met_ambar', arrive: { tx: 10, tz: 17, direction: LEFT } },
     name: L('Aldea de Ceniza', 'Ashen Village'),
     map: ALDEA,
     npcs: ALDEA_NPCS,
@@ -151,6 +167,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
   },
   camino: {
     id: 'camino',
+    opensWith: 'chapter2_done',
     name: L('Camino de Escarcha', 'Frost Road'),
     weather: 'snow',
     map: CAMINO,
@@ -182,6 +199,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
   },
   vigias: {
     id: 'vigias',
+    opensWith: 'chapter2_done',
+    camp: { flag: 'met_cefira', arrive: { tx: 11, tz: 10, direction: UP } },
     name: L('Paso de los Vigías', 'Watchers’ Pass'),
     map: VIGIAS,
     npcs: VIGIAS_NPCS,

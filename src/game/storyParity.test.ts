@@ -68,6 +68,14 @@ describe('zonas: el servidor conoce las del mapa y lo que las abre', () => {
     expect([...server.keys()].sort()).toEqual(Object.keys(ZONES).sort());
   });
 
+  it('opensWith de cada zona coincide con la bandera del servidor; la del campamento existe', () => {
+    const flags = serverFlags();
+    for (const zone of Object.values(ZONES)) {
+      expect(zone.opensWith ?? null, zone.id).toBe(server.get(zone.id) ?? null);
+      if (zone.camp) expect(flags.has(zone.camp.flag), `${zone.id}: bandera de campamento ${zone.camp.flag}`).toBe(true);
+    }
+  });
+
   it('la bandera que abre cada zona coincide con la condición de la salida que lleva hasta ella', () => {
     for (const zone of Object.values(ZONES)) {
       for (const exit of zone.exits) {

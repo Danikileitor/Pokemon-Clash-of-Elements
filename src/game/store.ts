@@ -42,6 +42,9 @@ interface GameState {
   /** Menú de equipo abierto en el mapa (el mundo se pausa). */
   teamOpen: boolean;
   setTeamOpen: (open: boolean) => void;
+  /** Mapa del mundo abierto (el mundo se pausa). */
+  mapOpen: boolean;
+  setMapOpen: (open: boolean) => void;
   /** Duelo guionizado en curso (un combate contra un rival fijo que reacciona con un guion al terminar). */
   duel: DuelRun | null;
   setDuel: (duel: DuelRun | null) => void;
@@ -71,6 +74,8 @@ export const useGame = create<GameState>((set) => ({
   shopOpen: false,
   setShopOpen: (shopOpen) => set({ shopOpen }),
   teamOpen: false,
+  mapOpen: false,
+  setMapOpen: (mapOpen) => set({ mapOpen }),
   setTeamOpen: (teamOpen) => set({ teamOpen }),
   duel: null,
   setDuel: (duel) => set({ duel }),

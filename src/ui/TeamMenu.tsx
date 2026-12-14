@@ -88,7 +88,7 @@ export function TeamMenu() {
   // Esc abre y cierra; al salir del mapa el menú se cierra
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape' || isTyping(e.target) || dialogueActive() || useGame.getState().shopOpen) return;
+      if (e.code !== 'Escape' || e.defaultPrevented || isTyping(e.target) || dialogueActive() || useGame.getState().shopOpen || useGame.getState().mapOpen) return;
       setOpen(!useGame.getState().teamOpen);
     };
     window.addEventListener('keydown', onKey);

@@ -255,6 +255,13 @@ export const en: Record<TextKey, string> = {
   'world.talk': 'Talk',
 
   'team.button': 'Team',
+  'map.button': 'Map',
+  'map.title': 'Map of Eldara',
+  'map.hint': 'Pick a place. Camps whose healer you already know let you travel there at once.',
+  'map.here': 'You are here',
+  'map.camp': 'Camp with a healer',
+  'map.travel': 'Travel here',
+  'map.noTravel': 'You can only get there on foot: you do not know a healer there yet.',
   'team.title': 'Your team',
   'team.active': 'In battle',
   'team.reserve': 'Reserve',

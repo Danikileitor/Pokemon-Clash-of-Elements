@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockedAt, stepActor } from '@/game/movement';
 import { tileToWorld, type WorldMapData } from '@/world/map';
+import { ATLAS, atlasEdges, canFastTravel, discovered } from '@/world/atlas';
 import { DEFAULT_ZONE, ZONES, isZoneId, type ZoneDef } from '@/world/zones';
 
 const walkable = (map: WorldMapData, tx: number, tz: number) => {
@@ -94,5 +95,62 @@ describe('movimiento', () => {
     const actor = { x: p.x, z: p.z, direction: 0, moving: false };
     for (let i = 0; i < 1200; i++) stepActor(map, actor, { x: 0, z: -1 }, 1 / 60);
     expect(actor.z).toBeGreaterThan(-map.height / 2); // no ha salido por el norte
+  });
+});
+
+describe('mapa del mundo y viaje rápido', () => {
+  const ids = Object.keys(ZONES);
+
+  it('cada zona tiene su sitio en el mapa y no hay sitios sobrantes', () => {
+    expect(Object.keys(ATLAS).sort()).toEqual([...ids].sort());
+  });
+
+  it('dos zonas no se dibujan en el mismo sitio', () => {
+    const used = new Set(Object.values(ATLAS).map((p) => `${p.x},${p.y}`));
+    expect(used.size).toBe(ids.length);
+  });
+
+  it('cada zona se alcanza desde la de partida siguiendo los caminos del mapa', () => {
+    const edges = atlasEdges();
+    const seen = new Set<string>([DEFAULT_ZONE]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const [a, b] of edges) {
+        if (seen.has(a) !== seen.has(b)) {
+          seen.add(a).add(b);
+          grew = true;
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual([...ids].sort());
+  });
+
+  it('el campamento: la casilla de llegada es pisable, está fuera de cualquier salida y no es la de un personaje', () => {
+    for (const z of Object.values(ZONES).filter((x) => x.camp)) {
+      const { tx, tz } = z.camp!.arrive;
+      expect(walkable(z.map, tx, tz), `${z.id}: casilla bloqueada`).toBe(true);
+      expect(z.exits.some((e) => tx >= e.tx0 && tx <= e.tx1 && tz >= e.tz0 && tz <= e.tz1), `${z.id}: dentro de una salida`).toBe(false);
+      expect(z.npcs.some((n) => n.tx === tx && n.tz === tz), `${z.id}: encima de un personaje`).toBe(false);
+      expect(z.triggers.some((r) => tx >= r.tx0 && tx <= r.tx1 && tz >= r.tz0 && tz <= r.tz1), `${z.id}: dentro de un disparador de escena`).toBe(false);
+    }
+  });
+
+  it('el campamento está junto a una curandera de su zona', () => {
+    for (const z of Object.values(ZONES).filter((x) => x.camp)) {
+      const { tx, tz } = z.camp!.arrive;
+      const near = z.npcs.some((n) => n.heals && Math.hypot(n.tx - tx, n.tz - tz) <= 2.5);
+      expect(near, `${z.id}: sin curandera cerca`).toBe(true);
+    }
+  });
+
+  it('se descubre al abrirse la zona y se viaja solo a campamentos conocidos', () => {
+    expect(discovered('aldea', {}, 'meadow')).toBe(false);
+    expect(discovered('aldea', { circle_reached: true }, 'meadow')).toBe(true);
+    expect(discovered('camino', { circle_reached: true }, 'meadow')).toBe(false);
+    expect(discovered('camino', {}, 'camino')).toBe(true); // la zona donde se está siempre se ve
+    expect(canFastTravel('aldea', {})).toBe(false);
+    expect(canFastTravel('aldea', { met_ambar: true })).toBe(true);
+    expect(canFastTravel('sendero', { circle_reached: true })).toBe(false); // sin curandera, solo a pie
   });
 });
