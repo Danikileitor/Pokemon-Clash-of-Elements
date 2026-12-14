@@ -32,6 +32,8 @@ function codeFlags() {
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/\b(?:flag|setFlag)\((?:[^,()]+,\s*)?'([a-z0-9_]+)'\)/g)) found.add(m[1]);
     for (const m of text.matchAll(/\b(?:f|flags)\.([a-z]+_[a-z0-9_]+)\b/g)) found.add(m[1]);
+    // `ember('moltres')` marca la bandera `ember_moltres`
+    for (const m of text.matchAll(/\bember\('([a-z]+)'\)/g)) found.add(`ember_${m[1]}`);
   }
   return found;
 }

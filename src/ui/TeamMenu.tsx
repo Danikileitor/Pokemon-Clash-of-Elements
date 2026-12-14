@@ -1,6 +1,8 @@
 import { isImplementedAbility } from '@/battle/abilities';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
+import { useStory } from '@/game/story';
+import { countEmbers, EMBERS, emberFlag } from '@/story/embers';
 import { wantsTouchControls } from '@/game/touch';
 import { dialogueActive } from '@/game/dialogue';
 import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveMoveOrder, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
@@ -33,6 +35,7 @@ export function TeamMenu() {
   const setOpen = useGame((s) => s.setTeamOpen);
   const saveId = useGame((s) => s.saveId);
   const money = useGame((s) => s.money);
+  const storyFlags = useStory((s) => s.flags);
   const t = useT();
   const lang = useLang((s) => s.lang);
 
@@ -272,6 +275,23 @@ export function TeamMenu() {
                 <div className="team__lists">
                   <Section title={t('team.active')} max={MAX_ACTIVE} members={active} selected={selected} swapping={swapping} onPick={pick} />
                   <Section title={t('team.reserve')} max={MAX_PARTY - MAX_ACTIVE} members={reserve} selected={selected} swapping={swapping} onPick={pick} empty={t('team.noReserve')} />
+                  <h3 className="team__section">{t('team.embers')} <span className="count-badge">{countEmbers(storyFlags)}/{EMBERS.length}</span></h3>
+                  <ul className="embers">
+                    {EMBERS.map((e) => {
+                      const has = !!storyFlags[emberFlag(e.id)];
+                      return (
+                        <li
+                          key={e.id}
+                          className={`ember ${has ? 'ember--on' : ''}`}
+                          style={{ ['--ember' as string]: e.color }}
+                          title={has ? `${e.name[lang]} · ${e.guardian[lang]}` : t('team.emberLocked')}
+                        >
+                          <span className="ember__gem" aria-hidden="true" />
+                          <span className="ember__name">{has ? e.name[lang] : '???'}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
                   <h3 className="team__section">{t('team.items')} <span className="count-badge">{t('shop.money')}: {money}</span></h3>
                   <div className="team__items">
                     {[...ITEMS, ...EVOLUTION_ITEMS].filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDialogue } from '@/game/dialogue';
 import { useGame } from '@/game/store';
-import { useLang } from '@/i18n';
+import { useLang, useT } from '@/i18n';
 import { CAST } from '@/story/cast';
 import type { Text } from '@/story/types';
 import { Portrait } from '@/ui/Portrait';
 import { sfx } from '@/game/sfx';
 import { KeyText, plainKeys } from '@/ui/KeyText';
+import { EMBER_BY_ID } from '@/story/embers';
 
 /** Velocidad de la máquina de escribir (caracteres por segundo). */
 const CPS = 42;
@@ -23,6 +24,7 @@ export function DialogueBox() {
   const next = useDialogue((s) => s.next);
   const pick = useDialogue((s) => s.pick);
   const lang = useLang((s) => s.lang);
+  const t = useT();
   const hero = useGame((s) => s.heroName) ?? '…';
   const starterId = useGame((s) => s.starterId);
 
@@ -62,6 +64,11 @@ export function DialogueBox() {
     else next();
   };
 
+  // La carta de una Brasa suena al aparecer
+  useEffect(() => {
+    if (step?.kind === 'ember') sfx.cue('ember');
+  }, [step]);
+
   // Teclado
   useEffect(() => {
     if (!step) return;
@@ -97,6 +104,22 @@ export function DialogueBox() {
             </button>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (step.kind === 'ember') {
+    const def = EMBER_BY_ID[step.id];
+    return (
+      <div className="dialogue dialogue--ember" role="dialog" onClick={advanceOrFinish} style={{ ['--ember' as string]: def.color }}>
+        <div className="ember-card">
+          <span className="ember-card__gem" aria-hidden="true" />
+          <p className="ember-card__kicker">{t('ember.received')}</p>
+          <h2 className="ember-card__name">{def.name[lang]}</h2>
+          <p className="ember-card__guardian">{def.guardian[lang]}</p>
+          <p className="ember-card__blurb">{def.blurb[lang]}</p>
+        </div>
+        <span className="dialogue__more" aria-hidden="true">▼</span>
       </div>
     );
   }

@@ -93,6 +93,13 @@ Las banderas siguen el patrón actual (`story_flag_defs`, con requisitos en cade
 
 Cada bandera nueva y cada zona nueva necesita su fila en una migración; la prueba de paridad avisa si se olvida.
 
+## 5b. Las Brasas del Eco en el código
+
+- **Datos:** `src/story/embers.ts` define las seis (nombre, Guardián, texto y color) en español e inglés, y `emberFlag(id)` da su bandera `ember_<id>`.
+- **En un guion:** el paso `ember('moltres')` muestra la carta de la Brasa (pantalla completa con su brillo y un acorde) y marca la bandera al llegar a ella. La prueba de paridad entiende `ember('x')` como `ember_x`, así que **cada capítulo añade en su migración `ember_<id>`** (requisito: la bandera del combate de Guardián).
+- **En el menú de equipo (Esc):** una sección «Brasas del Eco» con las seis y el contador `n/6`; las que faltan salen como `???`.
+- Sin bonus de combate.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. Conviene un **mapa del mundo con viaje rápido** a los

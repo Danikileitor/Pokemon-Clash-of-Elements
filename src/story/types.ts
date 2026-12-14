@@ -1,3 +1,5 @@
+import type { EmberId } from './embers.ts';
+
 /** Texto en las dos lenguas del juego. Puede llevar `{hero}` (el mote del protagonista). */
 export interface Text {
   es: string;
@@ -17,9 +19,12 @@ export type Step =
   /** El jugador elige entre varias respuestas; cada una sigue su propio guion y luego se continúa. */
   | { kind: 'choice'; prompt?: Text; options: { text: Text; then: Step[] }[] }
   /** Marca una bandera de la historia (se guarda en la partida). */
-  | { kind: 'flag'; flag: string };
+  | { kind: 'flag'; flag: string }
+  /** Entrega una Brasa del Eco: muestra su carta y marca la bandera `ember_<id>` al llegar a ella. */
+  | { kind: 'ember'; id: EmberId };
 
 export type Script = Step[];
 
 export const say = (who: SpeakerId, text: Text, emotion?: string): Step => ({ kind: 'say', who, text, emotion });
 export const flag = (name: string): Step => ({ kind: 'flag', flag: name });
+export const ember = (id: EmberId): Step => ({ kind: 'ember', id });

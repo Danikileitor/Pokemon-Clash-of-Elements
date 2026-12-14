@@ -17,6 +17,8 @@ export function advance(queue: Step[], onFlag: (flag: string) => void): Runner {
       onFlag(step.flag);
       continue;
     }
+    // La Brasa se marca en cuanto sale su carta, igual que el resto de banderas
+    if (step.kind === 'ember') onFlag(`ember_${step.id}`);
     return { current: step, queue: rest };
   }
 }

@@ -171,7 +171,7 @@ export function hitSound(o: Out, effectiveness: number, crit: boolean): void {
 
 export type Cue =
   | 'blip' | 'miss' | 'ailment' | 'statUp' | 'statDown' | 'heal' | 'cured' | 'item' | 'burnTick' | 'confused' | 'revive'
-  | 'weatherSun' | 'weatherRain' | 'weatherSand' | 'weatherHail' | 'weatherSnow';
+  | 'weatherSun' | 'weatherRain' | 'weatherSand' | 'weatherHail' | 'weatherSnow' | 'ember';
 
 export function cueSound(o: Out, cue: Cue): void {
   switch (cue) {
@@ -232,6 +232,11 @@ export function cueSound(o: Out, cue: Cue): void {
       break;
     case 'weatherSnow':
       [1568, 1319, 1047].forEach((f, i) => tone(o, 'sine', f, f, 0.5, 0.1, i * 0.16));
+      break;
+    case 'ember':
+      // Un acorde que sube y se queda vibrando, como una brasa que prende
+      [392, 523, 659, 784].forEach((f, i) => tone(o, 'triangle', f, f * 1.01, 0.9 - i * 0.1, 0.12, i * 0.14));
+      tone(o, 'sine', 196, 196, 1.2, 0.1, 0);
       break;
   }
 }
