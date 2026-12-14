@@ -2,7 +2,7 @@ import { loadCombatants } from '@/data/battleData';
 import { startDuelTicket } from '@/data/battles';
 import { playScript } from '@/game/dialogue';
 import { useGame } from '@/game/store';
-import type { Script } from '@/story/types';
+import type { Script, Text } from '@/story/types';
 
 /** Un duelo: rivales fijos y lo que dicen según el resultado. Sin huida ni reclutamiento. */
 export interface DuelDef {
@@ -10,6 +10,8 @@ export interface DuelDef {
   id: string;
   onWin: Script;
   onLose: Script;
+  /** Mensaje con el que empieza el combate (por ejemplo, la entrada de un Guardián). */
+  intro?: Text;
 }
 
 /** Empieza un combate guionizado. */
@@ -19,7 +21,7 @@ export async function startDuel(def: DuelDef): Promise<void> {
     if (!saveId) throw new Error('No hay partida abierta.');
     const ticket = await startDuelTicket(saveId, def.id);
     const enemies = await loadCombatants(ticket.enemies);
-    useGame.getState().setDuel({ onWin: def.onWin, onLose: def.onLose });
+    useGame.getState().setDuel({ onWin: def.onWin, onLose: def.onLose, ...(def.intro ? { intro: def.intro } : {}) });
     useGame.getState().startBattle(enemies, ticket.id);
   } catch (e) {
     console.error('[Duelo] No se pudo preparar el combate:', e);

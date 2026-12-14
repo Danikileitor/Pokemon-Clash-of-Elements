@@ -14,6 +14,12 @@ function client() {
 export interface TicketEnemy {
   speciesId: number;
   level: number;
+  /** Solo en duelos de jefe: movimientos (slugs de PokéAPI), habilidad y objeto fijados por el servidor. */
+  moves?: string[];
+  ability?: string;
+  heldItem?: string;
+  /** Rival de jefe: se muestra más grande y con su propia presentación. */
+  boss?: boolean;
 }
 
 export interface BattleTicket {
@@ -24,9 +30,21 @@ export interface BattleTicket {
 interface RawEnemy {
   species_id: number;
   level: number;
+  moves?: string[];
+  ability?: string;
+  held_item?: string;
+  boss?: boolean;
 }
 
-const toEnemies = (list: RawEnemy[]): TicketEnemy[] => list.map((e) => ({ speciesId: e.species_id, level: e.level }));
+export const toEnemies = (list: RawEnemy[]): TicketEnemy[] =>
+  list.map((e) => ({
+    speciesId: e.species_id,
+    level: e.level,
+    ...(e.moves ? { moves: e.moves } : {}),
+    ...(e.ability ? { ability: e.ability } : {}),
+    ...(e.held_item ? { heldItem: e.held_item } : {}),
+    ...(e.boss ? { boss: true } : {}),
+  }));
 
 function parseTicket(data: unknown): BattleTicket {
   const d = data as { ticket: string; enemies: RawEnemy[] } | null;

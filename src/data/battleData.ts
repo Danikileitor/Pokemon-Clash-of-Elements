@@ -51,6 +51,11 @@ export interface CombatantSpec {
   level: number;
   /** Con qué se elige su habilidad (el identificador del miembro del equipo); sin él se sortea. */
   seed?: string;
+  /** Solo rivales de jefe: movimientos (slugs de PokéAPI), habilidad y objeto fijados en vez de sortear/elegir. */
+  moves?: string[];
+  ability?: string;
+  heldItem?: string;
+  boss?: boolean;
 }
 
 interface MoveRow {
@@ -145,7 +150,12 @@ function pickMoves(learned: { level: number; move: MoveRow }[], level: number): 
     if (damaging) chosen = [...chosen.slice(0, 3), damaging];
   }
   if (chosen.length === 0 && learned[0]) chosen = [learned[0].move];
-  return chosen.map((m) => ({
+  return chosen.map(toBattleMove);
+}
+
+/** Un movimiento de la base de datos, listo para el motor. */
+function toBattleMove(m: MoveRow): BattleMove {
+  return {
     id: m.id,
     slug: m.name,
     name: localName(m),
@@ -157,7 +167,7 @@ function pickMoves(learned: { level: number; move: MoveRow }[], level: number): 
     maxPp: m.pp,
     priority: m.priority,
     effects: toEffects(m),
-  }));
+  };
 }
 
 /** Construye los combatientes (con estadísticas y movimientos) a partir de especie y nivel. */
@@ -175,6 +185,22 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
   if (speciesRes.error) throw new Error(speciesRes.error.message);
   for (const r of movesRes) if (r.error) throw new Error(r.error.message);
 
+  // Rivales de jefe: movimientos y habilidad fijados por el servidor, en vez de los del aprendizaje
+  const fixedMoveSlugs = [...new Set(specs.flatMap((s) => s.moves ?? []))];
+  const fixedAbilitySlugs = [...new Set(specs.flatMap((s) => (s.ability ? [s.ability] : [])))];
+  const [fixedMovesRes, fixedAbilitiesRes] = await Promise.all([
+    fixedMoveSlugs.length ? db.from('moves').select(MOVE_COLUMNS).in('name', fixedMoveSlugs) : Promise.resolve({ data: [], error: null }),
+    fixedAbilitySlugs.length
+      ? db.from('abilities').select('name, name_es, name_en').in('name', fixedAbilitySlugs)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (fixedMovesRes.error) throw new Error(fixedMovesRes.error.message);
+  if (fixedAbilitiesRes.error) throw new Error(fixedAbilitiesRes.error.message);
+  const fixedMoves = new Map((fixedMovesRes.data as unknown as MoveRow[]).map((m) => [m.name, m]));
+  const fixedAbilities = new Map(
+    (fixedAbilitiesRes.data as { name: string; name_es: string | null; name_en: string | null }[]).map((a) => [a.name, a]),
+  );
+
   const bySpecies = new Map(speciesRes.data.map((s) => [s.id, s]));
   const learnsets = new Map<number, { level: number; move: MoveRow }[]>();
   for (const row of movesRes.flatMap((r) => r.data ?? [])) {
@@ -185,14 +211,18 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
     learnsets.set(row.species_id, list);
   }
 
-  return specs.map(({ speciesId, level, seed }) => {
+  return specs.map(({ speciesId, level, seed, moves: moveSlugs, ability: abilitySlug, heldItem, boss }) => {
     const sp = bySpecies.get(speciesId);
     if (!sp) throw new Error(`Especie ${speciesId} no encontrada.`);
     const stats = calcStats(
       { hp: sp.hp, attack: sp.attack, defense: sp.defense, spAttack: sp.sp_attack, spDefense: sp.sp_defense, speed: sp.speed },
       level,
     );
-    const ability = abilityFor(abilityOptions.get(speciesId), seed ?? String(Math.random()));
+    const fixedAbility = abilitySlug ? fixedAbilities.get(abilitySlug) : undefined;
+    const ability = fixedAbility
+      ? { slug: fixedAbility.name, name: localName({ name: fixedAbility.name, name_es: fixedAbility.name_es, name_en: fixedAbility.name_en }) }
+      : abilityFor(abilityOptions.get(speciesId), seed ?? String(Math.random()));
+    const fixed = moveSlugs?.map((slug) => fixedMoves.get(slug)).filter((m): m is MoveRow => !!m);
     return {
       ...newVolatile(),
       speciesId,
@@ -201,9 +231,11 @@ export async function loadCombatants(specs: CombatantSpec[]): Promise<Combatant[
       level,
       stats,
       hp: stats.hp,
-      moves: pickMoves(learnsets.get(speciesId) ?? [], level),
+      moves: fixed && fixed.length > 0 ? fixed.map(toBattleMove) : pickMoves(learnsets.get(speciesId) ?? [], level),
       ability: ability?.slug ?? null,
       abilityName: ability?.name ?? null,
+      ...(heldItem ? { heldItem } : {}),
+      ...(boss ? { boss: true } : {}),
     };
   });
 }

@@ -102,6 +102,8 @@ export interface Combatant extends Volatile {
   ability?: string | null;
   /** Nombre de la habilidad en el idioma del jugador (para los mensajes). */
   abilityName?: string | null;
+  /** Rival de jefe (un Guardián): se dibuja más grande. No cambia nada del combate. */
+  boss?: boolean;
 }
 
 export interface BattleState {

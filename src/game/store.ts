@@ -1,10 +1,18 @@
 import { create } from 'zustand';
 
 import type { Combatant } from '@/battle/engine';
-import type { Script } from '@/story/types';
+import type { Script, Text } from '@/story/types';
 import type { ZoneId } from '@/world/zones';
 
 export type Screen = 'title' | 'auth' | 'quiz' | 'nickname' | 'world' | 'battle';
+
+/** Un duelo en curso: qué dicen al acabar y, si es de jefe, su presentación. */
+export interface DuelRun {
+  onWin: Script;
+  onLose: Script;
+  /** Mensaje con el que empieza el combate (si falta: «¡X quiere combatir!»). */
+  intro?: Text;
+}
 
 interface GameState {
   screen: Screen;
@@ -35,8 +43,8 @@ interface GameState {
   teamOpen: boolean;
   setTeamOpen: (open: boolean) => void;
   /** Duelo guionizado en curso (un combate contra un rival fijo que reacciona con un guion al terminar). */
-  duel: { onWin: Script; onLose: Script } | null;
-  setDuel: (duel: { onWin: Script; onLose: Script } | null) => void;
+  duel: DuelRun | null;
+  setDuel: (duel: DuelRun | null) => void;
   startBattle: (enemies: Combatant[], ticket: string) => void;
   endBattle: () => void;
   setScreen: (screen: Screen) => void;

@@ -264,6 +264,7 @@ segundo, el tercero vuelve a 0.
 | 0.48.0 | Climas: sol, lluvia, tormenta de arena, granizo y nieve (5 rondas) con insignia, partículas, sonido y mensajes; movimientos y 20 habilidades que dependen de ellos (Sequía, Llovizna, Clorofila, Nubes, Poder solar...) |
 | 0.49.0 | Clima del lugar: los combates en una zona con clima (nieve en el Camino de Escarcha) empiezan con él, y al acabarse un clima provocado vuelve el del lugar |
 | 0.50.0 | Brasas del Eco: paso `ember()` en los guiones con su carta, y sección «Brasas del Eco» en el menú de equipo (`docs/world.md` con el mapa del Acto II) |
+| 0.51.0 | Combates de jefe: rivales con movimientos, habilidad y objeto fijados por el servidor (validados), marca `boss` con sprite grande y placa dorada, presentación propia del duelo y rivales de duelo que ya no se llaman «salvajes» |
 
 ## Diálogos e historia
 

@@ -251,3 +251,41 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 7 · Combates de jefe (v0.51.0): validación de los rivales de un duelo y un jefe de prueba de punta a punta.
+-- Ejecuta con tu cuenta de administrador jugando (sin cabecera). No deja nada guardado.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb; tid uuid; res jsonb; e jsonb;
+  mv text := (select name from public.moves where name = 'flamethrower' limit 1);
+  ab text := (select name from public.abilities where name = 'pressure' limit 1);
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  reset role;
+  -- Validación (el cliente nunca escribe en duels; esto protege las migraciones)
+  insert into public.duels (id, enemies) values ('t_boss', jsonb_build_array(jsonb_build_object(
+    'species_id', 146, 'level', 18, 'moves', jsonb_build_array(mv), 'ability', ab, 'held_item', 'leftovers', 'boss', true)));
+  r := r || E'jefe válido: aceptado ok\n';
+  begin insert into public.duels (id, enemies) values ('t_b1', '[{"species_id":146,"level":18,"moves":["no-existe"]}]'); r := r || E'mov falso ACEPTADO (BAD)\n'; exception when others then r := r || E'mov falso: rechazado ok\n'; end;
+  begin insert into public.duels (id, enemies) values ('t_b2', '[{"species_id":146,"level":101}]'); r := r || E'nivel 101 ACEPTADO (BAD)\n'; exception when others then r := r || E'nivel 101: rechazado ok\n'; end;
+  begin insert into public.duels (id, enemies) values ('t_b3', '[{"species_id":146,"level":10,"held_item":"potion"}]'); r := r || E'objeto no equipable ACEPTADO (BAD)\n'; exception when others then r := r || E'objeto no equipable: rechazado ok\n'; end;
+  begin insert into public.duels (id, enemies) values ('t_b4', '[{"species_id":146,"level":10,"hp":9999}]'); r := r || E'campo extra ACEPTADO (BAD)\n'; exception when others then r := r || E'campo extra: rechazado ok\n'; end;
+
+  -- De punta a punta: el jefe llega con sus extras, se cobra una sola vez y no se puede repetir
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  tk := public.start_duel(mine, 't_boss'); tid := (tk ->> 'ticket')::uuid; e := (tk -> 'enemies') -> 0;
+  r := r || 'jefe llega con extras: moves=' || (e -> 'moves')::text || ' ability=' || (e ->> 'ability') || ' held=' || (e ->> 'held_item') || ' boss=' || (e ->> 'boss') || E' ok\n';
+  reset role; update public.battle_tickets set created_at = now() - interval '1 minute' where id = tid; set local role authenticated;
+  res := public.claim_battle(tid, 'win', (select jsonb_agg(jsonb_build_object('id', id, 'hp', current_hp, 'shares', slot = 0)) from public.party_members where save_id = mine));
+  r := r || 'jefe vencido: pagado=' || (res ->> 'rewarded') || E' (true)\n';
+  begin perform public.start_duel(mine, 't_boss'); r := r || E'repetir al jefe: PERMITIDO (BAD)\n'; exception when others then r := r || E'repetir al jefe: rechazado ok\n'; end;
+  -- Sin huida ni reclutamiento: un duelo no ofrece reclutas
+  r := r || 'ofertas del duelo: ' || coalesce((res -> 'offers')::text, 'null') || E' ([] ok)\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

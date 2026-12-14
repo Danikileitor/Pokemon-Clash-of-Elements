@@ -37,7 +37,7 @@ import { finishDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
 import { ZONES } from '@/world/zones';
 import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
-import { useT } from '@/i18n';
+import { useLang, useT } from '@/i18n';
 import { typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
 import { ReleasePicker } from '@/ui/battle/ReleasePicker';
@@ -57,12 +57,14 @@ interface Mon {
   confused: boolean;
   /** Nombre de su habilidad (solo se enseña en los Pokémon del jugador). */
   ability: string | null;
+  /** Rival de jefe (un Guardián). */
+  boss: boolean;
 }
 type View = Record<Side, Mon[]>;
 
 /** Sonido con el que empieza cada clima. */
 const WEATHER_CUE: Record<Weather, Cue> = { sun: 'weatherSun', rain: 'weatherRain', sand: 'weatherSand', hail: 'weatherHail', snow: 'weatherSnow' };
-const toMon = (c: Combatant, own: boolean): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp, status: c.status, confused: c.confusion > 0, ability: own && c.ability ? (c.abilityName ?? c.ability) : null });
+const toMon = (c: Combatant, own: boolean): Mon => ({ speciesId: c.speciesId, name: c.name, level: c.level, hp: c.hp, maxHp: c.stats.hp, status: c.status, confused: c.confusion > 0, ability: own && c.ability ? (c.abilityName ?? c.ability) : null, boss: !!c.boss });
 const snapshot = (s: BattleState): View => ({ player: s.teams.player.map((c) => toMon(c, true)), enemy: s.teams.enemy.map((c) => toMon(c, false)) });
 
 const fxColor = (type: string) => TYPE_FX[type]?.colors[0] ?? '#ffffff';
@@ -164,7 +166,8 @@ export function BattleScreen() {
     [addLog],
   );
 
-  const label = (side: Side, name: string) => (side === 'enemy' ? tRef.current('battle.wild', { name }) : name);
+  // En un duelo el rival no es «salvaje»
+  const label = (side: Side, name: string) => (side === 'enemy' && !useGame.getState().duel ? tRef.current('battle.wild', { name }) : name);
 
   // ---------- Preparación ----------
   useEffect(() => {
@@ -193,11 +196,16 @@ export function BattleScreen() {
         if (zoneWeather) setWeatherView({ kind: zoneWeather, turns: null });
         const names = enemiesInput.map((e) => e.name);
         setPhase({ kind: 'busy' });
+        const run = useGame.getState().duel;
         await say(
-          names.length === 1
-            ? tRef.current('battle.appearedOne', { name: names[0] })
-            : tRef.current('battle.appearedMany', { n: names.length }),
-          1400,
+          run
+            ? run.intro
+              ? run.intro[useLang.getState().lang].replace(/\{hero\}/g, useGame.getState().heroName ?? '')
+              : tRef.current('battle.duelStart', { name: names[0] })
+            : names.length === 1
+              ? tRef.current('battle.appearedOne', { name: names[0] })
+              : tRef.current('battle.appearedMany', { n: names.length }),
+          run?.intro ? 2200 : 1400,
         );
         // Si algún activo llega caído de combates anteriores, entra la reserva en su lugar
         const s = battle.current;
@@ -841,12 +849,12 @@ export function BattleScreen() {
             <button
               key={`e${i}`}
               type="button"
-              className={`mon mon--enemy ${m.hp === 0 ? 'mon--fainted' : ''} ${targeting && m.hp > 0 ? 'mon--targetable' : ''}`}
+              className={`mon mon--enemy ${m.boss ? 'mon--boss' : ''} ${m.hp === 0 ? 'mon--fainted' : ''} ${targeting && m.hp > 0 ? 'mon--targetable' : ''}`}
               disabled={!(targeting && m.hp > 0)}
               onClick={() => phase.kind === 'target' && chooseTarget(phase.slot, phase.moveIndex, i)}
             >
               <div data-mon={`enemy:${i}`} className={`mon__sprite ${FxClass('enemy', i)}`} key={fx?.side === 'enemy' && fx.slot === i ? fx.n : 'x'}>
-                <SpriteCanvas dexId={m.speciesId} direction={6} scale={enemyCards.length > 4 ? 1 : 2} />
+                <SpriteCanvas dexId={m.speciesId} direction={6} scale={enemyCards.length > 4 ? 1 : m.boss ? 3 : 2} />
               </div>
               <HpPlate mon={m} />
             </button>

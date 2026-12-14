@@ -272,6 +272,7 @@ export const en: Record<TextKey, string> = {
   'battle.backToMap': 'Back to the map',
   'battle.wild': 'Wild {name}',
   'battle.appearedOne': 'A wild {name} appeared!',
+  'battle.duelStart': "{name} wants to battle!",
   'battle.appearedMany': '{n} wild Pokémon appeared!',
   'battle.whatWillDo': 'What will {name} do?',
   'battle.attack': 'Fight',

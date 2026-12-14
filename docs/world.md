@@ -100,6 +100,13 @@ Cada bandera nueva y cada zona nueva necesita su fila en una migración; la prue
 - **En el menú de equipo (Esc):** una sección «Brasas del Eco» con las seis y el contador `n/6`; las que faltan salen como `???`.
 - Sin bonus de combate.
 
+## 5c. Combates de jefe en el código
+
+- **Servidor:** un duelo (`duels.enemies`) lleva por rival `{"species_id", "level"}` y, para un jefe, también `"moves"` (de 1 a 4 slugs de PokéAPI), `"ability"`, `"held_item"` (un objeto equipable) y `"boss": true`. Un disparador valida cada campo (especie, movimientos y habilidad existentes, nivel de 1 a 100, nada de campos desconocidos), así que una migración con un dato mal escrito falla al aplicarse. Un duelo se cobra una sola vez, no ofrece reclutas y no se puede repetir.
+- **Cliente:** `loadCombatants` usa los movimientos y la habilidad fijados en lugar de los del aprendizaje. El rival `boss` se dibuja más grande, con brillo dorado y placa dorada; no cambia nada del cálculo del combate.
+- **Presentación:** `DuelDef.intro` (texto ES/EN) es lo primero que se lee al empezar el combate; sin él sale «¡X quiere combatir!». El clima del santuario sale solo, porque es el clima base de su zona. En un duelo el rival ya no se llama «salvaje».
+- **Para añadir un jefe:** una migración con `insert into public.duels (id, enemies) values (...)` y un `DuelDef` en el guion del capítulo. Pruebas: bloque 7 de `supabase/tests/server-rules.sql` y `src/data/bossEnemies.test.ts`.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. Conviene un **mapa del mundo con viaje rápido** a los

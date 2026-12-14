@@ -279,6 +279,7 @@ export const es = {
   'battle.backToMap': 'Volver al mapa',
   'battle.wild': '{name} salvaje',
   'battle.appearedOne': '¡Ha aparecido un {name} salvaje!',
+  'battle.duelStart': "¡{name} quiere combatir!",
   'battle.appearedMany': '¡Han aparecido {n} Pokémon salvajes!',
   'battle.whatWillDo': '¿Qué hará {name}?',
   'battle.attack': 'Atacar',
