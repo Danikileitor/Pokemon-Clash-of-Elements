@@ -25,6 +25,10 @@ const COLORS = {
   roof: '#6a3030',
   brazier: '#4a4650',
   flame: '#ff8a2b',
+  lava: '#e4491c',
+  lavaCrust: '#3a1c14',
+  ice: '#bfe6f5',
+  bars: '#5a5f6e',
 } as const;
 
 type Palette = Record<keyof typeof COLORS, StandardMaterial>;
@@ -36,7 +40,7 @@ function usePalette(): Palette {
       const m = new StandardMaterial();
       m.diffuse = new Color().fromString(hex);
       m.gloss = 0;
-      if (key === 'flame') m.emissive = new Color().fromString(hex); // las brasas brillan por sí solas
+      if (key === 'flame' || key === 'lava') m.emissive = new Color().fromString(hex); // las brasas brillan por sí solas
       m.metalness = 0;
       m.update();
       out[key as keyof typeof COLORS] = m;
@@ -121,6 +125,19 @@ export function WorldMap({ map }: { map: WorldMapData }) {
             add('box', [x, 0.005, z], [1, 0.02, 1], palette.path); // los braseros están en la plaza
             add('cylinder', [x, 0.25, z], [0.5, 0.5, 0.5], palette.brazier);
             add('sphere', [x, 0.68 + jitter * 0.06, z], [0.42, 0.5, 0.42], palette.flame);
+            break;
+          case 'lava':
+            add('box', [x, -0.04, z], [1, 0.1, 1], palette.lava);
+            if (jitter > 0.4) add('box', [x + (jitter - 0.6) * 0.4, 0.0, z], [0.3, 0.06, 0.24], palette.lavaCrust);
+            break;
+          case 'ice':
+            add('box', [x, 0.014, z], [1, 0.05, 1], palette.ice);
+            break;
+          case 'gate':
+            add('box', [x, 0.01, z], [1, 0.04, 1], palette.stone);
+            for (const dx of [-0.36, -0.12, 0.12, 0.36]) add('cylinder', [x + dx, 0.55, z], [0.09, 1.1, 0.09], palette.bars);
+            add('box', [x, 1.08, z], [1, 0.12, 0.14], palette.bars);
+            add('box', [x, 0.2, z], [1, 0.1, 0.14], palette.bars);
             break;
           case 'flower':
             add('sphere', [x - 0.15, 0.08, z - 0.1], [0.14, 0.14, 0.14], palette.petalA);

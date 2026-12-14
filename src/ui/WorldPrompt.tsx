@@ -8,13 +8,14 @@ import { useT } from '@/i18n';
 export function WorldPrompt() {
   const t = useT();
   const npc = useNearby((s) => s.npcId);
+  const kind = useNearby((s) => s.kind);
   const teamOpen = useGame((s) => s.teamOpen);
   const talking = useDialogue((s) => s.runner !== null);
   // En táctil el botón «Hablar» ya avisa (parpadea), así que no se repite el aviso de la tecla.
   if (!npc || teamOpen || talking || wantsTouchControls()) return null;
   return (
     <div className="world-prompt" role="status">
-      <kbd>E</kbd> {t('world.talk')}
+      <kbd>E</kbd> {t(kind === 'chest' ? 'world.open' : kind === 'switch' ? 'world.press' : 'world.talk')}
     </div>
   );
 }

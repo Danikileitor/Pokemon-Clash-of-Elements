@@ -107,6 +107,18 @@ Cada bandera nueva y cada zona nueva necesita su fila en una migración; la prue
 - **Presentación:** `DuelDef.intro` (texto ES/EN) es lo primero que se lee al empezar el combate; sin él sale «¡X quiere combatir!». El clima del santuario sale solo, porque es el clima base de su zona. En un duelo el rival ya no se llama «salvaje».
 - **Para añadir un jefe:** una migración con `insert into public.duels (id, enemies) values (...)` y un `DuelDef` en el guion del capítulo. Pruebas: bloque 7 de `supabase/tests/server-rules.sql` y `src/data/bossEnemies.test.ts`.
 
+## 5d. Interactuables del mundo en el código
+
+Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`ZoneDef.objects` y `ZoneDef.puzzles`, ver `src/world/objects.ts`):
+
+- **Casillas nuevas:** `L` lava (bloquea), `I` hielo (el Pokémon resbala con inercia hasta chocar o frenar; sin encuentros salvajes) y `gate` (verja dinámica que bloquea hasta resolver su grupo; no tiene carácter en el mapa).
+- **Cofre** (`kind: 'chest'`): se abre una vez por partida. El contenido lo decide el servidor (tabla `chests`, función `open_chest`, solo en la zona donde se está). El id del cofre debe existir en una migración con su zona; una prueba de paridad lo comprueba.
+- **Interruptor** (`kind: 'switch'`): pertenece a un grupo y tiene estilo (`brazier`, `rod`, `plate`, `wheel`). Si todos los del grupo llevan `order`, hay que activarlos en esa secuencia; un fallo reinicia el grupo.
+- **Verja** (`gate`) y **tramo** (`span`): al resolverse su grupo, la verja se abre y las casillas del tramo pasan a ser pisables (lava → camino, agua → puente...).
+- **Prueba** (`puzzles[grupo]`): `flag` opcional (bandera de historia, debe existir en el servidor) para que siga resuelta al volver, y `onSolved` opcional (escena). Los grupos que se resuelven por un combate usan `solvePuzzle`.
+- **Uso:** pulsar E junto a un cofre o un interruptor (aviso «E · Abrir» / «E · Activar»; en táctil lo hace el botón de Hablar). Cofres e interruptores son sólidos. Un cofre abierto ya no avisa.
+- **Material de los cofres:** objetos del catálogo o materiales `mat-<tipo>`, de 1 a 20 unidades.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. Conviene un **mapa del mundo con viaje rápido** a los

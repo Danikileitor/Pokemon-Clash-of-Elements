@@ -265,6 +265,7 @@ segundo, el tercero vuelve a 0.
 | 0.49.0 | Clima del lugar: los combates en una zona con clima (nieve en el Camino de Escarcha) empiezan con él, y al acabarse un clima provocado vuelve el del lugar |
 | 0.50.0 | Brasas del Eco: paso `ember()` en los guiones con su carta, y sección «Brasas del Eco» en el menú de equipo (`docs/world.md` con el mapa del Acto II) |
 | 0.51.0 | Combates de jefe: rivales con movimientos, habilidad y objeto fijados por el servidor (validados), marca `boss` con sprite grande y placa dorada, presentación propia del duelo y rivales de duelo que ya no se llaman «salvajes» |
+| 0.52.0 | Interactuables del mundo para las pruebas de los santuarios: cofres con contenido decidido por el servidor (apertura única, solo en su zona), interruptores ordenados, verjas y tramos que se abren al resolver la prueba, casillas de lava y de hielo resbaladizo, avisos «E · Abrir» y «E · Activar» y sonidos propios |
 
 ## Diálogos e historia
 

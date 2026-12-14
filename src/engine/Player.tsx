@@ -4,7 +4,8 @@ import { useApp, useAppEvent } from '@playcanvas/react/hooks';
 import { SpriteBillboard } from '@/engine/SpriteBillboard';
 import { attachKeyboard, readMoveInput } from '@/game/input';
 import { directionToward, stepActor, type Actor } from '@/game/movement';
-import { tileAt, tileToWorld } from '@/world/map';
+import { tileAt, tileToWorld, type WorldMapData } from '@/world/map';
+import { usePuzzle } from '@/game/puzzle';
 import type { ZoneDef } from '@/world/zones';
 import { traveling, travel } from '@/game/travel';
 import { healTeam } from '@/game/heal';
@@ -15,6 +16,8 @@ import { useStory } from '@/game/story';
 import { getSetting } from '@/game/settings';
 import { graceSteps, useNearby, worldPosition } from '@/game/worldState';
 import { activeNpcs } from '@/engine/Npcs';
+import { activeObjects } from '@/engine/WorldObjects';
+import { useChest, useSwitch } from '@/game/interact';
 import { JUMP_FALLBACK_SECONDS } from '@/engine/SpriteBillboard';
 import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
 
@@ -28,11 +31,15 @@ const CAMERA_STIFFNESS = 8;
 /** Distancia (en casillas) a la que se puede hablar con un personaje, y a la que choca con él. */
 const TALK_RANGE = 1.5;
 const NPC_RADIUS = 0.7;
+const OBJECT_RADIUS = 0.55;
+const OBJECT_RANGE = 1.3;
 
 interface Props {
   dexId: number;
   /** La zona en la que está (mapa, personajes, escenas y salidas). */
   zone: ZoneDef;
+  /** El mapa tal como está ahora (con puertas abiertas y puentes tendidos por las pruebas resueltas). */
+  map?: WorldMapData;
   cameraName?: string;
 }
 
@@ -40,10 +47,12 @@ interface Props {
  * El Pokémon que lleva el jugador por el mundo: lee el teclado, se mueve con colisiones
  * y arrastra a la cámara tras de sí.
  */
-export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
+export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }: Props) {
   const app = useApp();
   const zoneRef = useRef(zone);
   zoneRef.current = zone;
+  const mapRef = useRef(liveMap ?? zone.map);
+  mapRef.current = liveMap ?? zone.map;
   const spawn = tileToWorld(zone.map, zone.map.spawn.tx, zone.map.spawn.tz);
   // Tras un combate se vuelve al sitio donde se estaba.
   const resume = worldPosition.current;
@@ -93,12 +102,13 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  useEffect(() => () => useNearby.setState({ npcId: null }), []);
+  useEffect(() => () => useNearby.setState({ npcId: null, kind: 'talk' }), []);
 
   useAppEvent('update', (dt: number) => {
     // En combate o con el menú de equipo abierto el mundo está en pausa
     const game = useGame.getState();
-    const { map, triggers, exits } = zoneRef.current;
+    const { triggers, exits } = zoneRef.current;
+    const map = mapRef.current;
     if (game.screen !== 'world' || game.teamOpen || game.shopOpen || dialogueActive() || traveling()) {
       wantsTalk.current = false;
       wantsJump.current = false;
@@ -128,6 +138,14 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
       else Object.assign(actor.current, prev);
     }
 
+    // Cofres e interruptores: sólidos
+    const hitsObject = (x: number, z: number) => activeObjects.current.some((o) => Math.hypot(o.x - x, o.z - z) < OBJECT_RADIUS);
+    if (hitsObject(actor.current.x, actor.current.z)) {
+      if (!hitsObject(actor.current.x, prev.z)) actor.current.z = prev.z;
+      else if (!hitsObject(prev.x, actor.current.z)) actor.current.x = prev.x;
+      else Object.assign(actor.current, prev);
+    }
+
     // ¿Hay alguien al alcance? (aviso «E · Hablar»)
     let near: (typeof activeNpcs.current)[number] | null = null;
     let nearDist = TALK_RANGE;
@@ -138,9 +156,32 @@ export function Player({ dexId, zone, cameraName = 'MainCamera' }: Props) {
         nearDist = d;
       }
     }
-    if (useNearby.getState().npcId !== (near?.def.id ?? null)) useNearby.setState({ npcId: near?.def.id ?? null });
+    // ...o un objeto con el que interactuar (un cofre que ya está abierto no avisa)
+    let nearObj: (typeof activeObjects.current)[number] | null = null;
+    let objDist = OBJECT_RANGE;
+    const openedNow = usePuzzle.getState().opened;
+    for (const o of activeObjects.current) {
+      if (o.def.kind === 'chest' && openedNow.includes(o.def.id)) continue;
+      const d = Math.hypot(o.x - actor.current.x, o.z - actor.current.z);
+      if (d < objDist) {
+        nearObj = o;
+        objDist = d;
+      }
+    }
+    // Si hay las dos cosas, gana la más cercana
+    const objWins = nearObj !== null && (!near || objDist < nearDist);
+    const nextId = objWins ? nearObj!.def.id : (near?.def.id ?? null);
+    const nextKind = objWins ? (nearObj!.def.kind === 'chest' ? 'chest' : 'switch') : 'talk';
+    const cur = useNearby.getState();
+    if (cur.npcId !== nextId || cur.kind !== nextKind) useNearby.setState({ npcId: nextId, kind: nextKind });
     if (wantsTalk.current) {
       wantsTalk.current = false;
+      if (objWins && nearObj) {
+        actor.current.moving = false;
+        if (nearObj.def.kind === 'chest') void useChest(nearObj.def);
+        else void useSwitch(nearObj.def, zoneRef.current);
+        return;
+      }
       if (near) {
         near.actor.direction = directionToward(actor.current.x - near.actor.x, actor.current.z - near.actor.z, near.actor.direction);
         actor.current.moving = false;

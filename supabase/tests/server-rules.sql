@@ -289,3 +289,38 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- Bloque 8 · Cofres (v0.52.0): validación de contenidos y apertura única, solo en la zona donde se está. Ejecuta con tu cuenta de administrador jugando.
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  other_uid uuid := (select user_id from public.saves where user_id <> (select id from public.profiles where lower(username) = 'danikileitor') limit 1);
+  mine uuid; other_save uuid; z text; items jsonb; n int;
+begin
+  select id, zone_id into mine, z from public.saves where user_id = uid order by updated_at desc limit 1;
+  select id into other_save from public.saves where user_id = other_uid limit 1;
+  reset role;
+  insert into public.chests (id, zone_id, items) values ('t_c1', z, '[{"item":"potion","qty":3},{"item":"mat-fire","qty":2}]');
+  r := r || E'cofre válido (con material): aceptado ok\n';
+  begin insert into public.chests (id, zone_id, items) values ('t_c2', z, '[{"item":"no-existe","qty":1}]'); r := r || E'objeto falso ACEPTADO (BAD)\n'; exception when others then r := r || E'objeto falso: rechazado ok\n'; end;
+  begin insert into public.chests (id, zone_id, items) values ('t_c3', z, '[{"item":"potion","qty":99}]'); r := r || E'cantidad 99 ACEPTADA (BAD)\n'; exception when others then r := r || E'cantidad 99: rechazada ok\n'; end;
+  begin insert into public.chests (id, zone_id, items) values ('t_c4', 'nowhere', '[{"item":"potion","qty":1}]'); r := r || E'zona falsa ACEPTADA (BAD)\n'; exception when others then r := r || E'zona falsa: rechazada ok\n'; end;
+  insert into public.chests (id, zone_id, items) values ('t_c5', case when z = 'meadow' then 'sendero' else 'meadow' end, '[{"item":"potion","qty":1}]');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select coalesce(sum(quantity), 0) into n from public.save_items where save_id = mine and item_id = 'potion';
+  items := public.open_chest(mine, 't_c1');
+  r := r || 'abrir cofre: ' || items::text || E' ok\n';
+  begin perform public.open_chest(mine, 't_c1'); r := r || E'abrir dos veces: PERMITIDO (BAD)\n'; exception when others then r := r || E'abrir dos veces: rechazado ok\n'; end;
+  begin perform public.open_chest(mine, 't_c5'); r := r || E'cofre de otra zona: PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre de otra zona: rechazado ok\n'; end;
+  begin perform public.open_chest(mine, 'no_existe'); r := r || E'cofre inexistente: PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre inexistente: rechazado ok\n'; end;
+  if other_save is not null then
+    begin perform public.open_chest(other_save, 't_c1'); r := r || E'partida ajena: PERMITIDO (BAD)\n'; exception when others then r := r || E'partida ajena: rechazado ok\n'; end;
+  end if;
+  begin perform 1 from public.chests; r := r || 'leer cofres (tabla): ' || coalesce((select count(*)::text from public.chests), '0') || E' filas\n'; exception when others then r := r || E'leer cofres: denegado ok\n'; end;
+  begin insert into public.save_chests (save_id, chest_id) values (mine, 't_c5'); r := r || E'insertar apertura a mano: PERMITIDO (BAD)\n'; exception when others then r := r || E'insertar apertura a mano: rechazado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

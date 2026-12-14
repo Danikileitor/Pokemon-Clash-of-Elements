@@ -5,10 +5,13 @@
  *   ,  ceniza (suelo de la aldea, sin encuentros)  W  muro de casa (bloquea)  ^  brasero (bloquea)
  *   ;  nieve (suelo del camino helado, con encuentros)
  *   =  losa de piedra (suelo del Paso de los Vigías, sin encuentros)  T  torre (bloquea)  F  estandarte (bloquea)
+ *   L  lava (bloquea)   I  hielo (resbala, sin encuentros)
+ * Las casillas dinámicas de las pruebas (verjas que se abren, lava o agua que se vuelven pisables) no tienen carácter:
+ * las pone `objects.ts` encima del mapa.
  * El mapa se centra en el origen del mundo: la casilla (0,0) es la esquina noroeste.
  */
 
-export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow' | 'stone' | 'tower' | 'banner';
+export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow' | 'stone' | 'tower' | 'banner' | 'lava' | 'ice' | 'gate';
 
 export interface WorldMapData {
   name: string;
@@ -35,6 +38,8 @@ const LEGEND: Record<string, Tile> = {
   '=': 'stone',
   T: 'tower',
   F: 'banner',
+  L: 'lava',
+  I: 'ice',
 };
 
 export function parseMap(name: string, rows: string[]): WorldMapData {

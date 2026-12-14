@@ -12,6 +12,9 @@ export interface Actor {
   jumpT?: number | null;
   /** Duración del salto: la de la animación Hop de la especie (la fija el sprite al cargarla). */
   hopSeconds?: number;
+  /** Velocidad (casillas/s) mientras resbala por el hielo; 0 o ausente en suelo normal. */
+  vx?: number;
+  vz?: number;
 }
 
 /** Casillas por segundo. */
@@ -19,7 +22,10 @@ export const WALK_SPEED = 3.5;
 /** Radio de colisión del jugador, en casillas. */
 export const ACTOR_RADIUS = 0.28;
 
-const BLOCKING: ReadonlySet<Tile> = new Set<Tile>(['tree', 'water', 'rock', 'wall', 'ember', 'tower', 'banner']);
+const BLOCKING: ReadonlySet<Tile> = new Set<Tile>(['tree', 'water', 'rock', 'wall', 'ember', 'tower', 'banner', 'lava', 'gate']);
+
+/** Lo rápido que el hielo deja cambiar de velocidad (menor = más resbaladizo). */
+export const ICE_GRIP = 1.8;
 
 /** ¿Hay un obstáculo en este punto del mundo? Fuera del mapa cuenta como obstáculo. */
 export function blockedAt(map: WorldMapData, x: number, z: number): boolean {
@@ -70,6 +76,10 @@ export interface MoveInput {
  */
 export function stepActor(map: WorldMapData, actor: Actor, input: MoveInput, dt: number): void {
   const len = Math.hypot(input.x, input.z);
+  const onIce = tileUnder(map, actor.x, actor.z) === 'ice';
+  if (onIce) return stepOnIce(map, actor, input, len, dt);
+  actor.vx = 0;
+  actor.vz = 0;
   if (len === 0) {
     actor.moving = false;
     return;
@@ -83,6 +93,29 @@ export function stepActor(map: WorldMapData, actor: Actor, input: MoveInput, dt:
   if (!collides(map, nextX, actor.z)) actor.x = nextX;
   const nextZ = actor.z + (input.z / len) * step;
   if (!collides(map, actor.x, nextZ)) actor.z = nextZ;
+}
+
+const tileUnder = (map: WorldMapData, x: number, z: number): Tile | null =>
+  map.tiles[Math.floor(z + map.height / 2)]?.[Math.floor(x + map.width / 2)] ?? null;
+
+/** Sobre hielo la velocidad cambia despacio: se sigue deslizando al soltar y no se frena ni gira de golpe. */
+function stepOnIce(map: WorldMapData, actor: Actor, input: MoveInput, len: number, dt: number): void {
+  const wantX = len > 0 ? (input.x / len) * WALK_SPEED : 0;
+  const wantZ = len > 0 ? (input.z / len) * WALK_SPEED : 0;
+  const k = 1 - Math.exp(-ICE_GRIP * dt);
+  let vx = (actor.vx ?? 0) + (wantX - (actor.vx ?? 0)) * k;
+  let vz = (actor.vz ?? 0) + (wantZ - (actor.vz ?? 0)) * k;
+  const nextX = actor.x + vx * dt;
+  if (collides(map, nextX, actor.z)) vx = 0;
+  else actor.x = nextX;
+  const nextZ = actor.z + vz * dt;
+  if (collides(map, actor.x, nextZ)) vz = 0;
+  else actor.z = nextZ;
+  actor.vx = vx;
+  actor.vz = vz;
+  const speed = Math.hypot(vx, vz);
+  actor.moving = speed > 0.4;
+  if (speed > 0.4) actor.direction = directionToward(vx, vz, actor.direction);
 }
 
 /** Fila de la hoja de sprites para mirar hacia un punto (ocho direcciones). */

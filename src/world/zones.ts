@@ -1,5 +1,6 @@
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
+import type { ObjectDef, PuzzleDef } from '@/world/objects';
 import { ALDEA, CAMINO, MEADOW, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
 import { ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
@@ -32,6 +33,10 @@ export interface ZoneDef {
   wildLevels?: { min: number; max: number };
   /** Clima propio del lugar: todo combate empieza con él y vuelve a él cuando se acaba uno provocado. */
   weather?: Weather;
+  /** Cofres, interruptores, verjas y tramos de la zona (las pruebas de los santuarios). */
+  objects?: ObjectDef[];
+  /** Qué pasa al resolver cada grupo de interruptores: su bandera de historia y su escena. */
+  puzzles?: Record<string, PuzzleDef>;
 }
 
 /** Filas de la hoja de sprites: 0 abajo (hacia la cámara) y 4 arriba. */

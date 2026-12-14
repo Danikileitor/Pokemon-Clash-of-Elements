@@ -58,6 +58,7 @@ function Joystick() {
 export function TouchControls() {
   const t = useT();
   const near = useNearby((s) => s.npcId !== null);
+  const kind = useNearby((s) => s.kind);
   const tap = (code: 'KeyE' | 'Space') => (e: PointerEvent) => {
     e.preventDefault();
     pressKey(code);
@@ -67,7 +68,7 @@ export function TouchControls() {
       <Joystick />
       <div className="touch__buttons">
         <button type="button" className={near ? 'touch__btn touch__btn--talk touch__btn--pulse' : 'touch__btn touch__btn--talk'} onPointerDown={tap('KeyE')}>
-          {t('touch.talk')}
+          {t(kind === 'chest' ? 'touch.open' : kind === 'switch' ? 'touch.press' : 'touch.talk')}
         </button>
         <button type="button" className="touch__btn touch__btn--jump" onPointerDown={tap('Space')}>
           {t('touch.jump')}

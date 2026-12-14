@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Color } from 'playcanvas';
 import { Application, Entity } from '@playcanvas/react';
 import { Camera, Light } from '@playcanvas/react/components';
@@ -9,6 +9,11 @@ import { loadLeadSpecies } from '@/data/party';
 import { WorldMap } from '@/engine/WorldMap';
 import { Player } from '@/engine/Player';
 import { Npcs } from '@/engine/Npcs';
+import { WorldObjects } from '@/engine/WorldObjects';
+import { effectiveMap } from '@/world/objects';
+import { initialPuzzle, usePuzzle } from '@/game/puzzle';
+import { useStory } from '@/game/story';
+import { loadOpenedChests } from '@/data/chests';
 
 // Constantes para que React no vuelva a aplicar la transformación (la cámara la mueve el jugador).
 const CAMERA_START: [number, number, number] = [0, 5.5, 7];
@@ -43,6 +48,21 @@ export function GameScene() {
   const screen = useGame((s) => s.screen);
   const teamOpen = useGame((s) => s.teamOpen);
 
+  // Las pruebas de la zona: al entrar, las ya resueltas (por su bandera) empiezan resueltas, y se cargan los cofres abiertos
+  const objects = zone.objects;
+  useEffect(() => {
+    const flags = useStory.getState().flags;
+    usePuzzle.getState().set(initialPuzzle(objects ?? [], zone.puzzles, flags));
+    usePuzzle.getState().setOpened([]);
+    if (saveId && objects?.some((o) => o.kind === 'chest')) {
+      loadOpenedChests(saveId)
+        .then((ids) => usePuzzle.getState().setOpened(ids))
+        .catch((e) => console.error('[Mundo] No se pudieron cargar los cofres abiertos:', e));
+    }
+  }, [zone, objects, saveId]);
+  const solved = usePuzzle((s) => s.state.solved);
+  const map = useMemo(() => effectiveMap(zone.map, objects ?? [], new Set(solved)), [zone.map, objects, solved]);
+
   // El sprite del mundo es el Pokémon en 1ª posición: se actualiza al volver al mundo y al cerrar el menú de equipo.
   useEffect(() => {
     if (!saveId || screen !== 'world' || teamOpen) return;
@@ -63,9 +83,10 @@ export function GameScene() {
         <Light type="directional" intensity={1.1} />
       </Entity>
 
-      <WorldMap key={`map-${zone.id}`} map={zone.map} />
+      <WorldMap key={`map-${zone.id}`} map={map} />
       <Npcs key={`npcs-${zone.id}`} map={zone.map} defs={zone.npcs} />
-      {(leadId ?? starterId) !== null && <Player dexId={(leadId ?? starterId) as number} zone={zone} />}
+      {objects && <WorldObjects key={`objects-${zone.id}`} map={zone.map} objects={objects} />}
+      {(leadId ?? starterId) !== null && <Player dexId={(leadId ?? starterId) as number} zone={zone} map={map} />}
     </Application>
   );
 }
