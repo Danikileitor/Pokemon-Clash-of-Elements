@@ -1,12 +1,13 @@
 import { BRASEROS_SOLVED, WEST_BLOCKED } from '@/story/chapter4';
 import { PLATAFORMAS_SOLVED, SOUTH_BLOCKED } from '@/story/chapter5';
+import { NORTH_BLOCKED } from '@/story/chapter6';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, ESCARCHA, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -241,6 +242,18 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         to: 'camino',
         arrive: { tx: 32, tz: 11, direction: LEFT },
       },
+      {
+        id: 'vigias-norte',
+        tx0: 13,
+        tx1: 15,
+        tz0: 0,
+        tz1: 0,
+        to: 'escarcha',
+        arrive: { tx: 14, tz: 24, direction: UP },
+        // El camino que sube desde el Mirador se abre con la Brasa de Entei
+        when: (f) => !!f.chapter5_done,
+        blocked: NORTH_BLOCKED,
+      },
     ],
     // Sin `wildLevels`: el pueblo no tiene encuentros salvajes (todo su suelo es de piedra).
   },
@@ -367,6 +380,66 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'chest', id: 'caldera_cofre', tx: 18, tz: 9 },
     ],
     puzzles: { plataforma1: {}, plataforma2: { flag: 'caldera_plataformas', onSolved: PLATAFORMAS_SOLVED } },
+  },
+  escarcha: {
+    id: 'escarcha',
+    opensWith: 'chapter5_done',
+    camp: { flag: 'met_nivea', arrive: { tx: 9, tz: 15, direction: UP } },
+    name: L('Senda de Escarcha', 'Frost Trail'),
+    weather: 'hail',
+    map: ESCARCHA,
+    npcs: ESCARCHA_NPCS,
+    triggers: [],
+    exits: [
+      {
+        id: 'escarcha-sur',
+        tx0: 13,
+        tx1: 15,
+        tz0: 25,
+        tz1: 25,
+        to: 'vigias',
+        arrive: { tx: 14, tz: 1, direction: DOWN },
+      },
+      {
+        id: 'escarcha-cumbre',
+        tx0: 21,
+        tx1: 23,
+        tz0: 0,
+        tz1: 0,
+        to: 'cumbre_escarcha',
+        arrive: { tx: 11, tz: 19, direction: UP },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'escarcha_cofre', tx: 26, tz: 14 }],
+    wildLevels: { min: 17, max: 20 },
+  },
+  cumbre_escarcha: {
+    id: 'cumbre_escarcha',
+    opensWith: 'chapter5_done',
+    name: L('Cumbre de Escarcha', 'Frost Summit'),
+    weather: 'snow',
+    map: CUMBRE_ESCARCHA,
+    npcs: [],
+    triggers: [],
+    exits: [
+      {
+        id: 'cumbre-sur',
+        tx0: 10,
+        tx1: 13,
+        tz0: 21,
+        tz1: 21,
+        to: 'escarcha',
+        arrive: { tx: 22, tz: 1, direction: DOWN },
+      },
+    ],
+    // La prueba de la Escarcha: cruzar el hielo resbaladizo hasta la rueda de la isla del centro. Abre la verja del altar.
+    objects: [
+      { kind: 'switch', id: 'cumbre_rueda', tx: 11, tz: 11, group: 'hielo', style: 'wheel' },
+      { kind: 'gate', id: 'cumbre_verja1', tx: 11, tz: 5, group: 'hielo', open: 'stone' },
+      { kind: 'gate', id: 'cumbre_verja2', tx: 12, tz: 5, group: 'hielo', open: 'stone' },
+      { kind: 'chest', id: 'cumbre_cofre', tx: 4, tz: 17 },
+    ],
+    puzzles: { hielo: { flag: 'cumbre_hielo' } },
   },
 };
 

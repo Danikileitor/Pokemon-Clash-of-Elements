@@ -155,6 +155,16 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Duelos:** `forja` (Magmar 17, Graveler 18, sin huida ni reclutamiento) y el jefe `entei` (nivel 22; Fuego sagrado, Velocidad extrema, Roca afilada y Triturar; habilidad Presión; Baya Aranja; sol permanente).
 - **Cierre:** Entei entrega la Brasa y apunta al norte, más allá del Mirador, hacia Articuno. `chapter5_done` abrirá la ruta del capítulo 6.
 - **Prueba de alcance:** `zones.test.ts` ahora comprueba la alcanzabilidad con las pruebas del mundo resueltas (puentes tendidos, verjas abiertas), para validar que todo se puede alcanzar andando una vez resueltas.
+## 5i. Capítulo 6 en el código (1/2): la Senda de Escarcha y la Cumbre de Escarcha
+
+- **Zonas:** `escarcha` (Senda de Escarcha: nieve, pinos y roca con salvajes de hielo y voladores, niveles 17-20, clima granizo) y `cumbre_escarcha` (sin salvajes, nieve). Las dos se abren con `chapter5_done`. El Paso de los Vigías tiene una salida nueva al norte (`vigias-norte`, tres casillas en el muro norte del Mirador); la Senda sale al norte hacia la cumbre y al sur hacia el Paso.
+- **Campamento:** Nívea (Lapras, curandera, `met_nivea`) y Garra (tienda, `met_garra_escarcha`) en el claro de la Senda. Nívea es destino de viaje rápido.
+- **Prueba del hielo:** la cumbre es un campo de hielo resbaladizo (el Pokémon desliza con inercia) con rocas que frenan y una isla de piedra en el centro con la rueda (`cumbre_rueda`). Girarla marca `cumbre_hielo` y abre la doble verja del altar.
+- **Cofres:** `escarcha_cofre` (Senda: 3 Superpociones y 3 materiales de hielo) y `cumbre_cofre` (orilla sur de la cumbre: 2 Curas Totales y 4 materiales de hielo).
+- **Banderas:** `met_nivea`, `met_garra_escarcha` y `cumbre_hielo` (requisito `chapter5_done`).
+- **Guion:** `src/story/chapter6.ts` (de momento solo Nívea, Garra y el aviso de la salida norte). La Vigía de la cumbre, el duelo, Articuno y la Brasa llegan en la segunda parte.
+- **Mapa del mundo:** la Senda y la cumbre salen en el atlas al norte del Paso de los Vigías.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

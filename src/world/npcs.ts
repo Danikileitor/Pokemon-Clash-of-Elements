@@ -19,6 +19,15 @@ import {
   LUMEN_WON,
 } from '@/story/chapter2';
 import {
+  GARRA_ESCARCHA,
+  GARRA_ESCARCHA_AGAIN,
+  NIVEA_AGAIN,
+  NIVEA_FAILED,
+  NIVEA_FINE,
+  NIVEA_FIRST,
+  NIVEA_HEALED,
+} from '@/story/chapter6';
+import {
   CALDERA_ARRIVAL,
   ENTEI_AFTER,
   ENTEI_FIRST,
@@ -403,4 +412,28 @@ export const CALDERA_NPCS: NpcDef[] = [
 export const CALDERA_TRIGGERS: TriggerDef[] = [
   // Al pisar la orilla sur por primera vez, Forja grita desde la otra orilla
   { id: 'caldera-llegada', tx0: 6, tx1: 17, tz0: 15, tz1: 19, when: (f) => !f.met_forja, script: CALDERA_ARRIVAL },
+];
+
+/** Personajes de la Senda de Escarcha. */
+export const ESCARCHA_NPCS: NpcDef[] = [
+  {
+    id: 'nivea',
+    speciesId: 131, // Lapras
+    tx: 9,
+    tz: 14,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.met_nivea ? NIVEA_AGAIN : NIVEA_FIRST),
+    heals: { healed: NIVEA_HEALED, fine: NIVEA_FINE, failed: NIVEA_FAILED },
+  },
+  {
+    id: 'garra-escarcha',
+    speciesId: 52, // Meowth
+    tx: 11,
+    tz: 14,
+    facing: 6,
+    when: () => true,
+    talk: (f) => (f.met_garra_escarcha ? GARRA_ESCARCHA_AGAIN : GARRA_ESCARCHA),
+    opensShop: true,
+  },
 ];

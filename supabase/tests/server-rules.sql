@@ -451,3 +451,36 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 13 · Capítulo 6, Senda y Cumbre de Escarcha (v0.58.0): zonas cerradas sin la Brasa de Entei, pool salvaje, cofres y banderas.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; n integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter4_done":true}'::jsonb, zone_id = 'vigias' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'escarcha'); r := r || E'senda sin chapter5_done PERMITIDA (BAD)\n'; exception when others then r := r || E'senda sin chapter5_done: rechazada ok\n'; end;
+  begin perform public.set_zone(mine, 'cumbre_escarcha'); r := r || E'cumbre sin chapter5_done PERMITIDA (BAD)\n'; exception when others then r := r || E'cumbre sin chapter5_done: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'cumbre_hielo'); r := r || E'prueba del hielo sin chapter5_done PERMITIDA (BAD)\n'; exception when others then r := r || E'prueba del hielo sin chapter5_done: rechazada ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"chapter4_done":true,"chapter5_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'escarcha'); perform public.set_story_flag(mine, 'met_nivea'); perform public.set_story_flag(mine, 'met_garra_escarcha');
+  r := r || E'senda, Nívea y Garra con chapter5_done: ok\n';
+  begin perform public.open_chest(mine, 'cumbre_cofre'); r := r || E'cofre de la cumbre desde la senda PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre de la cumbre desde la senda: rechazado ok\n'; end;
+  res := public.open_chest(mine, 'escarcha_cofre'); r := r || 'cofre de la senda: ' || res::text || E'\n';
+  begin perform public.open_chest(mine, 'escarcha_cofre'); r := r || E'segunda apertura PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda apertura: rechazada ok\n'; end;
+  perform public.set_zone(mine, 'cumbre_escarcha'); perform public.set_story_flag(mine, 'cumbre_hielo');
+  r := r || E'cumbre y prueba del hielo: ok\n';
+  reset role;
+  select count(*) into n from public.wild_zone_pools where zone_id = 'escarcha' and types = array['ice','flying'];
+  r := r || 'pool de la senda (1 esperado): ' || n || E'\n';
+  raise exception E'RESULT\n%', r;
+end $$;

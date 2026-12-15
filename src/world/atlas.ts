@@ -16,6 +16,8 @@ export const ATLAS: Record<ZoneId, { x: number; y: number }> = {
   santuario_alba: { x: 16, y: 25 },
   ceniza: { x: 40, y: 57 },
   caldera: { x: 40, y: 70 },
+  escarcha: { x: 86, y: 25 },
+  cumbre_escarcha: { x: 86, y: 9 },
 };
 
 export const ATLAS_SIZE = { width: 100, height: 76 };

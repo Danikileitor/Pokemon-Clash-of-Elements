@@ -188,7 +188,7 @@ export const CAMINO = parseMap('Camino de Escarcha', [
 
 /** Paso de los Vigías: el pueblo de piedra y estandartes de los devotos de las Aves, con el Mirador de los Vientos al norte. */
 export const VIGIAS = parseMap('Paso de los Vigías', [
-  '#############################',
+  '#############===#############',
   '#oooooT===============Tooooo#',
   '#ooooo===F=========F===ooooo#',
   '#ooooo=================ooooo#',
@@ -318,4 +318,60 @@ export const CALDERA = parseMap('Caldera de Entei', [
   'oo,o,,,,,,,@,,,,,,,,o,oo',
   'oo,,,,,,,,::::,,,,,,,,oo',
   'oooooooooo::::oooooooooo',
+]);
+
+/** Senda de Escarcha: la ruta de nieve que sube al norte del Mirador de los Vientos hacia la cumbre de Articuno. */
+export const ESCARCHA = parseMap('Senda de Escarcha', [
+  '#####################:::######',
+  '#;;;o#;;;;;;;;;;;#;;o:::;;;;##',
+  '#;;;##;;;;o;;;;;;;;;#:::;;;;##',
+  '#;;#;;#;#o;;#;#;;;;;;:::#;#;;#',
+  '#;;o;;;;;;;;;;;#;o;;#:::##;;o#',
+  '#;;o;;;o;;#;;;;;;;;;;:::;;;;;#',
+  '##;##;#;;;;##;;;;;;;#:::;#;;##',
+  '#;##;;;;;#;#;;;;;;;#;:::;;;;;#',
+  '#;#;;;;#;;;;;##;;;##;:::#;;;;#',
+  '#;#;;;;;;;;;;;#;;;##;:::#;#;##',
+  '#;;;;;;;;;;;;oo;;;#;o:::;;;#;#',
+  '#;;;;;:::::::::::::::::::::::#',
+  '#;;;;;:::::::::::::::::::::::#',
+  '#;;;;;:::::::::::::::::::::::#',
+  '#;;;;;:::;;;;;;;;#;;##;#;;;;;#',
+  '##;;;;:::;;;;#;;o;;;;;;#;;;;;#',
+  '###;;;:::;;;;;#;;;;;;;o;;;o;o#',
+  '#;;;;;:::;#;#;#;#;;;;#####;#;#',
+  '#;#;#;:::;;;;;;#;#;;;;;;#;;;;#',
+  '#;;;;;::::::::::#;;;;o#;;;#;##',
+  '#;;;#;::::::::::#;;;;;;;;;;;;#',
+  '#;;###::::::::::;;#;#;;#;;#;##',
+  '#;;##;;;;#;;;:::;;;;;;#;#;;#;#',
+  '#;;;#;;;#;;;#:::;;#;#;;;;##;;#',
+  '#;;;o;;;;;;;#:@:;;;#;;;###o;##',
+  '#############:::##############',
+]);
+
+/** Cumbre de Escarcha: el campo de hielo con la rueda del centro y, tras la verja del norte, el altar de Articuno. */
+export const CUMBRE_ESCARCHA = parseMap('Cumbre de Escarcha', [
+  '########################',
+  '#####T============T#####',
+  '#####==============#####',
+  '#####=F==========F=#####',
+  '#####==============#####',
+  '##TTTTTTTTT==TTTTTTTTT##',
+  '##====================##',
+  '##====================##',
+  '##IIIIIIIIIIoIIoIIIIII##',
+  '##IIoIIIIIIIIIIIIIIoII##',
+  '##IIIIIII======IIIIIII##',
+  '##IIIIoII======IIIIIII##',
+  '##IIIIIII======IIoIIII##',
+  '##IIIIIII======IIIIIII##',
+  '##IIoIIIIIIIIIIIIIIoII##',
+  '##IIIIIIoIIoIIIIIIIIII##',
+  '##====================##',
+  '##=o================o=##',
+  '##====================##',
+  '##########:@::##########',
+  '##########::::##########',
+  '##########::::##########',
 ]);
