@@ -146,8 +146,15 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Prueba de las plataformas:** dos interruptores de placa (`caldera_a`, `caldera_b`) en las orillas. Cada uno tiende un puente de roca de 2x2 sobre una de las dos franjas de lava. Resolver el segundo marca `caldera_plataformas` y deja llegar al altar.
 - **Cofres:** `ceniza_cofre` (Ruta: 2 Superpociones y 3 materiales de tierra) y `caldera_cofre` (isla central: 2 Curas Totales y 4 materiales de fuego).
 - **Banderas:** `met_fumarola` y `caldera_plataformas` (requisito `chapter4_done`).
-- **Guion:** `src/story/chapter5.ts` (de momento solo Fumarola y el aviso de la salida sur). Forja, Entei y la Brasa llegan en la segunda parte.
+- **Guion:** `src/story/chapter5.ts` (Fumarola, la llegada, la prueba de las plataformas, Forja, Entei y la Brasa).
 
+## 5h. Capítulo 5 en el código (2/2): Forja, Entei y la segunda Brasa
+
+- **Personajes:** Forja (Magmar, `forja`) espera en la orilla norte, a la izquierda de donde cae el puente; Entei (`entei`) aparece en el altar al tender el segundo puente (`caldera_plataformas`). El trigger `caldera-llegada` (orilla sur) presenta la caldera y deja a Forja explicar las placas.
+- **Banderas:** `met_forja` (requisito `chapter4_done`) → `entei_trial_done` (plataformas + Forja) → `entei_duel_done` → `ember_entei` → `chapter5_done`.
+- **Duelos:** `forja` (Magmar 17, Graveler 18, sin huida ni reclutamiento) y el jefe `entei` (nivel 22; Fuego sagrado, Velocidad extrema, Roca afilada y Triturar; habilidad Presión; Baya Aranja; sol permanente).
+- **Cierre:** Entei entrega la Brasa y apunta al norte, más allá del Mirador, hacia Articuno. `chapter5_done` abrirá la ruta del capítulo 6.
+- **Prueba de alcance:** `zones.test.ts` ahora comprueba la alcanzabilidad con las pruebas del mundo resueltas (puentes tendidos, verjas abiertas), para validar que todo se puede alcanzar andando una vez resueltas.
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

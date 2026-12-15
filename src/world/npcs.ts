@@ -18,7 +18,25 @@ import {
   LUMEN_LOST,
   LUMEN_WON,
 } from '@/story/chapter2';
-import { FUMAROLA_AGAIN, FUMAROLA_FAILED, FUMAROLA_FINE, FUMAROLA_FIRST, FUMAROLA_HEALED } from '@/story/chapter5';
+import {
+  CALDERA_ARRIVAL,
+  ENTEI_AFTER,
+  ENTEI_FIRST,
+  ENTEI_INTRO,
+  ENTEI_LOST,
+  ENTEI_WAIT,
+  ENTEI_WON,
+  FORJA_CHALLENGE,
+  FORJA_HINT,
+  FORJA_LOST,
+  FORJA_PASS,
+  FORJA_WON,
+  FUMAROLA_AGAIN,
+  FUMAROLA_FAILED,
+  FUMAROLA_FINE,
+  FUMAROLA_FIRST,
+  FUMAROLA_HEALED,
+} from '@/story/chapter5';
 import {
   ASCUA_CHALLENGE,
   ASCUA_HINT,
@@ -354,4 +372,35 @@ export const CENIZA_NPCS: NpcDef[] = [
     talk: (f) => (f.met_fumarola ? FUMAROLA_AGAIN : FUMAROLA_FIRST),
     heals: { healed: FUMAROLA_HEALED, fine: FUMAROLA_FINE, failed: FUMAROLA_FAILED },
   },
+];
+
+/** Personajes de la Caldera de Entei. */
+export const CALDERA_NPCS: NpcDef[] = [
+  {
+    id: 'forja',
+    speciesId: 126, // Magmar
+    tx: 9,
+    tz: 4,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.entei_trial_done ? FORJA_PASS : f.caldera_plataformas ? FORJA_CHALLENGE : FORJA_HINT),
+    duel: (f) => (f.caldera_plataformas && !f.entei_trial_done ? { id: 'forja', onWin: FORJA_WON, onLose: FORJA_LOST } : null),
+  },
+  {
+    id: 'entei',
+    speciesId: 244,
+    tx: 11,
+    tz: 2,
+    facing: 0,
+    // Se ve desde que se tiende el segundo puente
+    when: (f) => !!f.caldera_plataformas,
+    talk: (f) => (f.entei_duel_done ? ENTEI_AFTER : f.entei_trial_done ? ENTEI_FIRST : ENTEI_WAIT),
+    duel: (f) =>
+      f.entei_trial_done && !f.entei_duel_done ? { id: 'entei', onWin: ENTEI_WON, onLose: ENTEI_LOST, intro: ENTEI_INTRO } : null,
+  },
+];
+
+export const CALDERA_TRIGGERS: TriggerDef[] = [
+  // Al pisar la orilla sur por primera vez, Forja grita desde la otra orilla
+  { id: 'caldera-llegada', tx0: 6, tx1: 17, tz0: 15, tz1: 19, when: (f) => !f.met_forja, script: CALDERA_ARRIVAL },
 ];

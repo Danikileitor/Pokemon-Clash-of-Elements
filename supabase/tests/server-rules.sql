@@ -425,3 +425,29 @@ begin
   r := r || 'pool de la ruta (1 esperado): ' || n || E'\n';
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 12 · Capítulo 5, historia (v0.57.0): la cadena de banderas no se puede saltar y el duelo de Entei lleva sus datos de jefe.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter3_done":true,"chapter4_done":true}'::jsonb, zone_id = 'caldera' where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'entei_trial_done'); r := r || E'prueba sin plataformas ni Forja PERMITIDA (BAD)\n'; exception when others then r := r || E'prueba sin plataformas ni Forja: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'ember_entei'); r := r || E'Brasa sin combate PERMITIDA (BAD)\n'; exception when others then r := r || E'Brasa sin combate: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'chapter5_done'); r := r || E'capítulo 5 sin Brasa PERMITIDO (BAD)\n'; exception when others then r := r || E'capítulo 5 sin Brasa: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'met_forja'); perform public.set_story_flag(mine, 'caldera_plataformas'); perform public.set_story_flag(mine, 'entei_trial_done');
+  r := r || E'cadena hasta la prueba: ok\n';
+  tk := public.start_duel(mine, 'entei'); r := r || 'duelo de Entei: ' || (tk->'enemies')::text || E'\n';
+  perform public.set_story_flag(mine, 'entei_duel_done'); perform public.set_story_flag(mine, 'ember_entei'); perform public.set_story_flag(mine, 'chapter5_done');
+  r := r || E'cadena hasta el final del capítulo: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

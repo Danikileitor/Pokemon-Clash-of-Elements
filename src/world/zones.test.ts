@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockedAt, stepActor } from '@/game/movement';
 import { tileToWorld, type WorldMapData } from '@/world/map';
+import { effectiveMap } from '@/world/objects';
 import { ATLAS, atlasEdges, canFastTravel, discovered } from '@/world/atlas';
 import { DEFAULT_ZONE, ZONES, isZoneId, type ZoneDef } from '@/world/zones';
 
@@ -11,7 +12,10 @@ const walkable = (map: WorldMapData, tx: number, tz: number) => {
 
 /** Casillas a las que se puede llegar andando desde la salida del mapa. */
 function reachable(zone: ZoneDef): Set<string> {
-  const { map } = zone;
+  // Con las pruebas del mundo resueltas (puentes tendidos, verjas abiertas): así se comprueba que todo se puede alcanzar.
+  const objects = zone.objects ?? [];
+  const solved = new Set(objects.flatMap((o) => ('group' in o && o.group ? [o.group] : [])));
+  const map = effectiveMap(zone.map, objects, solved);
   const seen = new Set<string>();
   const queue: [number, number][] = [[map.spawn.tx, map.spawn.tz]];
   while (queue.length) {

@@ -1,10 +1,10 @@
 import { BRASEROS_SOLVED, WEST_BLOCKED } from '@/story/chapter4';
-import { SOUTH_BLOCKED } from '@/story/chapter5';
+import { PLATAFORMAS_SOLVED, SOUTH_BLOCKED } from '@/story/chapter5';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
 import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CENIZA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
 export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera';
 
@@ -345,8 +345,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Caldera de Entei', 'Entei\'s Caldera'),
     weather: 'sun',
     map: CALDERA,
-    npcs: [],
-    triggers: [],
+    npcs: CALDERA_NPCS,
+    triggers: CALDERA_TRIGGERS,
     exits: [
       {
         id: 'caldera-sur',
@@ -366,7 +366,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'span', id: 'caldera_puente2', group: 'plataforma2', tiles: [{ tx: 11, tz: 5 }, { tx: 12, tz: 5 }, { tx: 11, tz: 6 }, { tx: 12, tz: 6 }], to: 'stone' },
       { kind: 'chest', id: 'caldera_cofre', tx: 18, tz: 9 },
     ],
-    puzzles: { plataforma1: {}, plataforma2: { flag: 'caldera_plataformas' } },
+    puzzles: { plataforma1: {}, plataforma2: { flag: 'caldera_plataformas', onSolved: PLATAFORMAS_SOLVED } },
   },
 };
 

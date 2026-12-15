@@ -77,6 +77,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Cierzo** | Skarmory | Alto Vigía del Paso. Austero, de frases cortas y secas. Cien años esperando que el cielo responda: «no te pido que ganes; te pido que no te quiebres». |
 | **Heliana** | Sunflora | Curandera del campamento del Alba. Cálida y luminosa: «el sol llega primero a este risco y se queda a dormir en mis pétalos». |
 | **Ascua** | Talonflame | Vigía del Alba, enviada por Cierzo a guardar la puerta de Moltres. Orgullosa y directa: «la llama no se pide: se enciende». |
+| **Forja** | Magmar | Guardiana de la Caldera de Entei. Seca y de oficio: «el hierro no se queja del fuego: se deja dar forma». |
 | **Fumarola** | Magcargo | Curandera de la Ruta de la Ceniza. Lenta y cálida como la lava que lleva dentro: «lo que arde despacio dura más». |
 | **Cenizo** | Houndour | Vigía del camino del este. Desconfía de la niebla quieta. |
 | **Chispa** | Magby | Cría de la Aldea. Sueña con ser tan fuerte como Ardan. |
@@ -135,7 +136,8 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 `prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`,
 `met_garra`, `met_savia`, `met_brasa`, `lumen_duel_done`, `ardan_spoke`, `met_ambar`, `altar_done`, `chapter2_done`,
 `met_garra_vigias`, `met_cefira`, `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done`, `chapter3_done`,
-`met_heliana`, `met_garra_alba`, `met_ascua`, `alba_braseros`, `moltres_trial_done`, `moltres_duel_done`, `ember_moltres`, `chapter4_done`.
+`met_heliana`, `met_garra_alba`, `met_ascua`, `alba_braseros`, `moltres_trial_done`, `moltres_duel_done`, `ember_moltres`, `chapter4_done`,
+`met_fumarola`, `met_forja`, `caldera_plataformas`, `entei_trial_done`, `entei_duel_done`, `ember_entei`, `chapter5_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -163,6 +165,17 @@ Primer santuario del Acto II. Se abre al acabar el capítulo 3 (salida oeste de 
 4. **Ascua.** Pide un último compás: un duelo (Fletchinder nivel 14 y Talonflame nivel 16, sin huida ni reclutamiento). Ganes o pierdas, te deja pasar.
 5. **Moltres.** Habla del fuego que compartió con Entei: «él lo guardaba bajo la tierra y yo, sobre ella. Un día dejamos de oírnos». Combate de Guardián (Moltres nivel 18, con Lanzallamas, Tajo aéreo, Onda ígnea y Ataque ala; habilidad Presión; Restos; sol permanente). Ganes o pierdas, entrega la **Brasa del Alba**: «el fuego no se hereda: se cuida».
 6. **Cierre.** Moltres pide decirle a Entei que aún lo oye. La Voz anuncia el paso de un volcán que camina al sur de la Aldea: primera Brasa, cinco por encender. Se abre el capítulo 5.
+
+## 4e. Capítulo 5 — «El Volcán que Camina» (guion de escenas)
+
+Segundo santuario del Acto II. Se abre al acabar el capítulo 4 (salida sur de la Aldea de Ceniza).
+
+1. **La Ruta de la Ceniza.** Dunas y roca chamuscada con salvajes de fuego, tierra y roca. **Fumarola** cura en su grieta tibia: «lo que arde despacio dura más».
+2. **La caldera.** Al pisar la orilla sur, La Voz presenta el cráter, los dos ríos de lava y, sobre un altar de piedra negra, algo del tamaño de una colina. **Forja** grita desde la otra orilla: hay una placa de piedra en cada orilla, y cada una tiende un puente. «El hierro no se queja del fuego: se deja dar forma.»
+3. **Las plataformas.** Al pisar la segunda placa, el puente alcanza el altar. Entei ya se ve, pero no recibe a nadie sin permiso de su guardiana.
+4. **Forja.** Pide un último compás: un duelo (Magmar nivel 17 y Graveler nivel 18, sin huida ni reclutamiento). Ganes o pierdas, te deja subir.
+5. **Entei.** Huele en el Eco a Aska, a Ardan y, debajo, al Alba. Al oír que Moltres aún lo oye, reconoce un siglo de silencio: «somos dos orgullos con la misma llama». Combate de Guardián (Entei nivel 22; Fuego sagrado, Velocidad extrema, Roca afilada y Triturar; habilidad Presión; Baya Aranja; sol permanente). Ganes o pierdas, entrega la **Brasa de la Caldera**: «la tierra no olvida, pero a veces necesita que alguien le recuerde que aún la escuchan».
+6. **Cierre.** Entei pide decirle a Moltres que la ha oído y apunta al norte, más allá del Mirador, hacia la Escarcha Eterna. La Voz: una nieve fina cae sin una sola nube sobre el Paso. Segunda Brasa, cuatro por encender. Se abre el capítulo 6.
 
 ## 5. Guía de estilo para los textos
 
