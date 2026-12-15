@@ -18,6 +18,15 @@ import {
   LUMEN_LOST,
   LUMEN_WON,
 } from '@/story/chapter2';
+import {
+  GARRA_ALBA,
+  GARRA_ALBA_AGAIN,
+  HELIANA_AGAIN,
+  HELIANA_FAILED,
+  HELIANA_FINE,
+  HELIANA_FIRST,
+  HELIANA_HEALED,
+} from '@/story/chapter4';
 import type { DuelDef } from '@/game/duel';
 import type { HealScripts } from '@/game/heal';
 import type { Script } from '@/story/types';
@@ -263,4 +272,28 @@ export const VIGIAS_TRIGGERS: TriggerDef[] = [
   { id: 'vigias-llegada', tx0: 1, tx1: 3, tz0: 11, tz1: 13, when: (f) => !f.vigias_arrived, script: VIGIAS_ARRIVAL },
   // El Mirador de los Vientos: solo después de la Prueba del Aire
   { id: 'mirador-vision', tx0: 7, tx1: 21, tz0: 1, tz1: 5, when: (f) => !!f.vigias_trial_done && !f.mirador_done, script: MIRADOR_VISION },
+];
+
+/** Personajes del Risco del Alba. */
+export const ALBA_NPCS: NpcDef[] = [
+  {
+    id: 'heliana-alba',
+    speciesId: 192, // Sunflora
+    tx: 15,
+    tz: 9,
+    facing: 2,
+    when: () => true,
+    talk: (f) => (f.met_heliana ? HELIANA_AGAIN : HELIANA_FIRST),
+    heals: { healed: HELIANA_HEALED, fine: HELIANA_FINE, failed: HELIANA_FAILED },
+  },
+  {
+    id: 'garra-alba',
+    speciesId: 52, // Meowth
+    tx: 16,
+    tz: 12,
+    facing: 6,
+    when: () => true,
+    talk: (f) => (f.met_garra_alba ? GARRA_ALBA_AGAIN : GARRA_ALBA),
+    opensShop: true,
+  },
 ];

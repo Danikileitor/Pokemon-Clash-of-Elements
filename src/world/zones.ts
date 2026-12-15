@@ -1,10 +1,11 @@
+import { WEST_BLOCKED } from '@/story/chapter4';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALDEA, CAMINO, MEADOW, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA, ALDEA, CAMINO, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA_NPCS, ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -162,6 +163,18 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         when: (f) => !!f.chapter2_done,
         blocked: EAST_BLOCKED,
       },
+      {
+        id: 'aldea-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 12,
+        tz1: 14,
+        // El camino del oeste se abre cuando el Paso de los Vigías ha hablado: lleva al Risco del Alba y a Moltres.
+        to: 'alba',
+        arrive: { tx: 32, tz: 11, direction: LEFT },
+        when: (f) => !!f.chapter3_done,
+        blocked: WEST_BLOCKED,
+      },
     ],
     wildLevels: { min: 6, max: 9 },
   },
@@ -217,6 +230,69 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       },
     ],
     // Sin `wildLevels`: el pueblo no tiene encuentros salvajes (todo su suelo es de piedra).
+  },
+  alba: {
+    id: 'alba',
+    opensWith: 'chapter3_done',
+    camp: { flag: 'met_heliana', arrive: { tx: 14, tz: 11, direction: UP } },
+    name: L('Risco del Alba', 'Dawn Cliff'),
+    weather: 'sun',
+    map: ALBA,
+    npcs: ALBA_NPCS,
+    triggers: [],
+    exits: [
+      {
+        id: 'alba-este',
+        tx0: 33,
+        tx1: 33,
+        tz0: 10,
+        tz1: 12,
+        to: 'aldea',
+        arrive: { tx: 1, tz: 13, direction: RIGHT },
+      },
+      {
+        id: 'alba-santuario',
+        tx0: 4,
+        tx1: 6,
+        tz0: 0,
+        tz1: 0,
+        to: 'santuario_alba',
+        arrive: { tx: 11, tz: 17, direction: UP },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'alba_cofre_ruta', tx: 12, tz: 17 }],
+    wildLevels: { min: 11, max: 14 },
+  },
+  santuario_alba: {
+    id: 'santuario_alba',
+    opensWith: 'chapter3_done',
+    name: L('Santuario del Alba', 'Sanctuary of the Dawn'),
+    weather: 'sun',
+    map: SANTUARIO_ALBA,
+    npcs: [],
+    triggers: [],
+    exits: [
+      {
+        id: 'santuario-sur',
+        tx0: 10,
+        tx1: 13,
+        tz0: 19,
+        tz1: 19,
+        to: 'alba',
+        arrive: { tx: 5, tz: 1, direction: DOWN },
+      },
+    ],
+    // La prueba del Alba: los cuatro braseros, en el orden del sol (sale por el sureste, sube y cruza hacia el oeste)
+    objects: [
+      { kind: 'switch', id: 'alba_b1', tx: 19, tz: 14, group: 'braseros', order: 1, style: 'brazier' },
+      { kind: 'switch', id: 'alba_b2', tx: 19, tz: 9, group: 'braseros', order: 2, style: 'brazier' },
+      { kind: 'switch', id: 'alba_b3', tx: 4, tz: 9, group: 'braseros', order: 3, style: 'brazier' },
+      { kind: 'switch', id: 'alba_b4', tx: 4, tz: 14, group: 'braseros', order: 4, style: 'brazier' },
+      { kind: 'gate', id: 'alba_verja1', tx: 11, tz: 5, group: 'braseros', open: 'stone' },
+      { kind: 'gate', id: 'alba_verja2', tx: 12, tz: 5, group: 'braseros', open: 'stone' },
+      { kind: 'chest', id: 'alba_cofre', tx: 6, tz: 16 },
+    ],
+    puzzles: { braseros: { flag: 'alba_braseros' } },
   },
 };
 

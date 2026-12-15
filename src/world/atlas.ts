@@ -7,11 +7,13 @@ import { ZONES, type ZoneId } from '@/world/zones';
  * conocida es un destino de viaje rápido.
  */
 export const ATLAS: Record<ZoneId, { x: number; y: number }> = {
-  meadow: { x: 18, y: 9 },
-  sendero: { x: 18, y: 26 },
-  aldea: { x: 18, y: 43 },
-  camino: { x: 50, y: 43 },
-  vigias: { x: 82, y: 43 },
+  meadow: { x: 40, y: 9 },
+  sendero: { x: 40, y: 26 },
+  aldea: { x: 40, y: 43 },
+  camino: { x: 62, y: 43 },
+  vigias: { x: 86, y: 43 },
+  alba: { x: 16, y: 43 },
+  santuario_alba: { x: 16, y: 26 },
 };
 
 export const ATLAS_SIZE = { width: 100, height: 56 };

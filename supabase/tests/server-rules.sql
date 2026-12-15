@@ -324,3 +324,45 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 9 · Capítulo 4 (v0.54.0): el Risco y el Santuario del Alba solo se abren con chapter3_done; salvajes de fuego o voladores (11-14);
+-- sin salvajes en el santuario; la cadena de banderas y los cofres de las dos zonas. Ejecuta con tu cuenta de administrador jugando.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; bad int := 0; i int; e jsonb; maxlv int := 0; minlv int := 99; items jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"prologue_done":true,"met_aska":true,"circle_reached":true,"lumen_duel_done":true,"ardan_spoke":true,"altar_done":true,"chapter2_done":true}'::jsonb, zone_id = 'aldea' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'alba'); r := r || E'alba sin chapter3_done PERMITIDO (BAD)\n'; exception when others then r := r || E'alba sin chapter3_done: rechazado ok\n'; end;
+  begin perform public.set_zone(mine, 'santuario_alba'); r := r || E'santuario sin chapter3_done PERMITIDO (BAD)\n'; exception when others then r := r || E'santuario sin chapter3_done: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'alba_braseros'); r := r || E'braseros sin chapter3_done PERMITIDO (BAD)\n'; exception when others then r := r || E'braseros sin chapter3_done: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'met_heliana'); r := r || E'Heliana sin chapter3_done PERMITIDO (BAD)\n'; exception when others then r := r || E'Heliana sin chapter3_done: rechazado ok\n'; end;
+  reset role;
+  update public.saves set story_flags = story_flags || '{"vigias_arrived":true,"met_cierzo":true,"vigias_trial_done":true,"mirador_done":true,"chapter3_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'alba'); r := r || E'alba con chapter3_done: ok\n';
+  perform public.set_story_flag(mine, 'met_heliana'); perform public.set_story_flag(mine, 'met_garra_alba'); r := r || E'banderas del campamento: ok\n';
+  for i in 1..40 loop
+    res := public.start_wild_encounter(mine);
+    for e in select * from jsonb_array_elements(res->'enemies') loop
+      maxlv := greatest(maxlv, (e->>'level')::int); minlv := least(minlv, (e->>'level')::int);
+      if not exists (select 1 from public.species where id = (e->>'species_id')::int and types && array['fire','flying']) then bad := bad + 1; end if;
+    end loop;
+  end loop;
+  r := r || '40 encuentros: fuera de tipo=' || bad || E' (0 ok), niveles ' || minlv || '-' || maxlv || E' (11-14 ok)\n';
+  items := public.open_chest(mine, 'alba_cofre_ruta'); r := r || 'cofre de la ruta: ' || items::text || E' ok\n';
+  begin perform public.open_chest(mine, 'alba_cofre'); r := r || E'cofre del santuario desde el Risco: PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre del santuario desde el Risco: rechazado ok\n'; end;
+  perform public.set_zone(mine, 'santuario_alba'); r := r || E'santuario con chapter3_done: ok\n';
+  begin perform public.start_wild_encounter(mine); r := r || E'salvajes en el santuario: PERMITIDO (BAD)\n'; exception when others then r := r || E'salvajes en el santuario: rechazado ok\n'; end;
+  items := public.open_chest(mine, 'alba_cofre'); r := r || 'cofre del santuario: ' || items::text || E' ok\n';
+  perform public.set_story_flag(mine, 'alba_braseros'); r := r || E'bandera de los braseros: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

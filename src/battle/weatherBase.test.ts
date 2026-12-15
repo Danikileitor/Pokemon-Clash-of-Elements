@@ -113,10 +113,9 @@ describe('clima provocado sobre el clima base', () => {
 });
 
 describe('zonas con clima', () => {
-  it('el Camino de Escarcha es nevado y las demás zonas no tienen clima', () => {
-    expect(ZONES.camino.weather).toBe('snow');
-    for (const [id, z] of Object.entries(ZONES)) {
-      if (id !== 'camino') expect(z.weather, id).toBeUndefined();
-    }
+  it('cada zona tiene el clima que le toca y las demás no tienen clima', () => {
+    // Se amplía al construir cada santuario (docs/world.md, §3)
+    const expected: Record<string, string> = { camino: 'snow', alba: 'sun', santuario_alba: 'sun' };
+    for (const [id, z] of Object.entries(ZONES)) expect(z.weather, id).toBe(expected[id]);
   });
 });

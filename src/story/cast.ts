@@ -27,5 +27,6 @@ export const CAST: Record<SpeakerId, Speaker> = {
   nimbo: { name: L('Nimbo', 'Nimbus'), speciesId: 333 }, // Swablu, aprendiz de Vigía
   cresta: { name: L('Cresta', 'Crest'), speciesId: 22 }, // Fearow, guardiana del Mirador
   cierzo: { name: L('Cierzo', 'Gale'), speciesId: 227 }, // Skarmory, el Alto Vigía
+  heliana: { name: L('Heliana', 'Heliana'), speciesId: 192 }, // Sunflora, la curandera del Risco del Alba
   articuno: { name: L('Articuno', 'Articuno'), speciesId: 144 }, // la Escarcha Eterna
 };
