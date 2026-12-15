@@ -28,5 +28,7 @@ export const CAST: Record<SpeakerId, Speaker> = {
   cresta: { name: L('Cresta', 'Crest'), speciesId: 22 }, // Fearow, guardiana del Mirador
   cierzo: { name: L('Cierzo', 'Gale'), speciesId: 227 }, // Skarmory, el Alto Vigía
   heliana: { name: L('Heliana', 'Heliana'), speciesId: 192 }, // Sunflora, la curandera del Risco del Alba
+  ascua: { name: L('Ascua', 'Blaze'), speciesId: 663 }, // Talonflame, la Vigía del Alba
+  moltres: { name: L('Moltres', 'Moltres'), speciesId: 146 }, // la Llama que Despierta el Alba
   articuno: { name: L('Articuno', 'Articuno'), speciesId: 144 }, // la Escarcha Eterna
 };

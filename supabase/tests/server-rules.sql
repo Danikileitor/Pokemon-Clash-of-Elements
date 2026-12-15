@@ -366,3 +366,29 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 10 · Capítulo 4, historia (v0.55.0): la cadena de banderas no se puede saltar y el duelo de Moltres lleva sus datos de jefe.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"prologue_done":true,"met_aska":true,"circle_reached":true,"lumen_duel_done":true,"ardan_spoke":true,"altar_done":true,"chapter2_done":true,"vigias_arrived":true,"met_cierzo":true,"vigias_trial_done":true,"mirador_done":true,"chapter3_done":true}'::jsonb, zone_id = 'santuario_alba' where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'moltres_trial_done'); r := r || E'prueba sin braseros ni Ascua PERMITIDO (BAD)\n'; exception when others then r := r || E'prueba sin braseros ni Ascua: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'ember_moltres'); r := r || E'Brasa sin combate PERMITIDO (BAD)\n'; exception when others then r := r || E'Brasa sin combate: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'chapter4_done'); r := r || E'capítulo 4 sin Brasa PERMITIDO (BAD)\n'; exception when others then r := r || E'capítulo 4 sin Brasa: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'met_ascua'); perform public.set_story_flag(mine, 'alba_braseros'); perform public.set_story_flag(mine, 'moltres_trial_done');
+  r := r || E'cadena hasta la prueba: ok\n';
+  tk := public.start_duel(mine, 'moltres'); r := r || 'duelo de Moltres: ' || (tk->'enemies')::text || E'\n';
+  perform public.set_story_flag(mine, 'moltres_duel_done'); perform public.set_story_flag(mine, 'ember_moltres'); perform public.set_story_flag(mine, 'chapter4_done');
+  r := r || E'cadena hasta el final del capítulo: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

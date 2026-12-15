@@ -19,6 +19,11 @@ import {
   LUMEN_WON,
 } from '@/story/chapter2';
 import {
+  ASCUA_CHALLENGE,
+  ASCUA_HINT,
+  ASCUA_LOST,
+  ASCUA_PASS,
+  ASCUA_WON,
   GARRA_ALBA,
   GARRA_ALBA_AGAIN,
   HELIANA_AGAIN,
@@ -26,6 +31,13 @@ import {
   HELIANA_FINE,
   HELIANA_FIRST,
   HELIANA_HEALED,
+  MOLTRES_AFTER,
+  MOLTRES_FIRST,
+  MOLTRES_INTRO,
+  MOLTRES_LOST,
+  MOLTRES_WAIT,
+  MOLTRES_WON,
+  SANCTUARY_ARRIVAL,
 } from '@/story/chapter4';
 import type { DuelDef } from '@/game/duel';
 import type { HealScripts } from '@/game/heal';
@@ -296,4 +308,35 @@ export const ALBA_NPCS: NpcDef[] = [
     talk: (f) => (f.met_garra_alba ? GARRA_ALBA_AGAIN : GARRA_ALBA),
     opensShop: true,
   },
+];
+
+/** Personajes del Santuario del Alba. */
+export const SANTUARIO_ALBA_NPCS: NpcDef[] = [
+  {
+    id: 'ascua',
+    speciesId: 663, // Talonflame
+    tx: 9,
+    tz: 7,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.moltres_trial_done ? ASCUA_PASS : f.alba_braseros ? ASCUA_CHALLENGE : ASCUA_HINT),
+    duel: (f) => (f.alba_braseros && !f.moltres_trial_done ? { id: 'ascua', onWin: ASCUA_WON, onLose: ASCUA_LOST } : null),
+  },
+  {
+    id: 'moltres',
+    speciesId: 146,
+    tx: 11,
+    tz: 2,
+    facing: 0,
+    // Se ve desde que se abre la verja
+    when: (f) => !!f.alba_braseros,
+    talk: (f) => (f.moltres_duel_done ? MOLTRES_AFTER : f.moltres_trial_done ? MOLTRES_FIRST : MOLTRES_WAIT),
+    duel: (f) =>
+      f.moltres_trial_done && !f.moltres_duel_done ? { id: 'moltres', onWin: MOLTRES_WON, onLose: MOLTRES_LOST, intro: MOLTRES_INTRO } : null,
+  },
+];
+
+export const SANTUARIO_ALBA_TRIGGERS: TriggerDef[] = [
+  // Al pisar la plaza por primera vez, Ascua sale al paso
+  { id: 'alba-llegada', tx0: 8, tx1: 15, tz0: 14, tz1: 17, when: (f) => !f.met_ascua, script: SANCTUARY_ARRIVAL },
 ];

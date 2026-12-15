@@ -127,13 +127,15 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Para cada zona nueva:** añadir su sitio en `ATLAS`, su `opensWith` (igual que en la migración) y, si tiene curandera, su `camp` con la bandera de la curandera y una casilla de llegada pisable, fuera de salidas y escenas. Las pruebas (`zones.test.ts`, `storyParity.test.ts`) fallan si falta algo, si las banderas no coinciden con el servidor o si la zona queda aislada del resto del mapa.
 - **Límite conocido:** el servidor no sabe si has hablado con la curandera; solo comprueba que la zona está abierta (`set_zone`). Es un atajo de comodidad, no una puerta.
 
-## 5f. Capítulo 4 en el código: el Risco y el Santuario del Alba (1/2)
+## 5f. Capítulo 4 en el código: el Risco y el Santuario del Alba
 
 - **Zonas:** `alba` (Risco del Alba, ruta con salvajes de fuego y voladores, niveles 11-14, clima sol) y `santuario_alba` (sin salvajes, sol). Las dos se abren con `chapter3_done`. La Aldea de Ceniza tiene una salida nueva al oeste (`aldea-oeste`) que lleva al Risco; el Risco tiene una salida al norte que lleva al santuario y la del santuario vuelve al Risco.
 - **Campamento:** Heliana (Sunflora, curandera, `met_heliana`) y Garra (tienda, `met_garra_alba`) en el centro del Risco. Heliana es destino de viaje rápido.
-- **Prueba de los cuatro braseros:** en la plaza del santuario, el orden es el del sol: sureste, noreste, noroeste, suroeste. Resolverla marca `alba_braseros` y abre la doble verja que lleva al altar de Moltres (aún vacío: lo llena el guion del capítulo, #136).
+- **Prueba de los cuatro braseros:** en la plaza del santuario, el orden es el del sol: sureste, noreste, noroeste, suroeste. Resolverla marca `alba_braseros`, abre la doble verja y deja ver a Moltres en el altar.
 - **Cofres:** `alba_cofre_ruta` (Risco: 3 Pociones y 2 Antídotos) y `alba_cofre` (santuario: 2 Superpociones y 3 materiales de fuego).
-- **Banderas nuevas:** `met_heliana`, `met_garra_alba`, `alba_braseros` (todas con requisito `chapter3_done`). El guion (#136) añadirá `met_<guardián>`, `moltres_trial_done`, `moltres_duel_done`, `ember_moltres` y `chapter4_done`.
+- **Banderas:** `met_heliana`, `met_garra_alba`, `alba_braseros` y `met_ascua` (requisito `chapter3_done`); después `moltres_trial_done` (braseros + Ascua) → `moltres_duel_done` → `ember_moltres` → `chapter4_done`.
+- **Duelos:** `ascua` (Fletchinder 14, Talonflame 16) y el jefe `moltres` (nivel 18, movimientos, habilidad y objeto fijados). Un test comprueba que cada duelo del juego existe en el servidor.
+- **Guion y personajes:** `src/story/chapter4.ts` (Ascua, la escena de llegada, la columna de braseros, Moltres y la Brasa); Ascua es una Talonflame a la izquierda de la verja y Moltres aparece en el altar al abrirse.
 - **Mapa del mundo:** el Risco y el santuario ya salen en el atlas; al añadir cada capítulo se recoloca el lienzo si hace falta.
 
 ## 6. Riesgos y decisiones abiertas

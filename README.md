@@ -268,6 +268,7 @@ segundo, el tercero vuelve a 0.
 | 0.52.0 | Interactuables del mundo para las pruebas de los santuarios: cofres con contenido decidido por el servidor (apertura única, solo en su zona), interruptores ordenados, verjas y tramos que se abren al resolver la prueba, casillas de lava y de hielo resbaladizo, avisos «E · Abrir» y «E · Activar» y sonidos propios |
 | 0.53.0 | Mapa del mundo (botón «Mapa» o tecla M) con las zonas descubiertas y viaje rápido a los campamentos con curandera ya conocida; Esc cierra el mapa sin abrir el menú de equipo |
 | 0.54.0 | Capítulo 4 (1/2): el Risco del Alba y el Santuario del Alba, con salida oeste desde la Aldea de Ceniza, salvajes de fuego y voladores, curandera Heliana, Garra, dos cofres y la prueba de los cuatro braseros (aún sin guion ni Moltres) |
+| 0.55.0 | Capítulo 4 (2/2): la Llama del Alba. Escena de llegada con Ascua, duelo con la Vigía, combate de Guardián contra Moltres (nivel 18) y la primera Brasa del Eco; abre el capítulo 5 |
 
 ## Diálogos e historia
 

@@ -1,9 +1,9 @@
-import { WEST_BLOCKED } from '@/story/chapter4';
+import { BRASEROS_SOLVED, WEST_BLOCKED } from '@/story/chapter4';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
 import { ALBA, ALDEA, CAMINO, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA_NPCS, ALDEA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
 export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba';
 
@@ -269,8 +269,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Santuario del Alba', 'Sanctuary of the Dawn'),
     weather: 'sun',
     map: SANTUARIO_ALBA,
-    npcs: [],
-    triggers: [],
+    npcs: SANTUARIO_ALBA_NPCS,
+    triggers: SANTUARIO_ALBA_TRIGGERS,
     exits: [
       {
         id: 'santuario-sur',
@@ -292,7 +292,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'gate', id: 'alba_verja2', tx: 12, tz: 5, group: 'braseros', open: 'stone' },
       { kind: 'chest', id: 'alba_cofre', tx: 6, tz: 16 },
     ],
-    puzzles: { braseros: { flag: 'alba_braseros' } },
+    puzzles: { braseros: { flag: 'alba_braseros', onSolved: BRASEROS_SOLVED } },
   },
 };
 

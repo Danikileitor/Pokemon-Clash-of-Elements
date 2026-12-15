@@ -1,4 +1,4 @@
-import { flag, L, say, type Script } from './types.ts';
+import { ember, flag, L, say, type Script } from './types.ts';
 
 /** Capítulo 4 · Moltres: el Risco del Alba y el Santuario del Alba. */
 
@@ -63,4 +63,145 @@ export const WEST_BLOCKED: Script = [
     'El camino del oeste huele a humo y a aurora, pero una niebla lo guarda aún. Todavía no es la hora de subir.',
     'The western road smells of smoke and dawn, but a mist still guards it. It is not yet time to climb.',
   ), 'Worried'),
+];
+
+// ---------------------------------------------------------------------------------------------------------------
+// El Santuario del Alba: Ascua (la Vigía), la prueba de los braseros y Moltres
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Al pisar la plaza por primera vez. La Voz presenta el santuario y Ascua sale al paso. */
+export const SANCTUARY_ARRIVAL: Script = [
+  say('narrator', L(
+    'El sol llega aquí antes que a ningún otro lugar del mundo. Cuatro braseros de piedra, apagados, aguardan en las esquinas de la plaza, y más allá, tras una doble verja de hierro, algo respira calor.',
+    'The sun reaches this place before any other in the world. Four stone braziers, cold, wait at the corners of the plaza, and beyond a double iron gate something breathes heat.',
+  )),
+  say('ascua', L(
+    'Alto, Eco. Soy Ascua, Vigía del Alba. Cierzo me envió a guardar la puerta de Moltres hasta que alguien digno la abra.',
+    'Halt, Echo. I am Blaze, Watcher of the Dawn. Gale sent me to guard Moltres\' door until someone worthy opens it.',
+  ), 'Determined'),
+  say('ascua', L(
+    'La llama no se pide: se enciende. Son cuatro braseros y un solo orden, el del sol. Nace por el sureste, sube hasta el noreste, cruza el cielo hacia el noroeste y se pone en el suroeste. Enciéndelos así, uno tras otro, y la puerta se abrirá.',
+    'The flame is not asked for: it is lit. Four braziers and a single order, the sun\'s. It rises in the southeast, climbs to the northeast, crosses the sky to the northwest and sets in the southwest. Light them so, one after another, and the gate will open.',
+  )),
+  say('ascua', L(
+    'Y ojo: si te equivocas en el orden, las llamas se apagan y empiezas de cero. El sol no perdona un atardecer antes de tiempo.',
+    'And mind this: if you get the order wrong, the flames die and you start over. The sun does not forgive a sunset before its time.',
+  )),
+  say('hero', L('Sureste, noreste, noroeste, suroeste. Como el sol.', 'Southeast, northeast, northwest, southwest. Like the sun.'), 'Determined'),
+  flag('met_ascua'),
+];
+
+/** Ascua, antes de que enciendas los braseros. */
+export const ASCUA_HINT: Script = [
+  say('ascua', L(
+    'Sureste, noreste, noroeste, suroeste: así recorre el cielo el sol. Los braseros están en las cuatro esquinas de la plaza.',
+    'Southeast, northeast, northwest, southwest: so the sun crosses the sky. The braziers stand at the four corners of the plaza.',
+  )),
+];
+
+/** Los cuatro braseros, encendidos en orden. */
+export const BRASEROS_SOLVED: Script = [
+  say('narrator', L(
+    'La cuarta llama prende y las cuatro se estiran hacia el cielo hasta unirse en una sola columna dorada. La doble verja gime, cede y se abre. Detrás, el aire tiembla.',
+    'The fourth flame catches and all four stretch toward the sky until they join in a single golden column. The double gate groans, gives way and opens. Behind it, the air trembles.',
+  )),
+];
+
+/** Con la verja abierta, Ascua pide un último compás antes de dejarte pasar. */
+export const ASCUA_CHALLENGE: Script = [
+  say('ascua', L(
+    'Las cuatro llamas en orden. Alguien que sabe esperar su turno... Aun así, Moltres no recibe a quien no ha volado conmigo. Muéstrame cómo luchas.',
+    'All four flames in order. Someone who knows how to wait their turn... Even so, Moltres does not receive those who have not flown with me. Show me how you fight.',
+  ), 'Determined'),
+];
+
+export const ASCUA_WON: Script = [
+  say('ascua', L(
+    'Has volado más alto de lo que esperaba. Cierzo tenía razón: el viento ya sabe tu nombre. Pasa, Moltres te espera.',
+    'You flew higher than I expected. Gale was right: the wind already knows your name. Go on, Moltres awaits you.',
+  ), 'Happy'),
+  flag('moltres_trial_done'),
+];
+
+export const ASCUA_LOST: Script = [
+  say('ascua', L(
+    'Has caído, pero tus ojos no se han apagado. Eso es lo que Moltres quiere ver. Pasa, y no mires atrás.',
+    'You fell, but your eyes have not gone out. That is what Moltres wishes to see. Go on, and do not look back.',
+  ), 'Happy'),
+  flag('moltres_trial_done'),
+];
+
+export const ASCUA_PASS: Script = [
+  say('ascua', L('Moltres te espera arriba. Que el alba te acompañe.', 'Moltres awaits above. May the dawn go with you.'), 'Happy'),
+];
+
+/** Moltres, en su altar. Si aún no has pasado por Ascua, no te recibe. */
+export const MOLTRES_WAIT: Script = [
+  say('narrator', L(
+    'Una mirada de fuego se posa sobre ti, pero Moltres no se mueve. Antes debe hablar su Vigía.',
+    'A gaze of fire settles on you, but Moltres does not move. Its Watcher must speak first.',
+  )),
+];
+
+export const MOLTRES_FIRST: Script = [
+  say('narrator', L(
+    'En lo alto del altar, un ave de plumas de ascua despliega las alas y el santuario entero se tiñe de oro. Es Moltres, la Llama que Despierta el Alba.',
+    'High on the altar, a bird with feathers of embers spreads its wings and the whole sanctuary turns gold. It is Moltres, the Flame that Wakes the Dawn.',
+  )),
+  say('moltres', L(
+    'Eco. Has encendido mis cuatro llamas en el orden del sol, y mi Vigía te ha dejado pasar. Ahora solo falta lo que ninguna llama puede ver de lejos.',
+    'Echo. You have lit my four flames in the sun\'s order, and my Watcher has let you pass. Now only what no flame can see from afar remains.',
+  )),
+  say('moltres', L(
+    'Hace un siglo, Entei y yo compartíamos el fuego del mundo: él lo guardaba bajo la tierra y yo, sobre ella. Un día dejamos de oírnos. Quiero saber si tú, que dices escuchar, sabes también resistir.',
+    'A century ago, Entei and I shared the fire of the world: he kept it beneath the earth and I above. One day we stopped hearing each other. I wish to know whether you, who claim to listen, also know how to endure.',
+  )),
+  say('moltres', L('Arde conmigo. Muéstrame tu llama.', 'Burn with me. Show me your flame.'), 'Determined'),
+];
+
+export const MOLTRES_INTRO = L(
+  'Moltres despliega las alas y el santuario se enciende de oro.',
+  'Moltres spreads its wings and the sanctuary blazes gold.',
+);
+
+/** Tras el combate: la Brasa y el cierre del capítulo. Ganes o pierdas, la historia sigue. */
+const MOLTRES_EMBER: Script = [
+  flag('moltres_duel_done'),
+  ember('moltres'),
+  say('moltres', L(
+    'Esta Brasa es un trozo de mi alba. Llévala al lugar donde el Eco calla y te recordará que el fuego no se hereda: se cuida.',
+    'This Ember is a piece of my dawn. Carry it to where the Echo falls silent and it will remind you that fire is not inherited: it is tended.',
+  )),
+  say('moltres', L(
+    'Entei, al sur, te espera. Dile que la Llama del Alba aún lo oye. Si él me oye a mí, el resto vendrá solo.',
+    'Entei, to the south, awaits you. Tell him the Flame of the Dawn still hears him. If he hears me, the rest will follow.',
+  )),
+  say('narrator', L(
+    'Al sur de la Aldea de Ceniza, bajo la roca, algo antiguo se mueve: un paso lento y enorme, como el de un volcán que camina. Primera Brasa, cinco por encender.',
+    'South of the Ash Village, beneath the rock, something ancient stirs: a slow, enormous step, like that of a walking volcano. First Ember, five still to kindle.',
+  )),
+  flag('chapter4_done'),
+];
+
+export const MOLTRES_WON: Script = [
+  say('moltres', L(
+    'Fuego que resiste, fuego que escucha. Has ardido a mi lado sin quemarte. Es más de lo que muchos logran en un siglo.',
+    'Fire that endures, fire that listens. You have burned at my side without being scorched. It is more than many achieve in a century.',
+  ), 'Happy'),
+  ...MOLTRES_EMBER,
+];
+
+export const MOLTRES_LOST: Script = [
+  say('moltres', L(
+    'Has caído, pero la ceniza también es fuego: solo duerme. Un Eco se mide por cómo se levanta, no por cuánto resiste. Tómala, te la has ganado.',
+    'You have fallen, but ash is fire too: it only sleeps. An Echo is measured by how it rises, not by how long it holds. Take it, you have earned it.',
+  ), 'Happy'),
+  ...MOLTRES_EMBER,
+];
+
+export const MOLTRES_AFTER: Script = [
+  say('moltres', L(
+    'Ve con el alba a la espalda, Eco. Cuando el mundo calle, enciende la primera Brasa.',
+    'Go with the dawn at your back, Echo. When the world falls silent, kindle the first Ember.',
+  ), 'Happy'),
 ];

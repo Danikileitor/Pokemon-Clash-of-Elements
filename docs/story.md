@@ -75,6 +75,8 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Nimbo** | Swablu | Aprendiz de Vigía. Sueña con subir al Mirador y oír a las Aves con sus propias plumas. |
 | **Cresta** | Fearow | Guardiana del acceso al Mirador de los Vientos: solo pasa quien autoriza el Alto Vigía. |
 | **Cierzo** | Skarmory | Alto Vigía del Paso. Austero, de frases cortas y secas. Cien años esperando que el cielo responda: «no te pido que ganes; te pido que no te quiebres». |
+| **Heliana** | Sunflora | Curandera del campamento del Alba. Cálida y luminosa: «el sol llega primero a este risco y se queda a dormir en mis pétalos». |
+| **Ascua** | Talonflame | Vigía del Alba, enviada por Cierzo a guardar la puerta de Moltres. Orgullosa y directa: «la llama no se pide: se enciende». |
 | **Cenizo** | Houndour | Vigía del camino del este. Desconfía de la niebla quieta. |
 | **Chispa** | Magby | Cría de la Aldea. Sueña con ser tan fuerte como Ardan. |
 | **Los Seis Guardianes** | Moltres, Articuno, Zapdos, Entei, Suicune, Raikou | Cada uno tiene su santuario y su prueba (ver actos). |
@@ -131,7 +133,8 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 
 `prologue_done`, `met_aska`, `met_boreal`, `circle_reached`, `chapter1_done`,
 `met_garra`, `met_savia`, `met_brasa`, `lumen_duel_done`, `ardan_spoke`, `met_ambar`, `altar_done`, `chapter2_done`,
-`met_garra_vigias`, `met_cefira`, `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done`, `chapter3_done`.
+`met_garra_vigias`, `met_cefira`, `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done`, `chapter3_done`,
+`met_heliana`, `met_garra_alba`, `met_ascua`, `alba_braseros`, `moltres_trial_done`, `moltres_duel_done`, `ember_moltres`, `chapter4_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -148,6 +151,17 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 3. **Cresta.** Guarda la escalera del Mirador (un guardia que bloquea el paso entre dos torres). El duelo (Spearow nivel 11 y Taillow nivel 10, sin huida ni reclutamiento) se puede ganar o perder: Cresta deja pasar igualmente. Tras él se aparta y se queda a un lado de la escalera.
 4. **El Mirador de los Vientos.** Habla **Articuno**: las Aves nacieron con el viento y miran desde arriba; «quien mira desde arriba ve cada grieta antes de que se abra… y no puede cerrarla». Reconoce que oyó a Entei hace un siglo y no respondió: «callar también pesa». Pide al Eco que escuche a las Bestias como las ha escuchado a ellas.
 5. **Cierre.** Un trueno sin nubes rueda desde el este (Zapdos). «El Eco ha oído a las Bestias y a las Aves. Ahora viene lo más difícil: que ellos se oigan entre sí.» **«Continuará…»** El acto II son los seis santuarios.
+
+## 4d. Capítulo 4 — «La Llama del Alba» (guion de escenas)
+
+Primer santuario del Acto II. Se abre al acabar el capítulo 3 (salida oeste de la Aldea de Ceniza).
+
+1. **El Risco del Alba.** Ruta de roca y hierba bajo un sol permanente, con salvajes de fuego y voladores. **Heliana** cura en su campamento y **Garra** reaparece con su tienda.
+2. **La plaza.** Al pisar el Santuario del Alba, La Voz presenta los cuatro braseros apagados y la doble verja. **Ascua** sale al paso y da la clave: «sureste, noreste, noroeste, suroeste: así recorre el cielo el sol». Si el orden falla, las llamas se apagan.
+3. **Los braseros.** Al encender el cuarto, las cuatro llamas se unen en una columna dorada y la verja se abre. Moltres ya se ve en el altar, pero no recibe a nadie sin permiso de su Vigía.
+4. **Ascua.** Pide un último compás: un duelo (Fletchinder nivel 14 y Talonflame nivel 16, sin huida ni reclutamiento). Ganes o pierdas, te deja pasar.
+5. **Moltres.** Habla del fuego que compartió con Entei: «él lo guardaba bajo la tierra y yo, sobre ella. Un día dejamos de oírnos». Combate de Guardián (Moltres nivel 18, con Lanzallamas, Tajo aéreo, Onda ígnea y Ataque ala; habilidad Presión; Restos; sol permanente). Ganes o pierdas, entrega la **Brasa del Alba**: «el fuego no se hereda: se cuida».
+6. **Cierre.** Moltres pide decirle a Entei que aún lo oye. La Voz anuncia el paso de un volcán que camina al sur de la Aldea: primera Brasa, cinco por encender. Se abre el capítulo 5.
 
 ## 5. Guía de estilo para los textos
 
