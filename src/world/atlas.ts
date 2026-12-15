@@ -8,15 +8,17 @@ import { ZONES, type ZoneId } from '@/world/zones';
  */
 export const ATLAS: Record<ZoneId, { x: number; y: number }> = {
   meadow: { x: 40, y: 9 },
-  sendero: { x: 40, y: 26 },
-  aldea: { x: 40, y: 43 },
-  camino: { x: 62, y: 43 },
-  vigias: { x: 86, y: 43 },
-  alba: { x: 16, y: 43 },
-  santuario_alba: { x: 16, y: 26 },
+  sendero: { x: 40, y: 25 },
+  aldea: { x: 40, y: 41 },
+  camino: { x: 62, y: 41 },
+  vigias: { x: 86, y: 41 },
+  alba: { x: 16, y: 41 },
+  santuario_alba: { x: 16, y: 25 },
+  ceniza: { x: 40, y: 57 },
+  caldera: { x: 40, y: 70 },
 };
 
-export const ATLAS_SIZE = { width: 100, height: 56 };
+export const ATLAS_SIZE = { width: 100, height: 76 };
 
 /** ¿Se ve esta zona en el mapa? La de partida y las que ya están abiertas. */
 export function discovered(zone: ZoneId, flags: Flags, current: ZoneId): boolean {

@@ -18,6 +18,7 @@ import {
   LUMEN_LOST,
   LUMEN_WON,
 } from '@/story/chapter2';
+import { FUMAROLA_AGAIN, FUMAROLA_FAILED, FUMAROLA_FINE, FUMAROLA_FIRST, FUMAROLA_HEALED } from '@/story/chapter5';
 import {
   ASCUA_CHALLENGE,
   ASCUA_HINT,
@@ -339,4 +340,18 @@ export const SANTUARIO_ALBA_NPCS: NpcDef[] = [
 export const SANTUARIO_ALBA_TRIGGERS: TriggerDef[] = [
   // Al pisar la plaza por primera vez, Ascua sale al paso
   { id: 'alba-llegada', tx0: 8, tx1: 15, tz0: 14, tz1: 17, when: (f) => !f.met_ascua, script: SANCTUARY_ARRIVAL },
+];
+
+/** Personajes de la Ruta de la Ceniza. */
+export const CENIZA_NPCS: NpcDef[] = [
+  {
+    id: 'fumarola',
+    speciesId: 219, // Magcargo
+    tx: 15,
+    tz: 11,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.met_fumarola ? FUMAROLA_AGAIN : FUMAROLA_FIRST),
+    heals: { healed: FUMAROLA_HEALED, fine: FUMAROLA_FINE, failed: FUMAROLA_FAILED },
+  },
 ];

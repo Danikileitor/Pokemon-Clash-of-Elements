@@ -6,12 +6,13 @@
  *   ;  nieve (suelo del camino helado, con encuentros)
  *   =  losa de piedra (suelo del Paso de los Vigías, sin encuentros)  T  torre (bloquea)  F  estandarte (bloquea)
  *   L  lava (bloquea)   I  hielo (resbala, sin encuentros)
+ *   d  duna (arena de la Ruta de la Ceniza, con encuentros)
  * Las casillas dinámicas de las pruebas (verjas que se abren, lava o agua que se vuelven pisables) no tienen carácter:
  * las pone `objects.ts` encima del mapa.
  * El mapa se centra en el origen del mundo: la casilla (0,0) es la esquina noroeste.
  */
 
-export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow' | 'stone' | 'tower' | 'banner' | 'lava' | 'ice' | 'gate';
+export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow' | 'stone' | 'tower' | 'banner' | 'lava' | 'ice' | 'gate' | 'dune';
 
 export interface WorldMapData {
   name: string;
@@ -40,6 +41,7 @@ const LEGEND: Record<string, Tile> = {
   F: 'banner',
   L: 'lava',
   I: 'ice',
+  d: 'dune',
 };
 
 export function parseMap(name: string, rows: string[]): WorldMapData {
@@ -154,8 +156,8 @@ export const ALDEA = parseMap('Aldea de Ceniza', [
   '#..,,WWWW,,,,,,,,,,WWWW,,..#',
   '#..,,WWWW,,,,,,,,,,WWWW,,..#',
   '#..,,,,,,,,,,,,,,,,,,,,,,..#',
-  '#..........................#',
-  '############################',
+  '#............::............#',
+  '#############::#############',
 ]);
 
 /** Camino de Escarcha: la ruta de nieve y roca que sube de la Aldea de Ceniza al Paso de los Vigías. */
@@ -260,4 +262,60 @@ export const SANTUARIO_ALBA = parseMap('Santuario del Alba', [
   '##T==================T##',
   '##########:@::##########',
   '##########::::##########',
+]);
+
+/** Ruta de la Ceniza: dunas de arena oscura y roca que bajan al sur de la Aldea de Ceniza hacia la caldera de Entei. */
+export const CENIZA = parseMap('Ruta de la Ceniza', [
+  'ooooooooooooo:::oooooooooooooo',
+  'ooooooooodddd:@:ddddoooooooooo',
+  'ooooooooodddd:::ddddoooooooooo',
+  'ooooooooodddd:::ddddoooooooooo',
+  'oooooooooddd:::::dddoooooooooo',
+  'oooooooooddd:::::ddddddddddddo',
+  'oddddddddddd:::::ddd*ddddddddo',
+  'odd*ddddd::::::::ddddddddddddo',
+  'odddddddd::::::::ddd*ddddddddo',
+  'odddooodd::::::::ddddddooooddo',
+  'odddoooddddd:::::::ddddooooddo',
+  'odddoooddddd:::::::ddddooooddo',
+  'oddd*ddddddd:::::::ddddddddddo',
+  'oddddddddddd:::::::::::ddddddo',
+  'oddddddddddd:::::::::::::ddddo',
+  'oddddddddddd:::::::::::::ddddo',
+  'odddd*dddddd:::::ddddd:::ddddo',
+  'oddddddddddd:::::ddddooooooooo',
+  'ooooooooodddd:::dddddooooooooo',
+  'ooooooooodddd:::dddddooooooooo',
+  'ooooooooodddd:::dddddooooooooo',
+  'ooooooooodddd:::dddddooooooooo',
+  'ooooooooodddd:::dddddooooooooo',
+  'ooooooooodddd:::dddddooooooooo',
+  'ooooooooodddd:::dddddooooooooo',
+  'ooooooooooooo:::oooooooooooooo',
+]);
+
+/** Caldera de Entei: tres orillas separadas por dos ríos de lava; la prueba tiende las plataformas de roca. */
+export const CALDERA = parseMap('Caldera de Entei', [
+  'oooooooooooooooooooooooo',
+  'oo,,,,,,========,,,,,,oo',
+  'oo,o,,,,========,,,,o,oo',
+  'oo,,,^,,========,,^,,,oo',
+  'oo,,,,,,,,,,,,,,,,,,,,oo',
+  'ooLLLLLLLLLLLLLLLLLLLLoo',
+  'ooLLLLLLLLLLLLLLLLLLLLoo',
+  'oo====================oo',
+  'oo==========o======o==oo',
+  'oo====================oo',
+  'oo====================oo',
+  'ooLLLLLLLLLLLLLLLLLLLLoo',
+  'ooLLLLLLLLLLLLLLLLLLLLoo',
+  'oo,,,,,,,,,,,,,,,,,,,,oo',
+  'oo,,,,,,,,,,,,,,,,,,,,oo',
+  'oo,,,,,,,,,,,,,,,,,,,,oo',
+  'oo,,,,,,,,,,,,,,,,,,,,oo',
+  'oo,,,^,,,,,,,,,,,,^,,,oo',
+  'oo,,,,,,,,,,,,,,,,,,,,oo',
+  'oo,o,,,,,,,@,,,,,,,,o,oo',
+  'oo,,,,,,,,::::,,,,,,,,oo',
+  'oooooooooo::::oooooooooo',
 ]);

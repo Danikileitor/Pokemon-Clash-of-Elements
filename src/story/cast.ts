@@ -30,5 +30,6 @@ export const CAST: Record<SpeakerId, Speaker> = {
   heliana: { name: L('Heliana', 'Heliana'), speciesId: 192 }, // Sunflora, la curandera del Risco del Alba
   ascua: { name: L('Ascua', 'Blaze'), speciesId: 663 }, // Talonflame, la Vigía del Alba
   moltres: { name: L('Moltres', 'Moltres'), speciesId: 146 }, // la Llama que Despierta el Alba
+  fumarola: { name: L('Fumarola', 'Fumarole'), speciesId: 219 }, // Magcargo, la curandera de la Ruta de la Ceniza
   articuno: { name: L('Articuno', 'Articuno'), speciesId: 144 }, // la Escarcha Eterna
 };

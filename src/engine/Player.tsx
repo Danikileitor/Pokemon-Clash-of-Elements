@@ -232,7 +232,7 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
     g.lastX = actor.current.x;
     g.lastZ = actor.current.z;
     const groundTile = moved > 0 ? tileAt(map, actor.current.x, actor.current.z) : null;
-    if (groundTile === 'grass' || groundTile === 'snow') {
+    if (groundTile === 'grass' || groundTile === 'snow' || groundTile === 'dune') {
       const before = Math.floor(g.steps);
       g.steps += moved;
       if (Math.floor(g.steps) > before && g.steps >= 1 && !encounterLoading() && Math.random() < getSetting('encounter.chance')) {

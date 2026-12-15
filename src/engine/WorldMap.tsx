@@ -15,6 +15,8 @@ const COLORS = {
   petalA: '#f4d03f',
   petalB: '#e8618c',
   ash: '#76727a',
+  dune: '#d4b26c',
+  scorch: '#2b2321',
   snow: '#e6edf4',
   stone: '#a3a6b3',
   tower: '#6f7384',
@@ -68,8 +70,10 @@ export function WorldMap({ map }: { map: WorldMapData }) {
       );
 
     // Suelo bajo todo el mapa: hierba, o nieve en los mapas helados (así las rocas y los pinos no se apoyan en verde)
-    const snowy = map.tiles.some((row) => row.includes('snow') || row.includes('stone'));
-    add('box', [0, -0.1, 0], [map.width, 0.2, map.height], snowy ? palette.snow : palette.grass);
+    const scorched = map.tiles.some((row) => row.includes('lava'));
+    const dusty = map.tiles.some((row) => row.includes('dune'));
+    const snowy = !scorched && map.tiles.some((row) => row.includes('snow') || row.includes('stone'));
+    add('box', [0, -0.1, 0], [map.width, 0.2, map.height], scorched ? palette.scorch : dusty ? palette.dune : snowy ? palette.snow : palette.grass);
 
     map.tiles.forEach((row, tz) =>
       row.forEach((tile, tx) => {
@@ -102,6 +106,10 @@ export function WorldMap({ map }: { map: WorldMapData }) {
             break;
           case 'snow':
             add('box', [x, 0.01, z], [1, 0.04, 1], palette.snow);
+            break;
+          case 'dune':
+            add('box', [x, 0.008, z], [1, 0.03, 1], palette.dune);
+            if (jitter > 0.55) add('sphere', [x + (jitter - 0.7) * 0.5, 0.05, z], [0.5, 0.12, 0.4], palette.dune);
             break;
           case 'stone':
             add('box', [x, 0.012, z], [1, 0.05, 1], palette.stone);

@@ -1,11 +1,12 @@
 import { BRASEROS_SOLVED, WEST_BLOCKED } from '@/story/chapter4';
+import { SOUTH_BLOCKED } from '@/story/chapter5';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALBA, ALDEA, CAMINO, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA_NPCS, ALDEA_NPCS, CENIZA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -175,6 +176,18 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         when: (f) => !!f.chapter3_done,
         blocked: WEST_BLOCKED,
       },
+      {
+        id: 'aldea-sur',
+        tx0: 13,
+        tx1: 14,
+        tz0: 23,
+        tz1: 23,
+        // El camino del sur se abre con la Brasa de Moltres: lleva a la Ruta de la Ceniza y a Entei.
+        to: 'ceniza',
+        arrive: { tx: 14, tz: 2, direction: DOWN },
+        when: (f) => !!f.chapter4_done,
+        blocked: SOUTH_BLOCKED,
+      },
     ],
     wildLevels: { min: 6, max: 9 },
   },
@@ -293,6 +306,67 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'chest', id: 'alba_cofre', tx: 6, tz: 16 },
     ],
     puzzles: { braseros: { flag: 'alba_braseros', onSolved: BRASEROS_SOLVED } },
+  },
+  ceniza: {
+    id: 'ceniza',
+    opensWith: 'chapter4_done',
+    camp: { flag: 'met_fumarola', arrive: { tx: 14, tz: 12, direction: UP } },
+    name: L('Ruta de la Ceniza', 'Ash Road'),
+    weather: 'sand',
+    map: CENIZA,
+    npcs: CENIZA_NPCS,
+    triggers: [],
+    exits: [
+      {
+        id: 'ceniza-norte',
+        tx0: 13,
+        tx1: 15,
+        tz0: 0,
+        tz1: 0,
+        to: 'aldea',
+        arrive: { tx: 13, tz: 22, direction: UP },
+      },
+      {
+        id: 'ceniza-caldera',
+        tx0: 13,
+        tx1: 15,
+        tz0: 25,
+        tz1: 25,
+        to: 'caldera',
+        arrive: { tx: 11, tz: 19, direction: UP },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'ceniza_cofre', tx: 23, tz: 15 }],
+    wildLevels: { min: 14, max: 17 },
+  },
+  caldera: {
+    id: 'caldera',
+    opensWith: 'chapter4_done',
+    name: L('Caldera de Entei', 'Entei\'s Caldera'),
+    weather: 'sun',
+    map: CALDERA,
+    npcs: [],
+    triggers: [],
+    exits: [
+      {
+        id: 'caldera-sur',
+        tx0: 10,
+        tx1: 13,
+        tz0: 21,
+        tz1: 21,
+        to: 'ceniza',
+        arrive: { tx: 14, tz: 24, direction: UP },
+      },
+    ],
+    // La prueba de la caldera: dos ríos de lava, dos plataformas de roca. Cada interruptor tiende la siguiente.
+    objects: [
+      { kind: 'switch', id: 'caldera_a', tx: 7, tz: 15, group: 'plataforma1', style: 'plate' },
+      { kind: 'span', id: 'caldera_puente1', group: 'plataforma1', tiles: [{ tx: 11, tz: 11 }, { tx: 12, tz: 11 }, { tx: 11, tz: 12 }, { tx: 12, tz: 12 }], to: 'stone' },
+      { kind: 'switch', id: 'caldera_b', tx: 7, tz: 9, group: 'plataforma2', style: 'plate' },
+      { kind: 'span', id: 'caldera_puente2', group: 'plataforma2', tiles: [{ tx: 11, tz: 5 }, { tx: 12, tz: 5 }, { tx: 11, tz: 6 }, { tx: 12, tz: 6 }], to: 'stone' },
+      { kind: 'chest', id: 'caldera_cofre', tx: 18, tz: 9 },
+    ],
+    puzzles: { plataforma1: {}, plataforma2: { flag: 'caldera_plataformas' } },
   },
 };
 

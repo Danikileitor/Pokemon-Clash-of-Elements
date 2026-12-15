@@ -138,6 +138,16 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Guion y personajes:** `src/story/chapter4.ts` (Ascua, la escena de llegada, la columna de braseros, Moltres y la Brasa); Ascua es una Talonflame a la izquierda de la verja y Moltres aparece en el altar al abrirse.
 - **Mapa del mundo:** el Risco y el santuario ya salen en el atlas; al añadir cada capítulo se recoloca el lienzo si hace falta.
 
+## 5g. Capítulo 5 en el código (1/2): la Ruta de la Ceniza y la Caldera de Entei
+
+- **Zonas:** `ceniza` (Ruta de la Ceniza: dunas y roca chamuscada, salvajes de fuego, tierra y roca, niveles 14-17, clima arena) y `caldera` (Caldera de Entei: sin salvajes, sol). Las dos se abren con `chapter4_done`. La Aldea de Ceniza tiene una salida nueva al sur (`aldea-sur`, dos casillas en el hueco del muro) que lleva a la Ruta; la Ruta sale al sur hacia la caldera y la caldera vuelve a la Ruta.
+- **Casilla nueva:** `dune` (`d`), arena con encuentros salvajes. El suelo de los mapas con lava se pinta oscuro y chamuscado.
+- **Campamento:** Fumarola (Magcargo, curandera, `met_fumarola`) en el claro de la Ruta. Es destino de viaje rápido.
+- **Prueba de las plataformas:** dos interruptores de placa (`caldera_a`, `caldera_b`) en las orillas. Cada uno tiende un puente de roca de 2x2 sobre una de las dos franjas de lava. Resolver el segundo marca `caldera_plataformas` y deja llegar al altar.
+- **Cofres:** `ceniza_cofre` (Ruta: 2 Superpociones y 3 materiales de tierra) y `caldera_cofre` (isla central: 2 Curas Totales y 4 materiales de fuego).
+- **Banderas:** `met_fumarola` y `caldera_plataformas` (requisito `chapter4_done`).
+- **Guion:** `src/story/chapter5.ts` (de momento solo Fumarola y el aviso de la salida sur). Forja, Entei y la Brasa llegan en la segunda parte.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

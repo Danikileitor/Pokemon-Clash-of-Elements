@@ -392,3 +392,36 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 11 · Capítulo 5, ruta y caldera (v0.56.0): zonas cerradas sin la Brasa de Moltres, pool salvaje y cofres.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; n integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter3_done":true}'::jsonb, zone_id = 'aldea' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'ceniza'); r := r || E'ruta sin chapter4_done PERMITIDA (BAD)\n'; exception when others then r := r || E'ruta sin chapter4_done: rechazada ok\n'; end;
+  begin perform public.set_zone(mine, 'caldera'); r := r || E'caldera sin chapter4_done PERMITIDA (BAD)\n'; exception when others then r := r || E'caldera sin chapter4_done: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'met_fumarola'); r := r || E'Fumarola sin chapter4_done PERMITIDO (BAD)\n'; exception when others then r := r || E'Fumarola sin chapter4_done: rechazado ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"chapter3_done":true,"chapter4_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'ceniza'); perform public.set_story_flag(mine, 'met_fumarola');
+  r := r || E'ruta y Fumarola con chapter4_done: ok\n';
+  perform public.set_zone(mine, 'caldera'); perform public.set_story_flag(mine, 'caldera_plataformas');
+  r := r || E'caldera y plataformas: ok\n';
+  begin perform public.open_chest(mine, 'ceniza_cofre'); r := r || E'cofre de la ruta desde la caldera PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre de la ruta desde la caldera: rechazado ok\n'; end;
+  res := public.open_chest(mine, 'caldera_cofre'); r := r || 'cofre de la caldera: ' || res::text || E'\n';
+  begin perform public.open_chest(mine, 'caldera_cofre'); r := r || E'segunda apertura PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda apertura: rechazada ok\n'; end;
+  reset role;
+  select count(*) into n from public.wild_zone_pools where zone_id = 'ceniza' and types = array['fire','ground','rock'];
+  r := r || 'pool de la ruta (1 esperado): ' || n || E'\n';
+  raise exception E'RESULT\n%', r;
+end $$;

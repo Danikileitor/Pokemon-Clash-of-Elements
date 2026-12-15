@@ -77,6 +77,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Cierzo** | Skarmory | Alto Vigía del Paso. Austero, de frases cortas y secas. Cien años esperando que el cielo responda: «no te pido que ganes; te pido que no te quiebres». |
 | **Heliana** | Sunflora | Curandera del campamento del Alba. Cálida y luminosa: «el sol llega primero a este risco y se queda a dormir en mis pétalos». |
 | **Ascua** | Talonflame | Vigía del Alba, enviada por Cierzo a guardar la puerta de Moltres. Orgullosa y directa: «la llama no se pide: se enciende». |
+| **Fumarola** | Magcargo | Curandera de la Ruta de la Ceniza. Lenta y cálida como la lava que lleva dentro: «lo que arde despacio dura más». |
 | **Cenizo** | Houndour | Vigía del camino del este. Desconfía de la niebla quieta. |
 | **Chispa** | Magby | Cría de la Aldea. Sueña con ser tan fuerte como Ardan. |
 | **Los Seis Guardianes** | Moltres, Articuno, Zapdos, Entei, Suicune, Raikou | Cada uno tiene su santuario y su prueba (ver actos). |
