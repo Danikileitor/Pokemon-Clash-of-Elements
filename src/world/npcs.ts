@@ -42,6 +42,7 @@ import {
   NIVEA_FIRST,
   NIVEA_HEALED,
 } from '@/story/chapter6';
+import { MAREA_AGAIN, MAREA_FAILED, MAREA_FINE, MAREA_FIRST, MAREA_HEALED } from '@/story/chapter7';
 import {
   CALDERA_ARRIVAL,
   ENTEI_AFTER,
@@ -488,3 +489,21 @@ export const CUMBRE_TRIGGERS: TriggerDef[] = [
   // Al pisar la orilla sur por primera vez, Gélida sale al paso
   { id: 'cumbre-llegada', tx0: 6, tx1: 17, tz0: 16, tz1: 18, when: (f) => !f.met_gelida, script: CUMBRE_ARRIVAL },
 ];
+
+/** Personajes de la Orilla de la Aurora. */
+export const ORILLA_NPCS: NpcDef[] = [
+  {
+    id: 'marea',
+    speciesId: 134, // Vaporeon
+    tx: 15,
+    tz: 12,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.met_marea ? MAREA_AGAIN : MAREA_FIRST),
+    heals: { healed: MAREA_HEALED, fine: MAREA_FINE, failed: MAREA_FAILED },
+  },
+];
+
+/** Personajes del Santuario de la Aurora (el Vigía y Suicune llegan con el guion del capítulo). */
+export const SANTUARIO_AURORA_NPCS: NpcDef[] = [];
+export const SANTUARIO_AURORA_TRIGGERS: TriggerDef[] = [];

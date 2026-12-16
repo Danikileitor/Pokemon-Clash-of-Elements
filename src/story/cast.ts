@@ -32,6 +32,7 @@ export const CAST: Record<SpeakerId, Speaker> = {
   moltres: { name: L('Moltres', 'Moltres'), speciesId: 146 }, // la Llama que Despierta el Alba
   gelida: { name: L('Gélida', 'Rime'), speciesId: 362 }, // Glalie, la Vigía de la Escarcha
   nivea: { name: L('Nívea', 'Nivea'), speciesId: 131 }, // Lapras, la curandera de la Senda de Escarcha
+  marea: { name: L('Marea', 'Tide'), speciesId: 134 }, // Vaporeon, la curandera de la Orilla de la Aurora
   forja: { name: L('Forja', 'Forge'), speciesId: 126 }, // Magmar, la guardiana de la Caldera de Entei
   fumarola: { name: L('Fumarola', 'Fumarole'), speciesId: 219 }, // Magcargo, la curandera de la Ruta de la Ceniza
   articuno: { name: L('Articuno', 'Articuno'), speciesId: 144 }, // la Escarcha Eterna

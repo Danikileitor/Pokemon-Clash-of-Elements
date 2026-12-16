@@ -173,6 +173,16 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Duelos:** `gelida` (Sneasel 19, Glalie 20, sin huida ni reclutamiento) y el jefe `articuno` (nivel 26; Rayo hielo, Ventisca, Tajo aéreo y Respiro; habilidad Presión; Restos; nieve permanente).
 - **Cierre:** Articuno entrega la Brasa y apunta al oeste del Prado, hacia Suicune. `chapter6_done` abrirá la ruta del capítulo 7.
 
+## 5k. Capítulo 7 en el código (1/2): la Orilla de la Aurora y el Santuario de la Aurora
+
+- **Zonas:** `orilla` (Orilla de la Aurora: hierba, estanques y arboledas con salvajes de agua y hielo, niveles 20-23, clima lluvia) y `santuario_aurora` (suelo de losa de piedra, sin salvajes ni clima). Las dos se abren con `chapter6_done`. El Prado Albor tiene una salida nueva al oeste (`prado-oeste`, tres casillas de la columna 0 junto al camino); cerrada con una frase del protagonista hasta la Brasa de Articuno. La Orilla sale al este hacia el Prado y al norte hacia el santuario.
+- **Campamento:** Marea (Vaporeon, curandera, `met_marea`) junto al camino de la Orilla; es destino de viaje rápido. Garra no aparece en este capítulo.
+- **Prueba de las aguas:** el lago separa la plaza del altar. Tres ruedas (`aurora_rueda1`, `aurora_rueda2`, `aurora_rueda3`, sin orden) en grupo `compuertas`; al girar las tres, la calzada `aurora_calzada` (cuatro casillas de ancho) convierte el agua en piedra y se marca `aurora_compuertas`. Verificado: antes de resolver el Pokémon no cruza, después sí.
+- **Cofres:** `orilla_cofre` (Orilla: 3 Superpociones y 3 materiales de agua) y `aurora_cofre` (orilla sur del lago: 2 Curas Totales y 4 materiales de agua).
+- **Banderas:** `met_marea` y `aurora_compuertas` (requisito `chapter6_done`).
+- **Guion:** `src/story/chapter7.ts` (por ahora Marea, el aviso del oeste y la escena de las compuertas; el Vigía, el duelo y Suicune llegan con el guion).
+- **Mapa del mundo:** la Orilla y el santuario salen en el atlas al oeste del Prado Albor.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

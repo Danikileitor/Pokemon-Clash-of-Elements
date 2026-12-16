@@ -539,3 +539,36 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 16 · Capítulo 7, Orilla y Santuario de la Aurora (v0.61.0): zonas cerradas sin la Brasa de Articuno, pool salvaje, cofres y banderas.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; n integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter5_done":true}'::jsonb, zone_id = 'meadow' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'orilla'); r := r || E'orilla sin chapter6_done PERMITIDA (BAD)\n'; exception when others then r := r || E'orilla sin chapter6_done: rechazada ok\n'; end;
+  begin perform public.set_zone(mine, 'santuario_aurora'); r := r || E'santuario sin chapter6_done PERMITIDO (BAD)\n'; exception when others then r := r || E'santuario sin chapter6_done: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'aurora_compuertas'); r := r || E'prueba de las compuertas sin chapter6_done PERMITIDA (BAD)\n'; exception when others then r := r || E'prueba de las compuertas sin chapter6_done: rechazada ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"chapter5_done":true,"chapter6_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'orilla'); perform public.set_story_flag(mine, 'met_marea');
+  r := r || E'orilla y Marea con chapter6_done: ok\n';
+  begin perform public.open_chest(mine, 'aurora_cofre'); r := r || E'cofre del santuario desde la orilla PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre del santuario desde la orilla: rechazado ok\n'; end;
+  res := public.open_chest(mine, 'orilla_cofre'); r := r || 'cofre de la orilla: ' || res::text || E'\n';
+  begin perform public.open_chest(mine, 'orilla_cofre'); r := r || E'segunda apertura PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda apertura: rechazada ok\n'; end;
+  perform public.set_zone(mine, 'santuario_aurora'); perform public.set_story_flag(mine, 'aurora_compuertas');
+  r := r || E'santuario y prueba de las compuertas: ok\n';
+  reset role;
+  select count(*) into n from public.wild_zone_pools where zone_id = 'orilla' and types = array['water','ice'];
+  r := r || 'pool de la orilla (1 esperado): ' || n || E'\n';
+  raise exception E'RESULT\n%', r;
+end $$;

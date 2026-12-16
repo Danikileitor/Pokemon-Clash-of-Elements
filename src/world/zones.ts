@@ -1,13 +1,14 @@
 import { BRASEROS_SOLVED, WEST_BLOCKED } from '@/story/chapter4';
 import { PLATAFORMAS_SOLVED, SOUTH_BLOCKED } from '@/story/chapter5';
 import { HIELO_SOLVED, NORTH_BLOCKED } from '@/story/chapter6';
+import { COMPUERTAS_SOLVED, ORILLA_BLOCKED } from '@/story/chapter7';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, ESCARCHA, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, ESCARCHA, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, ORILLA_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -99,6 +100,18 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
             'A thick mist closes the southern road. Aska said the Echo must awaken first.',
           ), 'Worried'),
         ],
+      },
+      {
+        id: 'prado-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 9,
+        tz1: 11,
+        to: 'orilla',
+        arrive: { tx: 26, tz: 10, direction: LEFT },
+        // La Brasa de Articuno abre el camino de las aguas.
+        when: (f) => !!f.chapter6_done,
+        blocked: ORILLA_BLOCKED,
       },
     ],
     wildLevels: { min: 3, max: 6 },
@@ -440,6 +453,72 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'chest', id: 'cumbre_cofre', tx: 4, tz: 17 },
     ],
     puzzles: { hielo: { flag: 'cumbre_hielo', onSolved: HIELO_SOLVED } },
+  },
+  orilla: {
+    id: 'orilla',
+    opensWith: 'chapter6_done',
+    name: L('Orilla de la Aurora', 'Dawnshore'),
+    camp: { flag: 'met_marea', arrive: { tx: 15, tz: 13, direction: UP } },
+    weather: 'rain',
+    map: ORILLA,
+    npcs: ORILLA_NPCS,
+    triggers: [],
+    exits: [
+      {
+        id: 'orilla-este',
+        tx0: 29,
+        tx1: 29,
+        tz0: 9,
+        tz1: 11,
+        to: 'meadow',
+        arrive: { tx: 1, tz: 10, direction: RIGHT },
+      },
+      {
+        id: 'orilla-norte',
+        tx0: 4,
+        tx1: 6,
+        tz0: 0,
+        tz1: 0,
+        to: 'santuario_aurora',
+        arrive: { tx: 11, tz: 19, direction: UP },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'orilla_cofre', tx: 25, tz: 17 }],
+    wildLevels: { min: 20, max: 23 },
+  },
+  santuario_aurora: {
+    id: 'santuario_aurora',
+    opensWith: 'chapter6_done',
+    name: L('Santuario de la Aurora', 'Dawn Sanctuary'),
+    map: SANTUARIO_AURORA,
+    npcs: SANTUARIO_AURORA_NPCS,
+    triggers: SANTUARIO_AURORA_TRIGGERS,
+    exits: [
+      {
+        id: 'aurora-sur',
+        tx0: 10,
+        tx1: 13,
+        tz0: 21,
+        tz1: 21,
+        to: 'orilla',
+        arrive: { tx: 5, tz: 2, direction: DOWN },
+      },
+    ],
+    // La prueba de las aguas: tres ruedas bajan el lago y dejan al descubierto la calzada hacia el altar.
+    objects: [
+      { kind: 'switch', id: 'aurora_rueda1', tx: 3, tz: 9, group: 'compuertas', style: 'wheel' },
+      { kind: 'switch', id: 'aurora_rueda2', tx: 20, tz: 9, group: 'compuertas', style: 'wheel' },
+      { kind: 'switch', id: 'aurora_rueda3', tx: 12, tz: 12, group: 'compuertas', style: 'wheel' },
+      {
+        kind: 'span',
+        id: 'aurora_calzada',
+        group: 'compuertas',
+        tiles: [10, 11, 12, 13].flatMap((tx) => [5, 6].map((tz) => ({ tx, tz }))),
+        to: 'stone',
+      },
+      { kind: 'chest', id: 'aurora_cofre', tx: 20, tz: 17 },
+    ],
+    puzzles: { compuertas: { flag: 'aurora_compuertas', onSolved: COMPUERTAS_SOLVED } },
   },
 };
 
