@@ -201,6 +201,14 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Guion:** `src/story/chapter8.ts` (por ahora Faro, Garra, el aviso del este y la escena de los pararrayos; el Vigía, el duelo y Zapdos llegan con el guion).
 - **Mapa del mundo:** el lienzo del atlas se ensanchó de 100 a 116 para dar sitio a la Senda y la cumbre, al este del Paso.
 
+## 5n. Capítulo 8 en el código (2/2): Centella, Zapdos y la quinta Brasa
+
+- **Personajes:** Centella (Manectric, `centella`) espera en la orilla norte, a la izquierda de la verja; Zapdos (`zapdos`) aparece en el altar al conectar los pararrayos (`tormenta_pararrayos`). El trigger `tormenta-llegada` (meseta sur) presenta la cumbre y deja a Centella explicar el zigzag.
+- **Banderas:** `met_centella` (requisito `chapter7_done`) → `zapdos_trial_done` (pararrayos + Centella) → `zapdos_duel_done` → `ember_zapdos` → `chapter8_done`.
+- **Duelos:** `centella` (Raichu 26, Manectric 27, sin huida ni reclutamiento) y el jefe `zapdos` (nivel 34; Trueno, Rayo, Pico taladro y Respiro; habilidad Presión; Baya Aranja; lluvia permanente, con la que Trueno no falla).
+- **Cierre:** Zapdos entrega la Brasa y revela que era él quien llamaba al trueno: cien años gritando el nombre de Raikou. Pide decirle que el Cielo lo oye. `chapter8_done` abrirá la ruta del capítulo 9 (al este del Prado Albor).
+- **Duelos y derrota:** como en todos, solo ganar marca banderas y da la Brasa; al perder, Centella y Zapdos animan a volver y se puede reintentar.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

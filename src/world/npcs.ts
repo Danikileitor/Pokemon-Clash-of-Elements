@@ -42,7 +42,29 @@ import {
   NIVEA_FIRST,
   NIVEA_HEALED,
 } from '@/story/chapter6';
-import { FARO_AGAIN, FARO_FAILED, FARO_FINE, FARO_FIRST, FARO_HEALED, GARRA_TRUENO, GARRA_TRUENO_AGAIN } from '@/story/chapter8';
+import {
+  CENTELLA_CHALLENGE,
+  CENTELLA_HINT,
+  CENTELLA_LOST,
+  CENTELLA_PASS,
+  CENTELLA_RETRY,
+  CENTELLA_WON,
+  FARO_AGAIN,
+  FARO_FAILED,
+  FARO_FINE,
+  FARO_FIRST,
+  FARO_HEALED,
+  GARRA_TRUENO,
+  GARRA_TRUENO_AGAIN,
+  TORMENTA_ARRIVAL,
+  ZAPDOS_AFTER,
+  ZAPDOS_FIRST,
+  ZAPDOS_INTRO,
+  ZAPDOS_LOST,
+  ZAPDOS_RETRY,
+  ZAPDOS_WAIT,
+  ZAPDOS_WON,
+} from '@/story/chapter8';
 import {
   AURORA_ARRIVAL,
   CALA_CHALLENGE,
@@ -580,6 +602,33 @@ export const TRUENO_NPCS: NpcDef[] = [
   },
 ];
 
-/** Personajes de la Cumbre de la Tormenta (el Vigía y Zapdos llegan con el guion del capítulo). */
-export const CUMBRE_TORMENTA_NPCS: NpcDef[] = [];
-export const CUMBRE_TORMENTA_TRIGGERS: TriggerDef[] = [];
+/** Personajes de la Cumbre de la Tormenta. */
+export const CUMBRE_TORMENTA_NPCS: NpcDef[] = [
+  {
+    id: 'centella',
+    speciesId: 310, // Manectric
+    tx: 9,
+    tz: 4,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.zapdos_trial_done ? CENTELLA_PASS : f.tormenta_pararrayos ? CENTELLA_CHALLENGE : CENTELLA_HINT),
+    duel: (f) => (f.tormenta_pararrayos && !f.zapdos_trial_done ? { id: 'centella', onWin: CENTELLA_WON, onLose: CENTELLA_LOST, retry: CENTELLA_RETRY } : null),
+  },
+  {
+    id: 'zapdos',
+    speciesId: 145,
+    tx: 11,
+    tz: 2,
+    facing: 0,
+    // Se ve desde que se abre la verja
+    when: (f) => !!f.tormenta_pararrayos,
+    talk: (f) => (f.zapdos_duel_done ? ZAPDOS_AFTER : f.zapdos_trial_done ? ZAPDOS_FIRST : ZAPDOS_WAIT),
+    duel: (f) =>
+      f.zapdos_trial_done && !f.zapdos_duel_done ? { id: 'zapdos', onWin: ZAPDOS_WON, onLose: ZAPDOS_LOST, retry: ZAPDOS_RETRY, intro: ZAPDOS_INTRO } : null,
+  },
+];
+
+export const CUMBRE_TORMENTA_TRIGGERS: TriggerDef[] = [
+  // Al pisar la meseta por primera vez, Centella sale al paso
+  { id: 'tormenta-llegada', tx0: 4, tx1: 19, tz0: 16, tz1: 18, when: (f) => !f.met_centella, script: TORMENTA_ARRIVAL },
+];

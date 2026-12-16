@@ -32,6 +32,8 @@ export const CAST: Record<SpeakerId, Speaker> = {
   moltres: { name: L('Moltres', 'Moltres'), speciesId: 146 }, // la Llama que Despierta el Alba
   gelida: { name: L('Gélida', 'Rime'), speciesId: 362 }, // Glalie, la Vigía de la Escarcha
   nivea: { name: L('Nívea', 'Nivea'), speciesId: 131 }, // Lapras, la curandera de la Senda de Escarcha
+  centella: { name: L('Centella', 'Flash'), speciesId: 310 }, // Manectric, la Vigía del Rayo
+  zapdos: { name: L('Zapdos', 'Zapdos'), speciesId: 145 }, // el Trueno que Rasga el Cielo
   faro: { name: L('Faro', 'Beacon'), speciesId: 181 }, // Ampharos, el curandero de la Senda del Trueno
   cala: { name: L('Cala', 'Cove'), speciesId: 230 }, // Kingdra, la Vigía de la Aurora
   suicune: { name: L('Suicune', 'Suicune'), speciesId: 245 }, // la Aurora de las Aguas

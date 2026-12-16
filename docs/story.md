@@ -79,6 +79,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Ascua** | Talonflame | Vigía del Alba, enviada por Cierzo a guardar la puerta de Moltres. Orgullosa y directa: «la llama no se pide: se enciende». |
 | **Gélida** | Glalie | Vigía de la Escarcha, enviada por Cierzo a guardar la puerta de Articuno. Fría y exacta: «el hielo no miente: devuelve lo que le das». |
 | **Nívea** | Lapras | Curandera de la Senda de Escarcha. Serena y envolvente: «aquí el frío no hiere: guarda». |
+| **Centella** | Manectric | Vigía del Rayo, enviada por Cierzo a guardar la puerta de Zapdos. Enérgica y tajante: «el rayo no da vueltas: zigzaguea». |
 | **Faro** | Ampharos | Curandero de la Senda del Trueno. Cálido y luminoso: «cuando el trueno rueda sin nubes, yo enciendo la cola». |
 | **Cala** | Kingdra | Vigía de la Aurora, enviada por Ardan a guardar la puerta de Suicune. Quieta y paciente: «el agua no se empuja: se deja ir». |
 | **Marea** | Vaporeon | Curandera de la Orilla de la Aurora. Juguetona y calmada: «aquí la lluvia no cae, regresa». |
@@ -145,7 +146,7 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 `met_fumarola`, `met_forja`, `caldera_plataformas`, `entei_trial_done`, `entei_duel_done`, `ember_entei`, `chapter5_done`,
 `met_nivea`, `met_garra_escarcha`, `cumbre_hielo`, `met_gelida`, `articuno_trial_done`, `articuno_duel_done`, `ember_articuno`, `chapter6_done`,
 `met_marea`, `aurora_compuertas`, `met_cala`, `suicune_trial_done`, `suicune_duel_done`, `ember_suicune`, `chapter7_done`,
-`met_faro`, `met_garra_trueno`, `tormenta_pararrayos`.
+`met_faro`, `met_garra_trueno`, `tormenta_pararrayos`, `met_centella`, `zapdos_trial_done`, `zapdos_duel_done`, `ember_zapdos`, `chapter8_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -206,6 +207,17 @@ Cuarto santuario del Acto II. Se abre al acabar el capítulo 6 (salida oeste del
 4. **Cala.** Pide un último compás: un duelo (Poliwhirl nivel 22 y Seadra nivel 23, sin huida ni reclutamiento). Solo ganar te abre el paso; si pierdes, puedes volver a retarla.
 5. **Suicune.** Ya oyó el mensaje de la Escarcha. Reconoce que recorrió cada orilla buscando su eco y creyó que el silencio era una respuesta: «el agua que corre no pregunta de dónde viene, pero se acuerda. Yo olvidé lo que recordaba». Combate de Guardián (Suicune nivel 30; Surf, Rayo hielo, Escaldar y Danza lluvia; habilidad Presión; Restos). Solo si ganas entrega la **Brasa de la Aurora**: «el agua no se queda con nada: lo devuelve cambiado».
 6. **Cierre.** Suicune pide decirle a la Escarcha que la oye y avisa: el trueno que rueda al este del Paso no es suyo ni de nadie de allí, alguien lo está llamando. La Voz: un trueno sin nubes se acerca. Cuarta Brasa, dos por encender. Se abre el capítulo 8.
+
+## 4h. Capítulo 8 — «El Trueno que Llamaba» (guion de escenas)
+
+Quinto santuario del Acto II. Se abre al acabar el capítulo 7 (salida este del Paso de los Vigías).
+
+1. **La Senda del Trueno.** Hierba, estanques y lluvia con salvajes eléctricos y voladores. **Faro** cura con su luz: «cuando el trueno rueda sin nubes, yo enciendo la cola». **Garra** reaparece una vez más con su tienda, calado hasta el bigote.
+2. **La meseta.** La Voz presenta una meseta de piedra negra con un pararrayos de bronce en cada esquina. **Centella** explica la prueba: «el rayo no da vueltas: zigzaguea; empieza abajo, primero a un lado y luego al otro, y sube». Si el orden falla, la corriente se pierde.
+3. **Los pararrayos.** Al conectar el cuarto, la doble verja se abre entre chispas. Zapdos ya se ve, pero no recibe a nadie sin permiso de su Vigía.
+4. **Centella.** Pide un último compás: un duelo (Raichu nivel 26 y Manectric nivel 27, sin huida ni reclutamiento). Solo ganar te abre el paso; si pierdes, puedes volver a retarla.
+5. **Zapdos.** Ya sabe lo que dijo Suicune: el trueno que rueda sin nubes lo llamaba él. Cien años gritó el nombre de Raikou al cielo para que la tormenta respondiera: «el trueno no sabe esperar: llega siempre cuando el rayo ya se ha ido». Combate de Guardián (Zapdos nivel 34; Trueno, Rayo, Pico taladro y Respiro; habilidad Presión; Baya Aranja; lluvia permanente). Solo si ganas entrega la **Brasa del Trueno**: «el trueno no es el grito del cielo: es su memoria hablando en voz alta».
+6. **Cierre.** Zapdos pide decirle a Raikou que el Cielo lo oye y que esta vez esperará su respuesta sin gritar. La Voz: al este del Prado Albor, una llanura entera se enciende de relámpagos bajos sin una sola nube. Quinta Brasa, una por encender. Se abre el capítulo 9.
 
 **Regla de los duelos:** solo ganar hace avanzar la historia. Perder nunca marca banderas ni da la Brasa: el rival te anima a recuperar el aliento (tu equipo se cura al volver a un lugar seguro) y puedes volver a hablarle y reintentarlo tantas veces como quieras. Ningún combate de la historia obliga a perder; si alguno lo hiciera en el futuro, tendría su propio guion.
 
