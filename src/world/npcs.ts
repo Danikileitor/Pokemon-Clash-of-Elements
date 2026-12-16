@@ -42,7 +42,27 @@ import {
   NIVEA_FIRST,
   NIVEA_HEALED,
 } from '@/story/chapter6';
-import { MAREA_AGAIN, MAREA_FAILED, MAREA_FINE, MAREA_FIRST, MAREA_HEALED } from '@/story/chapter7';
+import {
+  AURORA_ARRIVAL,
+  CALA_CHALLENGE,
+  CALA_HINT,
+  CALA_LOST,
+  CALA_PASS,
+  CALA_RETRY,
+  CALA_WON,
+  MAREA_AGAIN,
+  MAREA_FAILED,
+  MAREA_FINE,
+  MAREA_FIRST,
+  MAREA_HEALED,
+  SUICUNE_AFTER,
+  SUICUNE_FIRST,
+  SUICUNE_INTRO,
+  SUICUNE_LOST,
+  SUICUNE_RETRY,
+  SUICUNE_WAIT,
+  SUICUNE_WON,
+} from '@/story/chapter7';
 import {
   CALDERA_ARRIVAL,
   ENTEI_AFTER,
@@ -504,6 +524,33 @@ export const ORILLA_NPCS: NpcDef[] = [
   },
 ];
 
-/** Personajes del Santuario de la Aurora (el Vigía y Suicune llegan con el guion del capítulo). */
-export const SANTUARIO_AURORA_NPCS: NpcDef[] = [];
-export const SANTUARIO_AURORA_TRIGGERS: TriggerDef[] = [];
+/** Personajes del Santuario de la Aurora. */
+export const SANTUARIO_AURORA_NPCS: NpcDef[] = [
+  {
+    id: 'cala',
+    speciesId: 230, // Kingdra
+    tx: 9,
+    tz: 4,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.suicune_trial_done ? CALA_PASS : f.aurora_compuertas ? CALA_CHALLENGE : CALA_HINT),
+    duel: (f) => (f.aurora_compuertas && !f.suicune_trial_done ? { id: 'cala', onWin: CALA_WON, onLose: CALA_LOST, retry: CALA_RETRY } : null),
+  },
+  {
+    id: 'suicune',
+    speciesId: 245,
+    tx: 11,
+    tz: 2,
+    facing: 0,
+    // Se ve desde que baja el lago
+    when: (f) => !!f.aurora_compuertas,
+    talk: (f) => (f.suicune_duel_done ? SUICUNE_AFTER : f.suicune_trial_done ? SUICUNE_FIRST : SUICUNE_WAIT),
+    duel: (f) =>
+      f.suicune_trial_done && !f.suicune_duel_done ? { id: 'suicune', onWin: SUICUNE_WON, onLose: SUICUNE_LOST, retry: SUICUNE_RETRY, intro: SUICUNE_INTRO } : null,
+  },
+];
+
+export const SANTUARIO_AURORA_TRIGGERS: TriggerDef[] = [
+  // Al pisar la plaza por primera vez, Cala sale al paso
+  { id: 'aurora-llegada', tx0: 4, tx1: 19, tz0: 16, tz1: 18, when: (f) => !f.met_cala, script: AURORA_ARRIVAL },
+];

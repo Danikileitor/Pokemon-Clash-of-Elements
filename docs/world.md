@@ -183,6 +183,14 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Guion:** `src/story/chapter7.ts` (por ahora Marea, el aviso del oeste y la escena de las compuertas; el Vigía, el duelo y Suicune llegan con el guion).
 - **Mapa del mundo:** la Orilla y el santuario salen en el atlas al oeste del Prado Albor.
 
+## 5l. Capítulo 7 en el código (2/2): Cala, Suicune y la cuarta Brasa
+
+- **Personajes:** Cala (Kingdra, `cala`) espera en la orilla norte, a la izquierda de la calzada; Suicune (`suicune`) aparece en el altar al bajar el lago (`aurora_compuertas`). El trigger `aurora-llegada` (plaza sur) presenta el santuario y deja a Cala explicar las compuertas.
+- **Banderas:** `met_cala` (requisito `chapter6_done`) → `suicune_trial_done` (compuertas + Cala) → `suicune_duel_done` → `ember_suicune` → `chapter7_done`.
+- **Duelos:** `cala` (Poliwhirl 22, Seadra 23, sin huida ni reclutamiento) y el jefe `suicune` (nivel 30; Surf, Rayo hielo, Escaldar y Danza lluvia; habilidad Presión; Restos; sin clima previo: Danza lluvia lo cambia a lluvia 5 rondas).
+- **Cierre:** Suicune entrega la Brasa y avisa del trueno que rueda al este del Paso de los Vigías, hacia Zapdos. `chapter7_done` abrirá la ruta del capítulo 8.
+- **Duelos y derrota:** como en todos, solo ganar marca banderas y da la Brasa; al perder, Cala y Suicune animan a volver y se puede reintentar.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

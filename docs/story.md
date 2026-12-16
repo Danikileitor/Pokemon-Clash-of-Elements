@@ -79,6 +79,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Ascua** | Talonflame | Vigía del Alba, enviada por Cierzo a guardar la puerta de Moltres. Orgullosa y directa: «la llama no se pide: se enciende». |
 | **Gélida** | Glalie | Vigía de la Escarcha, enviada por Cierzo a guardar la puerta de Articuno. Fría y exacta: «el hielo no miente: devuelve lo que le das». |
 | **Nívea** | Lapras | Curandera de la Senda de Escarcha. Serena y envolvente: «aquí el frío no hiere: guarda». |
+| **Cala** | Kingdra | Vigía de la Aurora, enviada por Ardan a guardar la puerta de Suicune. Quieta y paciente: «el agua no se empuja: se deja ir». |
 | **Marea** | Vaporeon | Curandera de la Orilla de la Aurora. Juguetona y calmada: «aquí la lluvia no cae, regresa». |
 | **Forja** | Magmar | Guardiana de la Caldera de Entei. Seca y de oficio: «el hierro no se queja del fuego: se deja dar forma». |
 | **Fumarola** | Magcargo | Curandera de la Ruta de la Ceniza. Lenta y cálida como la lava que lleva dentro: «lo que arde despacio dura más». |
@@ -142,7 +143,7 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 `met_heliana`, `met_garra_alba`, `met_ascua`, `alba_braseros`, `moltres_trial_done`, `moltres_duel_done`, `ember_moltres`, `chapter4_done`,
 `met_fumarola`, `met_forja`, `caldera_plataformas`, `entei_trial_done`, `entei_duel_done`, `ember_entei`, `chapter5_done`,
 `met_nivea`, `met_garra_escarcha`, `cumbre_hielo`, `met_gelida`, `articuno_trial_done`, `articuno_duel_done`, `ember_articuno`, `chapter6_done`,
-`met_marea`, `aurora_compuertas`.
+`met_marea`, `aurora_compuertas`, `met_cala`, `suicune_trial_done`, `suicune_duel_done`, `ember_suicune`, `chapter7_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -192,6 +193,17 @@ Tercer santuario del Acto II. Se abre al acabar el capítulo 5 (salida norte del
 4. **Gélida.** Pide un último compás: un duelo (Sneasel nivel 19 y Glalie nivel 20, sin huida ni reclutamiento). Solo ganar te abre el paso; si pierdes, puedes volver a retarla.
 5. **Articuno.** Ya oyó al Eco en el Mirador. Reconoce que miraba desde arriba y creía que mirar era escuchar: «yo, que veía cada grieta antes de que se abriera, nunca bajé a decir una palabra para cerrarla». Combate de Guardián (Articuno nivel 26; Rayo hielo, Ventisca, Tajo aéreo y Respiro; habilidad Presión; Restos; nieve permanente). Entrega la **Brasa de la Escarcha**: «el frío no es lo contrario del fuego: es su memoria».
 6. **Cierre.** Articuno pide decirle a Suicune que la Escarcha la oye. La Voz: una aurora verde y violeta se enciende al oeste del Prado Albor sin que haya anochecido. Tercera Brasa, tres por encender. Se abre el capítulo 7.
+
+## 4g. Capítulo 7 — «La Aurora que Recuerda» (guion de escenas)
+
+Cuarto santuario del Acto II. Se abre al acabar el capítulo 6 (salida oeste del Prado Albor).
+
+1. **La Orilla de la Aurora.** Hierba, estanques y lluvia con salvajes de agua y hielo. **Marea** cura en su charco: «aquí la lluvia no cae, regresa».
+2. **El lago.** La Voz presenta un lago tan quieto que parece cristal verde. **Cala** explica las tres compuertas: una en cada orilla y otra entre los estanques. «El agua no se empuja: se deja ir.»
+3. **Las compuertas.** Al girar la tercera, el lago se retira en tres ondas y asoma una calzada de piedra pulida hacia el altar. Suicune ya se ve, pero no recibe a nadie sin permiso de su Vigía.
+4. **Cala.** Pide un último compás: un duelo (Poliwhirl nivel 22 y Seadra nivel 23, sin huida ni reclutamiento). Solo ganar te abre el paso; si pierdes, puedes volver a retarla.
+5. **Suicune.** Ya oyó el mensaje de la Escarcha. Reconoce que recorrió cada orilla buscando su eco y creyó que el silencio era una respuesta: «el agua que corre no pregunta de dónde viene, pero se acuerda. Yo olvidé lo que recordaba». Combate de Guardián (Suicune nivel 30; Surf, Rayo hielo, Escaldar y Danza lluvia; habilidad Presión; Restos). Solo si ganas entrega la **Brasa de la Aurora**: «el agua no se queda con nada: lo devuelve cambiado».
+6. **Cierre.** Suicune pide decirle a la Escarcha que la oye y avisa: el trueno que rueda al este del Paso no es suyo ni de nadie de allí, alguien lo está llamando. La Voz: un trueno sin nubes se acerca. Cuarta Brasa, dos por encender. Se abre el capítulo 8.
 
 **Regla de los duelos:** solo ganar hace avanzar la historia. Perder nunca marca banderas ni da la Brasa: el rival te anima a recuperar el aliento (tu equipo se cura al volver a un lugar seguro) y puedes volver a hablarle y reintentarlo tantas veces como quieras. Ningún combate de la historia obliga a perder; si alguno lo hiciera en el futuro, tendría su propio guion.
 
