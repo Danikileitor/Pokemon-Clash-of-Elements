@@ -104,10 +104,17 @@ export const FORJA_WON: Script = [
 
 export const FORJA_LOST: Script = [
   say('forja', L(
-    'Has caído, pero el hierro también se dobla antes de templarse. Eso es lo que Entei quiere ver. Sube, y que no te pese la caída.',
-    'You have fallen, but iron also bends before it is tempered. That is what Entei wishes to see. Climb, and let the fall not weigh on you.',
-  ), 'Happy'),
-  flag('entei_trial_done'),
+    'Has caído, pero el hierro también se dobla antes de templarse. Todavía no estás templado: descansa y vuelve al yunque cuando quieras.',
+    'You have fallen, but iron also bends before it is tempered. You are not yet tempered: rest and return to the anvil when you wish.',
+  ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const FORJA_RETRY: Script = [
+  say('forja', L(
+    'Otra vez al yunque. El hierro que insiste termina por tomar forma. ¡Golpea!',
+    'Back to the anvil. Iron that insists ends by taking shape. Strike!',
+  ), 'Determined'),
 ];
 
 export const FORJA_PASS: Script = [
@@ -179,10 +186,17 @@ export const ENTEI_WON: Script = [
 
 export const ENTEI_LOST: Script = [
   say('entei', L(
-    'Has caído, pero te has vuelto a levantar sobre la roca caliente, y eso pocos lo hacen. Un Eco no se mide por cuánto aguanta, sino por cómo se levanta. Tómala, te la has ganado.',
-    'You have fallen, but you rose again on the hot rock, and few do that. An Echo is not measured by how much it bears, but by how it rises. Take it, you have earned it.',
-  ), 'Happy'),
-  ...ENTEI_EMBER,
+    'Has caído, pero te has levantado sobre la roca caliente, y eso pocos lo hacen. Aún no has aguantado mi peso: la Brasa no se da a quien no lo ha soportado. Vuelve cuando estés listo.',
+    'You have fallen, but you rose again on the hot rock, and few do that. You have not yet borne my weight: the Ember is not given to those who have not endured it. Return when you are ready.',
+  ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const ENTEI_RETRY: Script = [
+  say('entei', L(
+    'Otra vez bajo mi peso, Eco. La tierra respeta a quien vuelve. ¡Adelante!',
+    'Under my weight once more, Echo. The earth respects those who return. Come!',
+  ), 'Determined'),
 ];
 
 export const ENTEI_AFTER: Script = [

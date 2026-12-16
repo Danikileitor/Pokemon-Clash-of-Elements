@@ -9,7 +9,7 @@ import { usePuzzle } from '@/game/puzzle';
 import type { ZoneDef } from '@/world/zones';
 import { traveling, travel } from '@/game/travel';
 import { healTeam } from '@/game/heal';
-import { startDuel } from '@/game/duel';
+import { hasLostDuel, startDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
 import { dialogueActive, playScript } from '@/game/dialogue';
 import { useStory } from '@/game/story';
@@ -186,7 +186,10 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
         near.actor.direction = directionToward(actor.current.x - near.actor.x, actor.current.z - near.actor.z, near.actor.direction);
         actor.current.moving = false;
         const { def } = near;
-        void playScript(def.talk(useStory.getState().flags)).then(() => {
+        // Tras perder un duelo, el rival no repite su presentación: te anima y vuelve a retarte
+        const before = def.duel?.(useStory.getState().flags);
+        const script = before?.retry && hasLostDuel(before.id) ? before.retry : def.talk(useStory.getState().flags);
+        void playScript(script).then(() => {
           if (def.opensShop) useGame.getState().setShopOpen(true);
           if (def.heals) void healTeam(def.heals);
           const duel = def.duel?.(useStory.getState().flags);

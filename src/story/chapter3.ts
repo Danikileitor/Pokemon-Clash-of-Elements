@@ -191,10 +191,17 @@ export const CRESTA_WON: Script = [
 
 export const CRESTA_LOST: Script = [
   say('cresta', L(
-    'Has caído, pero no te has quebrado. Eso era lo que Cierzo quería ver. Pasa, y vuelve a intentarlo cuando quieras.',
-    'You fell, but you did not break. That is what Gale wished to see. Pass, and try again whenever you wish.',
-  ), 'Happy'),
-  flag('vigias_trial_done'),
+    'Has caído, pero no te has quebrado. Aun así, la escalera no se abre a quien no ha vencido en el aire. Recupera el aliento y vuelve a intentarlo.',
+    'You fell, but you did not break. Even so, the stairs do not open to those who have not won in the air. Catch your breath and try again.',
+  ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const CRESTA_RETRY: Script = [
+  say('cresta', L(
+    'Otra vez al aire, Eco. Cierzo dice que el viento se aprende cayendo. ¡Mide tu vuelo!',
+    'Back into the air, Echo. Gale says the wind is learned by falling. Measure your flight!',
+  ), 'Determined'),
 ];
 
 export const CRESTA_PASS: Script = [

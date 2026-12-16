@@ -125,10 +125,17 @@ export const ASCUA_WON: Script = [
 
 export const ASCUA_LOST: Script = [
   say('ascua', L(
-    'Has caído, pero tus ojos no se han apagado. Eso es lo que Moltres quiere ver. Pasa, y no mires atrás.',
-    'You fell, but your eyes have not gone out. That is what Moltres wishes to see. Go on, and do not look back.',
-  ), 'Happy'),
-  flag('moltres_trial_done'),
+    'Has caído, pero tus ojos no se han apagado. Moltres no recibe a quien no ha volado conmigo hasta el final. Recupera el aliento y vuelve a hablarme cuando estés listo.',
+    'You fell, but your eyes have not gone out. Moltres does not receive those who have not flown with me to the end. Catch your breath and speak to me again when you are ready.',
+  ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const ASCUA_RETRY: Script = [
+  say('ascua', L(
+    'Vuelves a mi viento. Bien: la llama que se levanta arde más clara. ¡Otra vez!',
+    'You return to my wind. Good: a flame that rises burns clearer. Once more!',
+  ), 'Determined'),
 ];
 
 export const ASCUA_PASS: Script = [
@@ -193,10 +200,17 @@ export const MOLTRES_WON: Script = [
 
 export const MOLTRES_LOST: Script = [
   say('moltres', L(
-    'Has caído, pero la ceniza también es fuego: solo duerme. Un Eco se mide por cómo se levanta, no por cuánto resiste. Tómala, te la has ganado.',
-    'You have fallen, but ash is fire too: it only sleeps. An Echo is measured by how it rises, not by how long it holds. Take it, you have earned it.',
-  ), 'Happy'),
-  ...MOLTRES_EMBER,
+    'Has caído, pero la ceniza también es fuego: solo duerme. Aún no es tu Brasa. Levántate y vuelve a hablarme cuando tu llama esté lista.',
+    'You have fallen, but ash is fire too: it only sleeps. It is not yet your Ember. Rise and speak to me again when your flame is ready.',
+  ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const MOLTRES_RETRY: Script = [
+  say('moltres', L(
+    'Vuelves a mi alba. El fuego que se levanta arde más claro. Combatamos otra vez.',
+    'You return to my dawn. Fire that rises burns clearer. Let us fight again.',
+  ), 'Determined'),
 ];
 
 export const MOLTRES_AFTER: Script = [

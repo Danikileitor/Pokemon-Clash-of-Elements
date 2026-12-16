@@ -85,14 +85,17 @@ export const LUMEN_WON: Script = [
 
 export const LUMEN_LOST: Script = [
   say('lumen', L(
-    'Esto no ha sido un fracaso, sino una pregunta. El Eco tembló, pero no se rompió.',
-    'This was not a failure but a question. The Echo trembled, yet did not break.',
+    'Esto no ha sido un fracaso, sino una pregunta. El Eco tembló, pero no se rompió. Descansa y vuelve cuando quieras otra respuesta: hasta que no me convenzas, Ardan no hablará contigo.',
+    'This was not a failure but a question. The Echo trembled, yet did not break. Rest and return when you want another answer: until you convince me, Ardan will not speak with you.',
   ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const LUMEN_RETRY: Script = [
   say('lumen', L(
-    'Ve con Ardan. Y vuelve cuando quieras otra respuesta: aquí estaré, afilando las chispas.',
-    'Go to Ardan. And return when you want another answer: I will be here, sharpening sparks.',
-  ), 'Happy'),
-  flag('lumen_duel_done'),
+    '¿Otra vez? Bien. Un Eco que insiste ya está a medio camino. ¡En guardia!',
+    'Again? Good. An Echo that insists is already halfway there. On guard!',
+  ), 'Determined'),
 ];
 
 export const LUMEN_AGAIN: Script = [

@@ -510,3 +510,32 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 15 · Perder un duelo no lo da por ganado (v0.60.0): se puede reintentar hasta ganar.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb; res jsonb; n integer; team jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  delete from public.save_duels where save_id = mine and duel_id = 'forja';
+  delete from public.battle_tickets where save_id = mine;
+  set local role authenticated;
+  team := (select jsonb_agg(jsonb_build_object('id', id, 'hp', current_hp, 'status', null, 'held_item', held_item, 'shares', slot = 0)) from public.party_members where save_id = mine);
+  tk := public.start_duel(mine, 'forja');
+  res := public.claim_battle((tk->>'ticket')::uuid, 'loss', team, '{}'::jsonb);
+  r := r || E'derrota reclamada: ok\n';
+  reset role;
+  select count(*) into n from public.save_duels where save_id = mine and duel_id = 'forja';
+  r := r || 'duelo marcado como ganado tras perder (0 esperado): ' || n || E'\n';
+  set local role authenticated;
+  tk := public.start_duel(mine, 'forja');
+  r := r || E'reintento tras perder: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

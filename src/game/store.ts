@@ -8,6 +8,8 @@ export type Screen = 'title' | 'auth' | 'quiz' | 'nickname' | 'world' | 'battle'
 
 /** Un duelo en curso: qué dicen al acabar y, si es de jefe, su presentación. */
 export interface DuelRun {
+  /** Identificador del duelo (el mismo que en el servidor). */
+  id: string;
   onWin: Script;
   onLose: Script;
   /** Mensaje con el que empieza el combate (si falta: «¡X quiere combatir!»). */

@@ -145,7 +145,7 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
 1. **El umbral.** Al llegar, La Voz presenta la aldea, levantada sobre las cenizas de la Torre Ceniza. Brasa sale al encuentro: Boreal ya anunció al Eco. El jugador elige a quién quiere ver; Brasa le avisa de Lumen.
-2. **Lumen.** Orgulloso y herido: «yo también rompí el cascarón el Día Partido y a mí nadie me llama Eco». Reta al protagonista a un **duelo** (Eevee nivel 6, sin huida ni reclutamiento). Gane o pierda, acaba reconociéndolo: si pierde, «el Eco tembló, pero no se rompió»; si gana, «ganas porque escuchas».
+2. **Lumen.** Orgulloso y herido: «yo también rompí el cascarón el Día Partido y a mí nadie me llama Eco». Reta al protagonista a un **duelo** (Eevee nivel 6, sin huida ni reclutamiento). Solo ganar hace avanzar la historia: si pierdes, Lumen dice «el Eco tembló, pero no se rompió» y puedes volver a hablarle y reintentarlo; si ganas, «ganas porque escuchas».
 3. **Ardan.** Hasta medirse con Lumen, se niega a hablar. Después cuenta el origen de las Bestias (tres sombras que ardieron en la Torre Ceniza) y manda al Eco al **Altar de la Llama**.
 4. **El Altar.** Entei habla: las Bestias sostienen el mundo desde abajo; los de arriba creen que no pesan. Desde las alturas, una llama lejana (Moltres) responde sin ser oída. Entei no pide odiar a las Aves: «escúchalas igual que me has escuchado a mí».
 5. **Cierre.** «El Eco ha oído a las Bestias. Falta oír a las Aves.» **«Continuará…»**: el siguiente capítulo es el Paso de los Vigías.
@@ -154,7 +154,7 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 
 1. **La llegada.** La Voz presenta el Paso, un pueblo de torres que «no guardan tesoros: guardan el cielo». Boreal, que lleva toda la mañana sobrevolando el valle, sale al encuentro y manda al Eco con el Alto Vigía.
 2. **Cierzo.** Austero y escueto: «los Vigías no abrimos el Mirador a quien no ha demostrado que sabe sostenerse en el aire». El jugador elige su respuesta (venir a oír, o venir de parte de las Bestias; en el segundo caso Cierzo reconoce el nombre de Entei). Impone la **Prueba del Aire**: un combate contra Cresta. «No te pido que ganes: te pido que no te quiebres.»
-3. **Cresta.** Guarda la escalera del Mirador (un guardia que bloquea el paso entre dos torres). El duelo (Spearow nivel 11 y Taillow nivel 10, sin huida ni reclutamiento) se puede ganar o perder: Cresta deja pasar igualmente. Tras él se aparta y se queda a un lado de la escalera.
+3. **Cresta.** Guarda la escalera del Mirador (un guardia que bloquea el paso entre dos torres). El duelo (Spearow nivel 11 y Taillow nivel 10, sin huida ni reclutamiento): solo ganar abre la escalera; si pierdes, Cresta te anima a intentarlo otra vez. Tras ganar se aparta y se queda a un lado de la escalera.
 4. **El Mirador de los Vientos.** Habla **Articuno**: las Aves nacieron con el viento y miran desde arriba; «quien mira desde arriba ve cada grieta antes de que se abra… y no puede cerrarla». Reconoce que oyó a Entei hace un siglo y no respondió: «callar también pesa». Pide al Eco que escuche a las Bestias como las ha escuchado a ellas.
 5. **Cierre.** Un trueno sin nubes rueda desde el este (Zapdos). «El Eco ha oído a las Bestias y a las Aves. Ahora viene lo más difícil: que ellos se oigan entre sí.» **«Continuará…»** El acto II son los seis santuarios.
 
@@ -165,8 +165,8 @@ Primer santuario del Acto II. Se abre al acabar el capítulo 3 (salida oeste de 
 1. **El Risco del Alba.** Ruta de roca y hierba bajo un sol permanente, con salvajes de fuego y voladores. **Heliana** cura en su campamento y **Garra** reaparece con su tienda.
 2. **La plaza.** Al pisar el Santuario del Alba, La Voz presenta los cuatro braseros apagados y la doble verja. **Ascua** sale al paso y da la clave: «sureste, noreste, noroeste, suroeste: así recorre el cielo el sol». Si el orden falla, las llamas se apagan.
 3. **Los braseros.** Al encender el cuarto, las cuatro llamas se unen en una columna dorada y la verja se abre. Moltres ya se ve en el altar, pero no recibe a nadie sin permiso de su Vigía.
-4. **Ascua.** Pide un último compás: un duelo (Fletchinder nivel 14 y Talonflame nivel 16, sin huida ni reclutamiento). Ganes o pierdas, te deja pasar.
-5. **Moltres.** Habla del fuego que compartió con Entei: «él lo guardaba bajo la tierra y yo, sobre ella. Un día dejamos de oírnos». Combate de Guardián (Moltres nivel 18, con Lanzallamas, Tajo aéreo, Onda ígnea y Ataque ala; habilidad Presión; Restos; sol permanente). Ganes o pierdas, entrega la **Brasa del Alba**: «el fuego no se hereda: se cuida».
+4. **Ascua.** Pide un último compás: un duelo (Fletchinder nivel 14 y Talonflame nivel 16, sin huida ni reclutamiento). Solo ganar te abre el paso: si pierdes, te anima a recuperar el aliento y puedes volver a retarle.
+5. **Moltres.** Habla del fuego que compartió con Entei: «él lo guardaba bajo la tierra y yo, sobre ella. Un día dejamos de oírnos». Combate de Guardián (Moltres nivel 18, con Lanzallamas, Tajo aéreo, Onda ígnea y Ataque ala; habilidad Presión; Restos; sol permanente). Solo si ganas entrega la **Brasa del Alba**: «el fuego no se hereda: se cuida».
 6. **Cierre.** Moltres pide decirle a Entei que aún lo oye. La Voz anuncia el paso de un volcán que camina al sur de la Aldea: primera Brasa, cinco por encender. Se abre el capítulo 5.
 
 ## 4e. Capítulo 5 — «El Volcán que Camina» (guion de escenas)
@@ -176,8 +176,8 @@ Segundo santuario del Acto II. Se abre al acabar el capítulo 4 (salida sur de l
 1. **La Ruta de la Ceniza.** Dunas y roca chamuscada con salvajes de fuego, tierra y roca. **Fumarola** cura en su grieta tibia: «lo que arde despacio dura más».
 2. **La caldera.** Al pisar la orilla sur, La Voz presenta el cráter, los dos ríos de lava y, sobre un altar de piedra negra, algo del tamaño de una colina. **Forja** grita desde la otra orilla: hay una placa de piedra en cada orilla, y cada una tiende un puente. «El hierro no se queja del fuego: se deja dar forma.»
 3. **Las plataformas.** Al pisar la segunda placa, el puente alcanza el altar. Entei ya se ve, pero no recibe a nadie sin permiso de su guardiana.
-4. **Forja.** Pide un último compás: un duelo (Magmar nivel 17 y Graveler nivel 18, sin huida ni reclutamiento). Ganes o pierdas, te deja subir.
-5. **Entei.** Huele en el Eco a Aska, a Ardan y, debajo, al Alba. Al oír que Moltres aún lo oye, reconoce un siglo de silencio: «somos dos orgullos con la misma llama». Combate de Guardián (Entei nivel 22; Fuego sagrado, Velocidad extrema, Roca afilada y Triturar; habilidad Presión; Baya Aranja; sol permanente). Ganes o pierdas, entrega la **Brasa de la Caldera**: «la tierra no olvida, pero a veces necesita que alguien le recuerde que aún la escuchan».
+4. **Forja.** Pide un último compás: un duelo (Magmar nivel 17 y Graveler nivel 18, sin huida ni reclutamiento). Solo ganar te abre el paso: si pierdes, te anima a volver al yunque.
+5. **Entei.** Huele en el Eco a Aska, a Ardan y, debajo, al Alba. Al oír que Moltres aún lo oye, reconoce un siglo de silencio: «somos dos orgullos con la misma llama». Combate de Guardián (Entei nivel 22; Fuego sagrado, Velocidad extrema, Roca afilada y Triturar; habilidad Presión; Baya Aranja; sol permanente). Solo si ganas entrega la **Brasa de la Caldera**: «la tierra no olvida, pero a veces necesita que alguien le recuerde que aún la escuchan».
 6. **Cierre.** Entei pide decirle a Moltres que la ha oído y apunta al norte, más allá del Mirador, hacia la Escarcha Eterna. La Voz: una nieve fina cae sin una sola nube sobre el Paso. Segunda Brasa, cuatro por encender. Se abre el capítulo 6.
 
 ## 4f. Capítulo 6 — «La Escarcha que Escucha» (guion de escenas)
@@ -187,9 +187,11 @@ Tercer santuario del Acto II. Se abre al acabar el capítulo 5 (salida norte del
 1. **La Senda de Escarcha.** Nieve, pinos y granizo con salvajes de hielo y voladores. **Nívea** cura en su claro tibio: «aquí el frío no hiere: guarda». **Garra** reaparece una vez más con su tienda.
 2. **La cumbre.** La Voz presenta una losa de hielo azul bajo un cielo que nieva sin nubes. **Gélida** explica el hielo: «si corres, resbalas; si te detienes, te hundes». Hay que llegar deslizándose a la rueda de la isla del centro.
 3. **La rueda.** Al girarla, la doble verja del norte se abre y Articuno se ve en el altar, pero no recibe a nadie sin permiso de su Vigía.
-4. **Gélida.** Pide un último compás: un duelo (Sneasel nivel 19 y Glalie nivel 20, sin huida ni reclutamiento).
+4. **Gélida.** Pide un último compás: un duelo (Sneasel nivel 19 y Glalie nivel 20, sin huida ni reclutamiento). Solo ganar te abre el paso; si pierdes, puedes volver a retarla.
 5. **Articuno.** Ya oyó al Eco en el Mirador. Reconoce que miraba desde arriba y creía que mirar era escuchar: «yo, que veía cada grieta antes de que se abriera, nunca bajé a decir una palabra para cerrarla». Combate de Guardián (Articuno nivel 26; Rayo hielo, Ventisca, Tajo aéreo y Respiro; habilidad Presión; Restos; nieve permanente). Entrega la **Brasa de la Escarcha**: «el frío no es lo contrario del fuego: es su memoria».
 6. **Cierre.** Articuno pide decirle a Suicune que la Escarcha la oye. La Voz: una aurora verde y violeta se enciende al oeste del Prado Albor sin que haya anochecido. Tercera Brasa, tres por encender. Se abre el capítulo 7.
+
+**Regla de los duelos:** solo ganar hace avanzar la historia. Perder nunca marca banderas ni da la Brasa: el rival te anima a recuperar el aliento (tu equipo se cura al volver a un lugar seguro) y puedes volver a hablarle y reintentarlo tantas veces como quieras. Ningún combate de la historia obliga a perder; si alguno lo hiciera en el futuro, tendría su propio guion.
 
 ## 5. Guía de estilo para los textos
 

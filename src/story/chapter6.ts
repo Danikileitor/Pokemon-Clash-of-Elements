@@ -121,10 +121,17 @@ export const GELIDA_WON: Script = [
 
 export const GELIDA_LOST: Script = [
   say('gelida', L(
-    'Has caído, pero el hielo también se agrieta antes de sostener un peso. Eso es lo que Articuno quiere ver. Pasa, y no mires atrás.',
-    'You have fallen, but ice also cracks before it bears a weight. That is what Articuno wishes to see. Go on, and do not look back.',
-  ), 'Happy'),
-  flag('articuno_trial_done'),
+    'Has caído, pero el hielo también se agrieta antes de sostener un peso. Todavía no: descansa y vuelve a hablarme cuando quieras otra prueba.',
+    'You have fallen, but ice also cracks before it bears a weight. Not yet: rest and speak to me again when you want another trial.',
+  ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const GELIDA_RETRY: Script = [
+  say('gelida', L(
+    'Otra vez sobre mi escarcha. El hielo recuerda a quien vuelve. ¡En guardia!',
+    'Once more upon my frost. Ice remembers those who return. On guard!',
+  ), 'Determined'),
 ];
 
 export const GELIDA_PASS: Script = [
@@ -196,10 +203,17 @@ export const ARTICUNO_WON: Script = [
 
 export const ARTICUNO_LOST: Script = [
   say('articuno', L(
-    'Has caído, pero el hielo se rompe para volver a formarse. Un Eco no se mide por cuánto aguanta, sino por cómo se levanta. Tómala, te la has ganado.',
-    'You have fallen, but ice breaks to form again. An Echo is not measured by how much it bears, but by how it rises. Take it, you have earned it.',
-  ), 'Happy'),
-  ...ARTICUNO_EMBER,
+    'Has caído, pero el hielo se rompe para volver a formarse. Aún no has aguantado mi frío: la Brasa no se da a quien no lo ha cruzado. Levántate y vuelve cuando estés listo.',
+    'You have fallen, but ice breaks to form again. You have not yet borne my cold: the Ember is not given to those who have not crossed it. Rise and return when you are ready.',
+  ), 'Determined'),
+];
+
+/** Al volver a hablar tras una derrota: sin repetir la presentación, directo al combate. */
+export const ARTICUNO_RETRY: Script = [
+  say('articuno', L(
+    'Vuelves a mi cumbre con el aliento helado. Eso ya es una respuesta. Combatamos otra vez.',
+    'You return to my summit with frozen breath. That is already an answer. Let us fight again.',
+  ), 'Determined'),
 ];
 
 export const ARTICUNO_AFTER: Script = [

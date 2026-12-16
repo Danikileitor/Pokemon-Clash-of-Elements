@@ -16,6 +16,7 @@ import {
   LUMEN_AGAIN,
   LUMEN_FIRST,
   LUMEN_LOST,
+  LUMEN_RETRY,
   LUMEN_WON,
 } from '@/story/chapter2';
 import {
@@ -23,12 +24,14 @@ import {
   ARTICUNO_FIRST,
   ARTICUNO_INTRO,
   ARTICUNO_LOST,
+  ARTICUNO_RETRY,
   ARTICUNO_WAIT,
   ARTICUNO_WON,
   CUMBRE_ARRIVAL,
   GELIDA_CHALLENGE,
   GELIDA_HINT,
   GELIDA_LOST,
+  GELIDA_RETRY,
   GELIDA_PASS,
   GELIDA_WON,
   GARRA_ESCARCHA,
@@ -45,11 +48,13 @@ import {
   ENTEI_FIRST,
   ENTEI_INTRO,
   ENTEI_LOST,
+  ENTEI_RETRY,
   ENTEI_WAIT,
   ENTEI_WON,
   FORJA_CHALLENGE,
   FORJA_HINT,
   FORJA_LOST,
+  FORJA_RETRY,
   FORJA_PASS,
   FORJA_WON,
   FUMAROLA_AGAIN,
@@ -62,6 +67,7 @@ import {
   ASCUA_CHALLENGE,
   ASCUA_HINT,
   ASCUA_LOST,
+  ASCUA_RETRY,
   ASCUA_PASS,
   ASCUA_WON,
   GARRA_ALBA,
@@ -75,6 +81,7 @@ import {
   MOLTRES_FIRST,
   MOLTRES_INTRO,
   MOLTRES_LOST,
+  MOLTRES_RETRY,
   MOLTRES_WAIT,
   MOLTRES_WON,
   SANCTUARY_ARRIVAL,
@@ -113,6 +120,7 @@ import {
   CIERZO_WAIT,
   CRESTA_CHALLENGE,
   CRESTA_LOST,
+  CRESTA_RETRY,
   CRESTA_PASS,
   CRESTA_TALK,
   CRESTA_WON,
@@ -232,7 +240,7 @@ export const ALDEA_NPCS: NpcDef[] = [
     facing: 2,
     when: () => true,
     talk: (f) => (f.lumen_duel_done ? LUMEN_AGAIN : LUMEN_FIRST),
-    duel: (f) => (f.lumen_duel_done ? null : { id: 'lumen', onWin: LUMEN_WON, onLose: LUMEN_LOST }),
+    duel: (f) => (f.lumen_duel_done ? null : { id: 'lumen', onWin: LUMEN_WON, onLose: LUMEN_LOST, retry: LUMEN_RETRY }),
   },
   {
     id: 'ardan-aldea',
@@ -314,7 +322,7 @@ export const VIGIAS_NPCS: NpcDef[] = [
     facing: 4,
     when: (f) => !f.vigias_trial_done,
     talk: (f) => (f.met_cierzo ? CRESTA_CHALLENGE : CRESTA_TALK),
-    duel: (f) => (f.met_cierzo && !f.vigias_trial_done ? { id: 'cresta', onWin: CRESTA_WON, onLose: CRESTA_LOST } : null),
+    duel: (f) => (f.met_cierzo && !f.vigias_trial_done ? { id: 'cresta', onWin: CRESTA_WON, onLose: CRESTA_LOST, retry: CRESTA_RETRY } : null),
   },
   { id: 'cresta-vigias', speciesId: 22, tx: 17, tz: 7, facing: 6, when: (f) => !!f.vigias_trial_done, talk: () => CRESTA_PASS },
 ];
@@ -360,7 +368,7 @@ export const SANTUARIO_ALBA_NPCS: NpcDef[] = [
     facing: 0,
     when: () => true,
     talk: (f) => (f.moltres_trial_done ? ASCUA_PASS : f.alba_braseros ? ASCUA_CHALLENGE : ASCUA_HINT),
-    duel: (f) => (f.alba_braseros && !f.moltres_trial_done ? { id: 'ascua', onWin: ASCUA_WON, onLose: ASCUA_LOST } : null),
+    duel: (f) => (f.alba_braseros && !f.moltres_trial_done ? { id: 'ascua', onWin: ASCUA_WON, onLose: ASCUA_LOST, retry: ASCUA_RETRY } : null),
   },
   {
     id: 'moltres',
@@ -372,7 +380,7 @@ export const SANTUARIO_ALBA_NPCS: NpcDef[] = [
     when: (f) => !!f.alba_braseros,
     talk: (f) => (f.moltres_duel_done ? MOLTRES_AFTER : f.moltres_trial_done ? MOLTRES_FIRST : MOLTRES_WAIT),
     duel: (f) =>
-      f.moltres_trial_done && !f.moltres_duel_done ? { id: 'moltres', onWin: MOLTRES_WON, onLose: MOLTRES_LOST, intro: MOLTRES_INTRO } : null,
+      f.moltres_trial_done && !f.moltres_duel_done ? { id: 'moltres', onWin: MOLTRES_WON, onLose: MOLTRES_LOST, retry: MOLTRES_RETRY, intro: MOLTRES_INTRO } : null,
   },
 ];
 
@@ -405,7 +413,7 @@ export const CALDERA_NPCS: NpcDef[] = [
     facing: 0,
     when: () => true,
     talk: (f) => (f.entei_trial_done ? FORJA_PASS : f.caldera_plataformas ? FORJA_CHALLENGE : FORJA_HINT),
-    duel: (f) => (f.caldera_plataformas && !f.entei_trial_done ? { id: 'forja', onWin: FORJA_WON, onLose: FORJA_LOST } : null),
+    duel: (f) => (f.caldera_plataformas && !f.entei_trial_done ? { id: 'forja', onWin: FORJA_WON, onLose: FORJA_LOST, retry: FORJA_RETRY } : null),
   },
   {
     id: 'entei',
@@ -417,7 +425,7 @@ export const CALDERA_NPCS: NpcDef[] = [
     when: (f) => !!f.caldera_plataformas,
     talk: (f) => (f.entei_duel_done ? ENTEI_AFTER : f.entei_trial_done ? ENTEI_FIRST : ENTEI_WAIT),
     duel: (f) =>
-      f.entei_trial_done && !f.entei_duel_done ? { id: 'entei', onWin: ENTEI_WON, onLose: ENTEI_LOST, intro: ENTEI_INTRO } : null,
+      f.entei_trial_done && !f.entei_duel_done ? { id: 'entei', onWin: ENTEI_WON, onLose: ENTEI_LOST, retry: ENTEI_RETRY, intro: ENTEI_INTRO } : null,
   },
 ];
 
@@ -460,7 +468,7 @@ export const CUMBRE_NPCS: NpcDef[] = [
     facing: 0,
     when: () => true,
     talk: (f) => (f.articuno_trial_done ? GELIDA_PASS : f.cumbre_hielo ? GELIDA_CHALLENGE : GELIDA_HINT),
-    duel: (f) => (f.cumbre_hielo && !f.articuno_trial_done ? { id: 'gelida', onWin: GELIDA_WON, onLose: GELIDA_LOST } : null),
+    duel: (f) => (f.cumbre_hielo && !f.articuno_trial_done ? { id: 'gelida', onWin: GELIDA_WON, onLose: GELIDA_LOST, retry: GELIDA_RETRY } : null),
   },
   {
     id: 'articuno',
@@ -472,7 +480,7 @@ export const CUMBRE_NPCS: NpcDef[] = [
     when: (f) => !!f.cumbre_hielo,
     talk: (f) => (f.articuno_duel_done ? ARTICUNO_AFTER : f.articuno_trial_done ? ARTICUNO_FIRST : ARTICUNO_WAIT),
     duel: (f) =>
-      f.articuno_trial_done && !f.articuno_duel_done ? { id: 'articuno', onWin: ARTICUNO_WON, onLose: ARTICUNO_LOST, intro: ARTICUNO_INTRO } : null,
+      f.articuno_trial_done && !f.articuno_duel_done ? { id: 'articuno', onWin: ARTICUNO_WON, onLose: ARTICUNO_LOST, retry: ARTICUNO_RETRY, intro: ARTICUNO_INTRO } : null,
   },
 ];
 
