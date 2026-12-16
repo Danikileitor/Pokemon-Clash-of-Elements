@@ -657,3 +657,38 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+-- Bloque 20 · Capítulo 9, Llanura de la Tormenta y Santuario del Rayo (v0.65.0): zonas cerradas sin la Brasa de Zapdos, pool salvaje, cofres y banderas.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; n integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter7_done":true}'::jsonb, zone_id = 'meadow' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'llanura'); r := r || E'llanura sin chapter8_done PERMITIDA (BAD)\n'; exception when others then r := r || E'llanura sin chapter8_done: rechazada ok\n'; end;
+  begin perform public.set_zone(mine, 'santuario_rayo'); r := r || E'santuario sin chapter8_done PERMITIDO (BAD)\n'; exception when others then r := r || E'santuario sin chapter8_done: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'rayo_postes'); r := r || E'prueba de los postes sin chapter8_done PERMITIDA (BAD)\n'; exception when others then r := r || E'prueba de los postes sin chapter8_done: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'met_pelusa'); r := r || E'Pelusa sin chapter8_done PERMITIDA (BAD)\n'; exception when others then r := r || E'Pelusa sin chapter8_done: rechazada ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"chapter7_done":true,"chapter8_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'llanura'); perform public.set_story_flag(mine, 'met_pelusa');
+  r := r || E'llanura y Pelusa con chapter8_done: ok\n';
+  begin perform public.open_chest(mine, 'rayo_cofre'); r := r || E'cofre del santuario desde la llanura PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre del santuario desde la llanura: rechazado ok\n'; end;
+  res := public.open_chest(mine, 'llanura_cofre'); r := r || 'cofre de la llanura: ' || res::text || E'\n';
+  begin perform public.open_chest(mine, 'llanura_cofre'); r := r || E'segunda apertura PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda apertura: rechazada ok\n'; end;
+  perform public.set_zone(mine, 'santuario_rayo'); perform public.set_story_flag(mine, 'rayo_postes');
+  r := r || E'santuario y prueba de los postes: ok\n';
+  res := public.open_chest(mine, 'rayo_cofre'); r := r || 'cofre del santuario: ' || res::text || E'\n';
+  reset role;
+  select count(*) into n from public.wild_zone_pools where zone_id = 'llanura' and types = array['electric','normal'];
+  r := r || 'pool de la llanura (1 esperado): ' || n || E'\n';
+  raise exception E'RESULT\n%', r;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------

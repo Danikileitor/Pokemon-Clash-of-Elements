@@ -22,6 +22,8 @@ export const ATLAS: Record<ZoneId, { x: number; y: number }> = {
   santuario_aurora: { x: 8, y: 9 },
   trueno: { x: 102, y: 41 },
   cumbre_tormenta: { x: 102, y: 25 },
+  llanura: { x: 60, y: 9 },
+  santuario_rayo: { x: 60, y: 25 },
 };
 
 export const ATLAS_SIZE = { width: 116, height: 76 };

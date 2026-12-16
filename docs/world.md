@@ -209,6 +209,16 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Cierre:** Zapdos entrega la Brasa y revela que era él quien llamaba al trueno: cien años gritando el nombre de Raikou. Pide decirle que el Cielo lo oye. `chapter8_done` abrirá la ruta del capítulo 9 (al este del Prado Albor).
 - **Duelos y derrota:** como en todos, solo ganar marca banderas y da la Brasa; al perder, Centella y Zapdos animan a volver y se puede reintentar.
 
+## 5o. Capítulo 9 en el código (1/2): la Llanura de la Tormenta y el Santuario del Rayo
+
+- **Zonas:** `llanura` (Llanura de la Tormenta: dunas y hierba seca con salvajes eléctricos y normales, niveles 26-29, clima arena; la casilla de duna da encuentros) y `santuario_rayo` (suelo de losa de piedra y rastro de ceniza, sin salvajes, lluvia). Las dos se abren con `chapter8_done`. El Prado Albor tiene una salida nueva al este (`prado-este`, tres casillas de la columna 27); cerrada con una frase del protagonista hasta la Brasa de Zapdos. La Llanura sale al oeste hacia el Prado y al sur hacia el santuario.
+- **Campamento:** Pelusa (Pachirisu, curandera, `met_pelusa`) en el claro de la Llanura. Es destino de viaje rápido. Garra no aparece en este capítulo.
+- **Prueba de los postes:** tres postes (`rayo_poste1`…`3`), **ordenados siguiendo la huella quemada del rayo** sobre la plaza: suroeste, este, noroeste. Un orden incorrecto los reinicia. Al encender el tercero se abre la doble verja del altar y se marca `rayo_postes`. Verificado: antes de resolver el Pokémon no cruza la verja, después sí.
+- **Cofres:** `llanura_cofre` (Llanura: 3 Superpociones y 3 materiales normales) y `rayo_cofre` (plaza: 1 Revivir y 4 materiales eléctricos).
+- **Banderas:** `met_pelusa` y `rayo_postes` (requisito `chapter8_done`).
+- **Guion:** `src/story/chapter9.ts` (por ahora Pelusa, el aviso del este y la escena de los postes; el Vigía, el duelo y Raikou llegan con el guion).
+- **Mapa del mundo:** `llanura` y `santuario_rayo` ocupan el hueco al norte del Paso, entre el Prado y la Senda del Trueno.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

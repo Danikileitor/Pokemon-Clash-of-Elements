@@ -3,13 +3,14 @@ import { PLATAFORMAS_SOLVED, SOUTH_BLOCKED } from '@/story/chapter5';
 import { HIELO_SOLVED, NORTH_BLOCKED } from '@/story/chapter6';
 import { COMPUERTAS_SOLVED, ORILLA_BLOCKED } from '@/story/chapter7';
 import { PARARRAYOS_SOLVED, TRUENO_BLOCKED } from '@/story/chapter8';
+import { LLANURA_BLOCKED, POSTES_SOLVED } from '@/story/chapter9';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, ORILLA_NPCS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, LLANURA, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SANTUARIO_RAYO, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta' | 'llanura' | 'santuario_rayo';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -113,6 +114,18 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         // La Brasa de Articuno abre el camino de las aguas.
         when: (f) => !!f.chapter6_done,
         blocked: ORILLA_BLOCKED,
+      },
+      {
+        id: 'prado-este',
+        tx0: 27,
+        tx1: 27,
+        tz0: 9,
+        tz1: 11,
+        to: 'llanura',
+        arrive: { tx: 2, tz: 10, direction: RIGHT },
+        // La Brasa de Zapdos abre el camino de la llanura.
+        when: (f) => !!f.chapter8_done,
+        blocked: LLANURA_BLOCKED,
       },
     ],
     wildLevels: { min: 3, max: 6 },
@@ -595,6 +608,68 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'chest', id: 'tormenta_cofre', tx: 20, tz: 15 },
     ],
     puzzles: { pararrayos: { flag: 'tormenta_pararrayos', onSolved: PARARRAYOS_SOLVED } },
+  },
+  llanura: {
+    id: 'llanura',
+    opensWith: 'chapter8_done',
+    name: L('Llanura de la Tormenta', 'Storm Plain'),
+    camp: { flag: 'met_pelusa', arrive: { tx: 14, tz: 14, direction: UP } },
+    weather: 'sand',
+    map: LLANURA,
+    npcs: LLANURA_NPCS,
+    triggers: [],
+    exits: [
+      {
+        id: 'llanura-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 9,
+        tz1: 11,
+        to: 'meadow',
+        arrive: { tx: 26, tz: 10, direction: LEFT },
+      },
+      {
+        id: 'llanura-sur',
+        tx0: 24,
+        tx1: 26,
+        tz0: 23,
+        tz1: 23,
+        to: 'santuario_rayo',
+        arrive: { tx: 12, tz: 19, direction: UP },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'llanura_cofre', tx: 28, tz: 20 }],
+    wildLevels: { min: 26, max: 29 },
+  },
+  santuario_rayo: {
+    id: 'santuario_rayo',
+    opensWith: 'chapter8_done',
+    name: L('Santuario del Rayo', 'Bolt Sanctuary'),
+    weather: 'rain',
+    map: SANTUARIO_RAYO,
+    npcs: SANTUARIO_RAYO_NPCS,
+    triggers: SANTUARIO_RAYO_TRIGGERS,
+    exits: [
+      {
+        id: 'rayo-sur',
+        tx0: 11,
+        tx1: 14,
+        tz0: 21,
+        tz1: 21,
+        to: 'llanura',
+        arrive: { tx: 25, tz: 21, direction: UP },
+      },
+    ],
+    // La prueba de los postes: tres postes que hay que encender siguiendo la huella quemada del rayo. Abre la verja del altar.
+    objects: [
+      { kind: 'switch', id: 'rayo_poste1', tx: 6, tz: 17, group: 'postes', order: 1, style: 'rod' },
+      { kind: 'switch', id: 'rayo_poste2', tx: 20, tz: 14, group: 'postes', order: 2, style: 'rod' },
+      { kind: 'switch', id: 'rayo_poste3', tx: 6, tz: 10, group: 'postes', order: 3, style: 'rod' },
+      { kind: 'gate', id: 'rayo_verja1', tx: 12, tz: 5, group: 'postes', open: 'stone' },
+      { kind: 'gate', id: 'rayo_verja2', tx: 13, tz: 5, group: 'postes', open: 'stone' },
+      { kind: 'chest', id: 'rayo_cofre', tx: 21, tz: 16 },
+    ],
+    puzzles: { postes: { flag: 'rayo_postes', onSolved: POSTES_SOLVED } },
   },
 };
 

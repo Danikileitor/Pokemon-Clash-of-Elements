@@ -115,7 +115,7 @@ describe('clima provocado sobre el clima base', () => {
 describe('zonas con clima', () => {
   it('cada zona tiene el clima que le toca y las demás no tienen clima', () => {
     // Se amplía al construir cada santuario (docs/world.md, §3)
-    const expected: Record<string, string> = { camino: 'snow', alba: 'sun', santuario_alba: 'sun', ceniza: 'sand', caldera: 'sun', escarcha: 'hail', cumbre_escarcha: 'snow', orilla: 'rain', trueno: 'rain', cumbre_tormenta: 'rain' };
+    const expected: Record<string, string> = { camino: 'snow', alba: 'sun', santuario_alba: 'sun', ceniza: 'sand', caldera: 'sun', escarcha: 'hail', cumbre_escarcha: 'snow', orilla: 'rain', trueno: 'rain', cumbre_tormenta: 'rain', llanura: 'sand', santuario_rayo: 'rain' };
     for (const [id, z] of Object.entries(ZONES)) expect(z.weather, id).toBe(expected[id]);
   });
 });

@@ -42,6 +42,7 @@ import {
   NIVEA_FIRST,
   NIVEA_HEALED,
 } from '@/story/chapter6';
+import { PELUSA_AGAIN, PELUSA_FAILED, PELUSA_FINE, PELUSA_FIRST, PELUSA_HEALED } from '@/story/chapter9';
 import {
   CENTELLA_CHALLENGE,
   CENTELLA_HINT,
@@ -632,3 +633,21 @@ export const CUMBRE_TORMENTA_TRIGGERS: TriggerDef[] = [
   // Al pisar la meseta por primera vez, Centella sale al paso
   { id: 'tormenta-llegada', tx0: 4, tx1: 19, tz0: 16, tz1: 18, when: (f) => !f.met_centella, script: TORMENTA_ARRIVAL },
 ];
+
+/** Personajes de la Llanura de la Tormenta. */
+export const LLANURA_NPCS: NpcDef[] = [
+  {
+    id: 'pelusa',
+    speciesId: 417, // Pachirisu
+    tx: 14,
+    tz: 13,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.met_pelusa ? PELUSA_AGAIN : PELUSA_FIRST),
+    heals: { healed: PELUSA_HEALED, fine: PELUSA_FINE, failed: PELUSA_FAILED },
+  },
+];
+
+/** Personajes del Santuario del Rayo (el Vigía y Raikou llegan con el guion del capítulo). */
+export const SANTUARIO_RAYO_NPCS: NpcDef[] = [];
+export const SANTUARIO_RAYO_TRIGGERS: TriggerDef[] = [];
