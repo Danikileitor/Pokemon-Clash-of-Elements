@@ -2,13 +2,14 @@ import { BRASEROS_SOLVED, WEST_BLOCKED } from '@/story/chapter4';
 import { PLATAFORMAS_SOLVED, SOUTH_BLOCKED } from '@/story/chapter5';
 import { HIELO_SOLVED, NORTH_BLOCKED } from '@/story/chapter6';
 import { COMPUERTAS_SOLVED, ORILLA_BLOCKED } from '@/story/chapter7';
+import { PARARRAYOS_SOLVED, TRUENO_BLOCKED } from '@/story/chapter8';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, ESCARCHA, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, ORILLA_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, ORILLA_NPCS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -267,6 +268,18 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         when: (f) => !!f.chapter5_done,
         blocked: NORTH_BLOCKED,
       },
+      {
+        id: 'vigias-este',
+        tx0: 28,
+        tx1: 28,
+        tz0: 11,
+        tz1: 13,
+        to: 'trueno',
+        arrive: { tx: 2, tz: 12, direction: RIGHT },
+        // La Brasa de Suicune abre el camino del trueno.
+        when: (f) => !!f.chapter7_done,
+        blocked: TRUENO_BLOCKED,
+      },
     ],
     // Sin `wildLevels`: el pueblo no tiene encuentros salvajes (todo su suelo es de piedra).
   },
@@ -519,6 +532,69 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'chest', id: 'aurora_cofre', tx: 20, tz: 17 },
     ],
     puzzles: { compuertas: { flag: 'aurora_compuertas', onSolved: COMPUERTAS_SOLVED } },
+  },
+  trueno: {
+    id: 'trueno',
+    opensWith: 'chapter7_done',
+    name: L('Senda del Trueno', 'Thunder Trail'),
+    camp: { flag: 'met_faro', arrive: { tx: 11, tz: 15, direction: UP } },
+    weather: 'rain',
+    map: TRUENO,
+    npcs: TRUENO_NPCS,
+    triggers: [],
+    exits: [
+      {
+        id: 'trueno-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 11,
+        tz1: 13,
+        to: 'vigias',
+        arrive: { tx: 27, tz: 12, direction: LEFT },
+      },
+      {
+        id: 'trueno-norte',
+        tx0: 22,
+        tx1: 24,
+        tz0: 0,
+        tz1: 0,
+        to: 'cumbre_tormenta',
+        arrive: { tx: 11, tz: 19, direction: UP },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'trueno_cofre', tx: 25, tz: 18 }],
+    wildLevels: { min: 23, max: 26 },
+  },
+  cumbre_tormenta: {
+    id: 'cumbre_tormenta',
+    opensWith: 'chapter7_done',
+    name: L('Cumbre de la Tormenta', 'Storm Summit'),
+    weather: 'rain',
+    map: CUMBRE_TORMENTA,
+    npcs: CUMBRE_TORMENTA_NPCS,
+    triggers: CUMBRE_TORMENTA_TRIGGERS,
+    exits: [
+      {
+        id: 'tormenta-sur',
+        tx0: 10,
+        tx1: 13,
+        tz0: 21,
+        tz1: 21,
+        to: 'trueno',
+        arrive: { tx: 23, tz: 2, direction: DOWN },
+      },
+    ],
+    // La prueba de los pararrayos: cuatro pararrayos que hay que conectar en zigzag, de abajo arriba. Abre la verja del altar.
+    objects: [
+      { kind: 'switch', id: 'tormenta_rayo1', tx: 5, tz: 16, group: 'pararrayos', order: 1, style: 'rod' },
+      { kind: 'switch', id: 'tormenta_rayo2', tx: 18, tz: 16, group: 'pararrayos', order: 2, style: 'rod' },
+      { kind: 'switch', id: 'tormenta_rayo3', tx: 5, tz: 9, group: 'pararrayos', order: 3, style: 'rod' },
+      { kind: 'switch', id: 'tormenta_rayo4', tx: 18, tz: 9, group: 'pararrayos', order: 4, style: 'rod' },
+      { kind: 'gate', id: 'tormenta_verja1', tx: 11, tz: 5, group: 'pararrayos', open: 'stone' },
+      { kind: 'gate', id: 'tormenta_verja2', tx: 12, tz: 5, group: 'pararrayos', open: 'stone' },
+      { kind: 'chest', id: 'tormenta_cofre', tx: 20, tz: 15 },
+    ],
+    puzzles: { pararrayos: { flag: 'tormenta_pararrayos', onSolved: PARARRAYOS_SOLVED } },
   },
 };
 

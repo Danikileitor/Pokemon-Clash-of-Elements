@@ -598,3 +598,36 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 18 · Capítulo 8, Senda del Trueno y Cumbre de la Tormenta (v0.63.0): zonas cerradas sin la Brasa de Suicune, pool salvaje, cofres y banderas.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; n integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter6_done":true}'::jsonb, zone_id = 'vigias' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'trueno'); r := r || E'senda sin chapter7_done PERMITIDA (BAD)\n'; exception when others then r := r || E'senda sin chapter7_done: rechazada ok\n'; end;
+  begin perform public.set_zone(mine, 'cumbre_tormenta'); r := r || E'cumbre sin chapter7_done PERMITIDA (BAD)\n'; exception when others then r := r || E'cumbre sin chapter7_done: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'tormenta_pararrayos'); r := r || E'prueba de los pararrayos sin chapter7_done PERMITIDA (BAD)\n'; exception when others then r := r || E'prueba de los pararrayos sin chapter7_done: rechazada ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"chapter6_done":true,"chapter7_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'trueno'); perform public.set_story_flag(mine, 'met_faro'); perform public.set_story_flag(mine, 'met_garra_trueno');
+  r := r || E'senda, Faro y Garra con chapter7_done: ok\n';
+  begin perform public.open_chest(mine, 'tormenta_cofre'); r := r || E'cofre de la cumbre desde la senda PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre de la cumbre desde la senda: rechazado ok\n'; end;
+  res := public.open_chest(mine, 'trueno_cofre'); r := r || 'cofre de la senda: ' || res::text || E'\n';
+  begin perform public.open_chest(mine, 'trueno_cofre'); r := r || E'segunda apertura PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda apertura: rechazada ok\n'; end;
+  perform public.set_zone(mine, 'cumbre_tormenta'); perform public.set_story_flag(mine, 'tormenta_pararrayos');
+  r := r || E'cumbre y prueba de los pararrayos: ok\n';
+  reset role;
+  select count(*) into n from public.wild_zone_pools where zone_id = 'trueno' and types = array['electric','flying'];
+  r := r || 'pool de la senda (1 esperado): ' || n || E'\n';
+  raise exception E'RESULT\n%', r;
+end $$;

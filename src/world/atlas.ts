@@ -20,9 +20,11 @@ export const ATLAS: Record<ZoneId, { x: number; y: number }> = {
   cumbre_escarcha: { x: 86, y: 9 },
   orilla: { x: 24, y: 9 },
   santuario_aurora: { x: 8, y: 9 },
+  trueno: { x: 102, y: 41 },
+  cumbre_tormenta: { x: 102, y: 25 },
 };
 
-export const ATLAS_SIZE = { width: 100, height: 76 };
+export const ATLAS_SIZE = { width: 116, height: 76 };
 
 /** ¿Se ve esta zona en el mapa? La de partida y las que ya están abiertas. */
 export function discovered(zone: ZoneId, flags: Flags, current: ZoneId): boolean {

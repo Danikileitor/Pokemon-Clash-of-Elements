@@ -79,6 +79,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Ascua** | Talonflame | Vigía del Alba, enviada por Cierzo a guardar la puerta de Moltres. Orgullosa y directa: «la llama no se pide: se enciende». |
 | **Gélida** | Glalie | Vigía de la Escarcha, enviada por Cierzo a guardar la puerta de Articuno. Fría y exacta: «el hielo no miente: devuelve lo que le das». |
 | **Nívea** | Lapras | Curandera de la Senda de Escarcha. Serena y envolvente: «aquí el frío no hiere: guarda». |
+| **Faro** | Ampharos | Curandero de la Senda del Trueno. Cálido y luminoso: «cuando el trueno rueda sin nubes, yo enciendo la cola». |
 | **Cala** | Kingdra | Vigía de la Aurora, enviada por Ardan a guardar la puerta de Suicune. Quieta y paciente: «el agua no se empuja: se deja ir». |
 | **Marea** | Vaporeon | Curandera de la Orilla de la Aurora. Juguetona y calmada: «aquí la lluvia no cae, regresa». |
 | **Forja** | Magmar | Guardiana de la Caldera de Entei. Seca y de oficio: «el hierro no se queja del fuego: se deja dar forma». |
@@ -143,7 +144,8 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 `met_heliana`, `met_garra_alba`, `met_ascua`, `alba_braseros`, `moltres_trial_done`, `moltres_duel_done`, `ember_moltres`, `chapter4_done`,
 `met_fumarola`, `met_forja`, `caldera_plataformas`, `entei_trial_done`, `entei_duel_done`, `ember_entei`, `chapter5_done`,
 `met_nivea`, `met_garra_escarcha`, `cumbre_hielo`, `met_gelida`, `articuno_trial_done`, `articuno_duel_done`, `ember_articuno`, `chapter6_done`,
-`met_marea`, `aurora_compuertas`, `met_cala`, `suicune_trial_done`, `suicune_duel_done`, `ember_suicune`, `chapter7_done`.
+`met_marea`, `aurora_compuertas`, `met_cala`, `suicune_trial_done`, `suicune_duel_done`, `ember_suicune`, `chapter7_done`,
+`met_faro`, `met_garra_trueno`, `tormenta_pararrayos`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 

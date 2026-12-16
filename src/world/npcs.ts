@@ -42,6 +42,7 @@ import {
   NIVEA_FIRST,
   NIVEA_HEALED,
 } from '@/story/chapter6';
+import { FARO_AGAIN, FARO_FAILED, FARO_FINE, FARO_FIRST, FARO_HEALED, GARRA_TRUENO, GARRA_TRUENO_AGAIN } from '@/story/chapter8';
 import {
   AURORA_ARRIVAL,
   CALA_CHALLENGE,
@@ -554,3 +555,31 @@ export const SANTUARIO_AURORA_TRIGGERS: TriggerDef[] = [
   // Al pisar la plaza por primera vez, Cala sale al paso
   { id: 'aurora-llegada', tx0: 4, tx1: 19, tz0: 16, tz1: 18, when: (f) => !f.met_cala, script: AURORA_ARRIVAL },
 ];
+
+/** Personajes de la Senda del Trueno. */
+export const TRUENO_NPCS: NpcDef[] = [
+  {
+    id: 'faro',
+    speciesId: 181, // Ampharos
+    tx: 11,
+    tz: 14,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.met_faro ? FARO_AGAIN : FARO_FIRST),
+    heals: { healed: FARO_HEALED, fine: FARO_FINE, failed: FARO_FAILED },
+  },
+  {
+    id: 'garra-trueno',
+    speciesId: 52, // Meowth
+    tx: 13,
+    tz: 14,
+    facing: 6,
+    when: () => true,
+    talk: (f) => (f.met_garra_trueno ? GARRA_TRUENO_AGAIN : GARRA_TRUENO),
+    opensShop: true,
+  },
+];
+
+/** Personajes de la Cumbre de la Tormenta (el Vigía y Zapdos llegan con el guion del capítulo). */
+export const CUMBRE_TORMENTA_NPCS: NpcDef[] = [];
+export const CUMBRE_TORMENTA_TRIGGERS: TriggerDef[] = [];

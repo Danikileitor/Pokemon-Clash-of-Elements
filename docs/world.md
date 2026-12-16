@@ -191,6 +191,16 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Cierre:** Suicune entrega la Brasa y avisa del trueno que rueda al este del Paso de los Vigías, hacia Zapdos. `chapter7_done` abrirá la ruta del capítulo 8.
 - **Duelos y derrota:** como en todos, solo ganar marca banderas y da la Brasa; al perder, Cala y Suicune animan a volver y se puede reintentar.
 
+## 5m. Capítulo 8 en el código (1/2): la Senda del Trueno y la Cumbre de la Tormenta
+
+- **Zonas:** `trueno` (Senda del Trueno: hierba, estanques y arboledas con salvajes eléctricos y voladores, niveles 23-26, clima lluvia) y `cumbre_tormenta` (suelo de losa de piedra, sin salvajes, lluvia). Las dos se abren con `chapter7_done`. El Paso de los Vigías tiene una salida nueva al este (`vigias-este`, tres casillas de la columna 28); cerrada con una frase del protagonista hasta la Brasa de Suicune. La Senda sale al oeste hacia el Paso y al norte hacia la cumbre.
+- **Campamento:** Faro (Ampharos, curandero, `met_faro`) y Garra (tienda, `met_garra_trueno`) junto al camino de la Senda. Faro es destino de viaje rápido.
+- **Prueba de los pararrayos:** cuatro pararrayos (`tormenta_rayo1`…`4`) en las cuatro esquinas de la meseta, **ordenados en zigzag de abajo arriba** (suroeste, sureste, noroeste, noreste). Un orden incorrecto los reinicia. Al conectar el cuarto se abre la doble verja del altar y se marca `tormenta_pararrayos`. Verificado: antes de resolver el Pokémon no cruza la verja, después sí.
+- **Cofres:** `trueno_cofre` (Senda: 3 Superpociones y 3 materiales eléctricos) y `tormenta_cofre` (meseta: 2 Curas Totales y 4 materiales eléctricos).
+- **Banderas:** `met_faro`, `met_garra_trueno` y `tormenta_pararrayos` (requisito `chapter7_done`).
+- **Guion:** `src/story/chapter8.ts` (por ahora Faro, Garra, el aviso del este y la escena de los pararrayos; el Vigía, el duelo y Zapdos llegan con el guion).
+- **Mapa del mundo:** el lienzo del atlas se ensanchó de 100 a 116 para dar sitio a la Senda y la cumbre, al este del Paso.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.

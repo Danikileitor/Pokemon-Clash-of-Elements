@@ -100,6 +100,7 @@ export const SETTING_DEFS: SettingDef[] = [
   ...zoneLevels('ceniza', { es: 'Ruta de la Ceniza', en: 'Ash Road' }, 14, 17),
   ...zoneLevels('escarcha', { es: 'Senda de Escarcha', en: 'Frost Trail' }, 17, 20),
   ...zoneLevels('orilla', { es: 'Orilla de la Aurora', en: 'Dawnshore' }, 20, 23),
+  ...zoneLevels('trueno', { es: 'Senda del Trueno', en: 'Thunder Trail' }, 23, 26),
 ];
 
 export const SETTING_GROUPS: SettingGroup[] = ['combat', 'economy', 'friendship', 'world', 'zones'];
