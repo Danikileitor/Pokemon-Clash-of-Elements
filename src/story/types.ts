@@ -10,7 +10,7 @@ export interface Text {
 export const L = (es: string, en: string): Text => ({ es, en });
 
 /** Quién habla: `narrator` es La Voz (sin retrato) y `hero` el protagonista. */
-export type SpeakerId = 'narrator' | 'hero' | 'aska' | 'boreal' | 'lumen' | 'brasa' | 'garra' | 'savia' | 'ardan' | 'ambar' | 'cenizo' | 'chispa' | 'entei' | 'cefira' | 'nimbo' | 'cresta' | 'cierzo' | 'articuno' | 'heliana' | 'ascua' | 'moltres' | 'fumarola' | 'forja' | 'nivea';
+export type SpeakerId = 'narrator' | 'hero' | 'aska' | 'boreal' | 'lumen' | 'brasa' | 'garra' | 'savia' | 'ardan' | 'ambar' | 'cenizo' | 'chispa' | 'entei' | 'cefira' | 'nimbo' | 'cresta' | 'cierzo' | 'articuno' | 'heliana' | 'ascua' | 'moltres' | 'fumarola' | 'forja' | 'nivea' | 'gelida';
 
 /** Una pieza de un guion. */
 export type Step =

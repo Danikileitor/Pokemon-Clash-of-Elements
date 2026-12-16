@@ -484,3 +484,29 @@ begin
   r := r || 'pool de la senda (1 esperado): ' || n || E'\n';
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 14 · Capítulo 6, historia (v0.59.0): la cadena de banderas no se puede saltar y el duelo de Articuno lleva sus datos de jefe.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter4_done":true,"chapter5_done":true}'::jsonb, zone_id = 'cumbre_escarcha' where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'articuno_trial_done'); r := r || E'prueba sin rueda ni Gélida PERMITIDA (BAD)\n'; exception when others then r := r || E'prueba sin rueda ni Gélida: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'ember_articuno'); r := r || E'Brasa sin combate PERMITIDA (BAD)\n'; exception when others then r := r || E'Brasa sin combate: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'chapter6_done'); r := r || E'capítulo 6 sin Brasa PERMITIDO (BAD)\n'; exception when others then r := r || E'capítulo 6 sin Brasa: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'met_gelida'); perform public.set_story_flag(mine, 'cumbre_hielo'); perform public.set_story_flag(mine, 'articuno_trial_done');
+  r := r || E'cadena hasta la prueba: ok\n';
+  tk := public.start_duel(mine, 'articuno'); r := r || 'duelo de Articuno: ' || (tk->'enemies')::text || E'\n';
+  perform public.set_story_flag(mine, 'articuno_duel_done'); perform public.set_story_flag(mine, 'ember_articuno'); perform public.set_story_flag(mine, 'chapter6_done');
+  r := r || E'cadena hasta el final del capítulo: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

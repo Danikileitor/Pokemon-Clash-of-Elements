@@ -77,6 +77,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Cierzo** | Skarmory | Alto Vigía del Paso. Austero, de frases cortas y secas. Cien años esperando que el cielo responda: «no te pido que ganes; te pido que no te quiebres». |
 | **Heliana** | Sunflora | Curandera del campamento del Alba. Cálida y luminosa: «el sol llega primero a este risco y se queda a dormir en mis pétalos». |
 | **Ascua** | Talonflame | Vigía del Alba, enviada por Cierzo a guardar la puerta de Moltres. Orgullosa y directa: «la llama no se pide: se enciende». |
+| **Gélida** | Glalie | Vigía de la Escarcha, enviada por Cierzo a guardar la puerta de Articuno. Fría y exacta: «el hielo no miente: devuelve lo que le das». |
 | **Nívea** | Lapras | Curandera de la Senda de Escarcha. Serena y envolvente: «aquí el frío no hiere: guarda». |
 | **Forja** | Magmar | Guardiana de la Caldera de Entei. Seca y de oficio: «el hierro no se queja del fuego: se deja dar forma». |
 | **Fumarola** | Magcargo | Curandera de la Ruta de la Ceniza. Lenta y cálida como la lava que lleva dentro: «lo que arde despacio dura más». |
@@ -139,7 +140,7 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 `met_garra_vigias`, `met_cefira`, `vigias_arrived`, `met_cierzo`, `vigias_trial_done`, `mirador_done`, `chapter3_done`,
 `met_heliana`, `met_garra_alba`, `met_ascua`, `alba_braseros`, `moltres_trial_done`, `moltres_duel_done`, `ember_moltres`, `chapter4_done`,
 `met_fumarola`, `met_forja`, `caldera_plataformas`, `entei_trial_done`, `entei_duel_done`, `ember_entei`, `chapter5_done`,
-`met_nivea`, `met_garra_escarcha`, `cumbre_hielo`.
+`met_nivea`, `met_garra_escarcha`, `cumbre_hielo`, `met_gelida`, `articuno_trial_done`, `articuno_duel_done`, `ember_articuno`, `chapter6_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -178,6 +179,17 @@ Segundo santuario del Acto II. Se abre al acabar el capítulo 4 (salida sur de l
 4. **Forja.** Pide un último compás: un duelo (Magmar nivel 17 y Graveler nivel 18, sin huida ni reclutamiento). Ganes o pierdas, te deja subir.
 5. **Entei.** Huele en el Eco a Aska, a Ardan y, debajo, al Alba. Al oír que Moltres aún lo oye, reconoce un siglo de silencio: «somos dos orgullos con la misma llama». Combate de Guardián (Entei nivel 22; Fuego sagrado, Velocidad extrema, Roca afilada y Triturar; habilidad Presión; Baya Aranja; sol permanente). Ganes o pierdas, entrega la **Brasa de la Caldera**: «la tierra no olvida, pero a veces necesita que alguien le recuerde que aún la escuchan».
 6. **Cierre.** Entei pide decirle a Moltres que la ha oído y apunta al norte, más allá del Mirador, hacia la Escarcha Eterna. La Voz: una nieve fina cae sin una sola nube sobre el Paso. Segunda Brasa, cuatro por encender. Se abre el capítulo 6.
+
+## 4f. Capítulo 6 — «La Escarcha que Escucha» (guion de escenas)
+
+Tercer santuario del Acto II. Se abre al acabar el capítulo 5 (salida norte del Mirador del Paso de los Vigías).
+
+1. **La Senda de Escarcha.** Nieve, pinos y granizo con salvajes de hielo y voladores. **Nívea** cura en su claro tibio: «aquí el frío no hiere: guarda». **Garra** reaparece una vez más con su tienda.
+2. **La cumbre.** La Voz presenta una losa de hielo azul bajo un cielo que nieva sin nubes. **Gélida** explica el hielo: «si corres, resbalas; si te detienes, te hundes». Hay que llegar deslizándose a la rueda de la isla del centro.
+3. **La rueda.** Al girarla, la doble verja del norte se abre y Articuno se ve en el altar, pero no recibe a nadie sin permiso de su Vigía.
+4. **Gélida.** Pide un último compás: un duelo (Sneasel nivel 19 y Glalie nivel 20, sin huida ni reclutamiento).
+5. **Articuno.** Ya oyó al Eco en el Mirador. Reconoce que miraba desde arriba y creía que mirar era escuchar: «yo, que veía cada grieta antes de que se abriera, nunca bajé a decir una palabra para cerrarla». Combate de Guardián (Articuno nivel 26; Rayo hielo, Ventisca, Tajo aéreo y Respiro; habilidad Presión; Restos; nieve permanente). Entrega la **Brasa de la Escarcha**: «el frío no es lo contrario del fuego: es su memoria».
+6. **Cierre.** Articuno pide decirle a Suicune que la Escarcha la oye. La Voz: una aurora verde y violeta se enciende al oeste del Prado Albor sin que haya anochecido. Tercera Brasa, tres por encender. Se abre el capítulo 7.
 
 ## 5. Guía de estilo para los textos
 

@@ -1,4 +1,4 @@
-import { flag, L, say, type Script } from './types.ts';
+import { ember, flag, L, say, type Script } from './types.ts';
 
 /** Capítulo 6 · Articuno: la Senda de Escarcha y la Cumbre de Escarcha. */
 
@@ -63,4 +63,148 @@ export const NORTH_BLOCKED: Script = [
     'Al norte del Mirador el aire brilla como cristal, pero una escarcha espesa cierra el camino. Antes debo oír a Entei.',
     'To the north of the Lookout the air glitters like crystal, but a thick frost seals the road. I must hear Entei first.',
   ), 'Worried'),
+];
+
+// ---------------------------------------------------------------------------------------------------------------
+// La Cumbre de Escarcha: Gélida (la Vigía), la prueba del hielo y Articuno
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Al pisar la orilla sur por primera vez. La Voz presenta la cumbre y Gélida explica la rueda. */
+export const CUMBRE_ARRIVAL: Script = [
+  say('narrator', L(
+    'La Cumbre de Escarcha es una sola losa de hielo azul bajo un cielo que nieva sin nubes. En el centro, sobre una isla de piedra, una rueda de escarcha espera; más allá, tras una doble verja, algo muy antiguo se mantiene inmóvil.',
+    'Frost Summit is a single slab of blue ice beneath a sky that snows without clouds. At the centre, upon an island of stone, a wheel of frost waits; beyond it, behind a double gate, something very ancient stands motionless.',
+  )),
+  say('gelida', L(
+    'Alto, Eco. Soy Gélida, Vigía de la Escarcha. Cierzo me envió a guardar la puerta de Articuno hasta que alguien cruce el hielo.',
+    'Halt, Echo. I am Rime, Watcher of the Frost. Gale sent me to guard Articuno\'s door until someone crosses the ice.',
+  ), 'Determined'),
+  say('gelida', L(
+    'El hielo no miente: devuelve lo que le das. Si corres, resbalas; si te detienes, te hundes. Déjate llevar, usa las rocas para frenar y llega a la isla del centro. Allí hay una rueda: gírala y la verja se abrirá.',
+    'Ice does not lie: it gives back what you give it. If you run, you slip; if you stop, you sink. Let yourself be carried, use the rocks to brake and reach the island at the centre. There is a wheel there: turn it and the gate will open.',
+  )),
+  say('hero', L('Resbalar, frenar contra las rocas, llegar al centro.', 'Slide, brake against the rocks, reach the centre.'), 'Determined'),
+  flag('met_gelida'),
+];
+
+/** Gélida, antes de que gires la rueda. */
+export const GELIDA_HINT: Script = [
+  say('gelida', L(
+    'La rueda está en la isla del centro. Las rocas del hielo sirven para frenar: aprovéchalas.',
+    'The wheel is on the island at the centre. The rocks on the ice are for braking: use them.',
+  )),
+];
+
+/** Al girar la rueda del centro. */
+export const HIELO_SOLVED: Script = [
+  say('narrator', L(
+    'La rueda gira con un chasquido de cristal. Un temblor recorre el hielo de un extremo a otro y la doble verja del norte se abre despacio, sin una queja. Detrás, el aire brilla.',
+    'The wheel turns with a crack of crystal. A tremor runs across the ice from end to end and the double gate to the north opens slowly, without a complaint. Behind it, the air glitters.',
+  )),
+];
+
+/** Con la verja abierta, Gélida pide un último compás antes de dejarte pasar. */
+export const GELIDA_CHALLENGE: Script = [
+  say('gelida', L(
+    'Cruzaste el hielo sin romperte. Bien. Pero Articuno no recibe a quien no ha pisado mi escarcha. Enséñame cómo luchas.',
+    'You crossed the ice without breaking. Good. But Articuno does not receive those who have not stepped on my frost. Show me how you fight.',
+  ), 'Determined'),
+];
+
+export const GELIDA_WON: Script = [
+  say('gelida', L(
+    'Luchas como el hielo: callado y firme. Pasa, Articuno te espera. Y no tengas prisa por hablar.',
+    'You fight like ice: quiet and firm. Go on, Articuno awaits you. And do not be in a hurry to speak.',
+  ), 'Happy'),
+  flag('articuno_trial_done'),
+];
+
+export const GELIDA_LOST: Script = [
+  say('gelida', L(
+    'Has caído, pero el hielo también se agrieta antes de sostener un peso. Eso es lo que Articuno quiere ver. Pasa, y no mires atrás.',
+    'You have fallen, but ice also cracks before it bears a weight. That is what Articuno wishes to see. Go on, and do not look back.',
+  ), 'Happy'),
+  flag('articuno_trial_done'),
+];
+
+export const GELIDA_PASS: Script = [
+  say('gelida', L('Articuno te espera en el altar. Que el hielo te sostenga.', 'Articuno awaits at the altar. May the ice hold you.'), 'Happy'),
+];
+
+/** Articuno, en su altar. Si aún no has pasado por Gélida, no te recibe. */
+export const ARTICUNO_WAIT: Script = [
+  say('narrator', L(
+    'Un ojo del color del cielo helado se abre sobre el altar, pero Articuno no se mueve. Antes debe hablar su Vigía.',
+    'An eye the colour of frozen sky opens upon the altar, but Articuno does not move. Its Watcher must speak first.',
+  )),
+];
+
+export const ARTICUNO_FIRST: Script = [
+  say('narrator', L(
+    'La nieve se detiene en el aire. Sobre el altar, un ave de plumas de cristal despliega unas alas tan largas que cubren la cumbre. Es Articuno, la Escarcha Eterna.',
+    'The snow stops in the air. Upon the altar, a bird with feathers of crystal spreads wings so long they cover the summit. It is Articuno, the Eternal Frost.',
+  )),
+  say('articuno', L(
+    'Eco. Ya te oí en el Mirador, y desde entonces la nieve cae sin cielo. Cruzaste mi hielo y pasaste por Gélida. Traes en las plumas el olor del Alba y de la Caldera.',
+    'Echo. I heard you at the Lookout, and since then snow has fallen without sky. You crossed my ice and passed Rime. You carry in your feathers the scent of the Dawn and the Caldera.',
+  )),
+  say('hero', L(
+    'Moltres y Entei se han oído. Les dije que tú también escuchas.',
+    'Moltres and Entei have heard each other. I told them you listen too.',
+  ), 'Determined'),
+  say('articuno', L(
+    'Que se han oído... Durante un siglo observé el mundo desde arriba y creí que mirar era escuchar. No lo es. Yo, que veía cada grieta antes de que se abriera, nunca bajé a decir una palabra para cerrarla.',
+    'That they have heard each other... For a century I watched the world from above and believed that looking was listening. It is not. I, who saw every crack before it opened, never came down to say a word to close it.',
+  )),
+  say('articuno', L(
+    'No te creeré por lo que dices: te creeré por lo que resistes. El frío no se discute: se atraviesa. Combate conmigo.',
+    'I will not believe you for what you say: I will believe you for what you endure. Cold is not argued with: it is crossed. Fight me.',
+  ), 'Determined'),
+];
+
+export const ARTICUNO_INTRO = L(
+  'Articuno bate las alas y la cumbre entera se cubre de escarcha.',
+  'Articuno beats its wings and the whole summit is covered in frost.',
+);
+
+/** Tras el combate: la Brasa y el cierre del capítulo. Ganes o pierdas, la historia sigue. */
+const ARTICUNO_EMBER: Script = [
+  flag('articuno_duel_done'),
+  ember('articuno'),
+  say('articuno', L(
+    'Esta Brasa nace de mi hielo más hondo: no quema, pero no se apaga. Llévala contigo. El frío no es lo contrario del fuego: es su memoria.',
+    'This Ember is born of my deepest ice: it does not burn, but it does not go out. Carry it with you. Cold is not the opposite of fire: it is its memory.',
+  )),
+  say('articuno', L(
+    'Dile a Suicune que la Escarcha la oye. Al oeste del Prado, donde el agua se vuelve aurora, ella espera desde hace tanto como yo. Si me oye a mí, volverá a hablar.',
+    'Tell Suicune the Frost hears her. West of the Meadow, where the water turns to aurora, she has waited as long as I have. If she hears me, she will speak again.',
+  )),
+  say('narrator', L(
+    'Muy lejos, al oeste del Prado Albor, una aurora verde y violeta se enciende sobre el mar sin que haya anochecido. Tercera Brasa, tres por encender.',
+    'Far away, west of Dawn Meadow, a green and violet aurora kindles above the sea though night has not fallen. Third Ember, three still to kindle.',
+  )),
+  flag('chapter6_done'),
+];
+
+export const ARTICUNO_WON: Script = [
+  say('articuno', L(
+    'Has aguantado mi frío y no te has quebrado. Hacía un siglo que nadie subía a oírme con el aliento helado.',
+    'You have borne my cold and not broken. It has been a century since anyone climbed to hear me with frozen breath.',
+  ), 'Happy'),
+  ...ARTICUNO_EMBER,
+];
+
+export const ARTICUNO_LOST: Script = [
+  say('articuno', L(
+    'Has caído, pero el hielo se rompe para volver a formarse. Un Eco no se mide por cuánto aguanta, sino por cómo se levanta. Tómala, te la has ganado.',
+    'You have fallen, but ice breaks to form again. An Echo is not measured by how much it bears, but by how it rises. Take it, you have earned it.',
+  ), 'Happy'),
+  ...ARTICUNO_EMBER,
+];
+
+export const ARTICUNO_AFTER: Script = [
+  say('articuno', L(
+    'Ve, Eco. Cuando el agua te hable, recuerda que el hielo y la aurora son la misma lágrima vista a distinta hora.',
+    'Go, Echo. When the water speaks to you, remember that ice and aurora are the same tear seen at a different hour.',
+  ), 'Happy'),
 ];

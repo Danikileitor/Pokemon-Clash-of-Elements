@@ -162,8 +162,15 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Prueba del hielo:** la cumbre es un campo de hielo resbaladizo (el Pokémon desliza con inercia) con rocas que frenan y una isla de piedra en el centro con la rueda (`cumbre_rueda`). Girarla marca `cumbre_hielo` y abre la doble verja del altar.
 - **Cofres:** `escarcha_cofre` (Senda: 3 Superpociones y 3 materiales de hielo) y `cumbre_cofre` (orilla sur de la cumbre: 2 Curas Totales y 4 materiales de hielo).
 - **Banderas:** `met_nivea`, `met_garra_escarcha` y `cumbre_hielo` (requisito `chapter5_done`).
-- **Guion:** `src/story/chapter6.ts` (de momento solo Nívea, Garra y el aviso de la salida norte). La Vigía de la cumbre, el duelo, Articuno y la Brasa llegan en la segunda parte.
+- **Guion:** `src/story/chapter6.ts` (Nívea, Garra, la llegada, la rueda del hielo, Gélida, Articuno y la Brasa).
 - **Mapa del mundo:** la Senda y la cumbre salen en el atlas al norte del Paso de los Vigías.
+
+## 5j. Capítulo 6 en el código (2/2): Gélida, Articuno y la tercera Brasa
+
+- **Personajes:** Gélida (Glalie, `gelida`) espera en la orilla norte, a la izquierda de la verja; Articuno (`articuno`) aparece en el altar al girar la rueda (`cumbre_hielo`). El trigger `cumbre-llegada` (orilla sur) presenta la cumbre y deja a Gélida explicar el hielo.
+- **Banderas:** `met_gelida` (requisito `chapter5_done`) → `articuno_trial_done` (rueda + Gélida) → `articuno_duel_done` → `ember_articuno` → `chapter6_done`.
+- **Duelos:** `gelida` (Sneasel 19, Glalie 20, sin huida ni reclutamiento) y el jefe `articuno` (nivel 26; Rayo hielo, Ventisca, Tajo aéreo y Respiro; habilidad Presión; Restos; nieve permanente).
+- **Cierre:** Articuno entrega la Brasa y apunta al oeste del Prado, hacia Suicune. `chapter6_done` abrirá la ruta del capítulo 7.
 
 ## 6. Riesgos y decisiones abiertas
 

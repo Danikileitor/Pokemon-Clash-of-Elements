@@ -19,6 +19,18 @@ import {
   LUMEN_WON,
 } from '@/story/chapter2';
 import {
+  ARTICUNO_AFTER,
+  ARTICUNO_FIRST,
+  ARTICUNO_INTRO,
+  ARTICUNO_LOST,
+  ARTICUNO_WAIT,
+  ARTICUNO_WON,
+  CUMBRE_ARRIVAL,
+  GELIDA_CHALLENGE,
+  GELIDA_HINT,
+  GELIDA_LOST,
+  GELIDA_PASS,
+  GELIDA_WON,
   GARRA_ESCARCHA,
   GARRA_ESCARCHA_AGAIN,
   NIVEA_AGAIN,
@@ -436,4 +448,35 @@ export const ESCARCHA_NPCS: NpcDef[] = [
     talk: (f) => (f.met_garra_escarcha ? GARRA_ESCARCHA_AGAIN : GARRA_ESCARCHA),
     opensShop: true,
   },
+];
+
+/** Personajes de la Cumbre de Escarcha. */
+export const CUMBRE_NPCS: NpcDef[] = [
+  {
+    id: 'gelida',
+    speciesId: 362, // Glalie
+    tx: 9,
+    tz: 7,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.articuno_trial_done ? GELIDA_PASS : f.cumbre_hielo ? GELIDA_CHALLENGE : GELIDA_HINT),
+    duel: (f) => (f.cumbre_hielo && !f.articuno_trial_done ? { id: 'gelida', onWin: GELIDA_WON, onLose: GELIDA_LOST } : null),
+  },
+  {
+    id: 'articuno',
+    speciesId: 144,
+    tx: 11,
+    tz: 2,
+    facing: 0,
+    // Se ve desde que se abre la verja
+    when: (f) => !!f.cumbre_hielo,
+    talk: (f) => (f.articuno_duel_done ? ARTICUNO_AFTER : f.articuno_trial_done ? ARTICUNO_FIRST : ARTICUNO_WAIT),
+    duel: (f) =>
+      f.articuno_trial_done && !f.articuno_duel_done ? { id: 'articuno', onWin: ARTICUNO_WON, onLose: ARTICUNO_LOST, intro: ARTICUNO_INTRO } : null,
+  },
+];
+
+export const CUMBRE_TRIGGERS: TriggerDef[] = [
+  // Al pisar la orilla sur por primera vez, Gélida sale al paso
+  { id: 'cumbre-llegada', tx0: 6, tx1: 17, tz0: 16, tz1: 18, when: (f) => !f.met_gelida, script: CUMBRE_ARRIVAL },
 ];

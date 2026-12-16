@@ -1,11 +1,11 @@
 import { BRASEROS_SOLVED, WEST_BLOCKED } from '@/story/chapter4';
 import { PLATAFORMAS_SOLVED, SOUTH_BLOCKED } from '@/story/chapter5';
-import { NORTH_BLOCKED } from '@/story/chapter6';
+import { HIELO_SOLVED, NORTH_BLOCKED } from '@/story/chapter6';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
 import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, ESCARCHA, MEADOW, SANTUARIO_ALBA, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
 export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha';
 
@@ -419,8 +419,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Cumbre de Escarcha', 'Frost Summit'),
     weather: 'snow',
     map: CUMBRE_ESCARCHA,
-    npcs: [],
-    triggers: [],
+    npcs: CUMBRE_NPCS,
+    triggers: CUMBRE_TRIGGERS,
     exits: [
       {
         id: 'cumbre-sur',
@@ -439,7 +439,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'gate', id: 'cumbre_verja2', tx: 12, tz: 5, group: 'hielo', open: 'stone' },
       { kind: 'chest', id: 'cumbre_cofre', tx: 4, tz: 17 },
     ],
-    puzzles: { hielo: { flag: 'cumbre_hielo' } },
+    puzzles: { hielo: { flag: 'cumbre_hielo', onSolved: HIELO_SOLVED } },
   },
 };
 
