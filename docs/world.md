@@ -35,7 +35,7 @@ la prueba, el jefe y la Brasa).
 - **Polo de la Manada (Aldea):** oeste → ruta del Alba y Moltres; sur → ruta de la Ceniza y Entei.
 - **Polo del Cielo (Vigías):** norte (desde el Mirador) → ruta de Escarcha y Articuno; este → Senda del Trueno y Zapdos.
 - **Polo del Prado:** oeste → Orilla de la Aurora y Suicune; este → Llanura de la Tormenta y Raikou.
-- **Capítulo 10:** las **Ruinas de la Torre Ceniza**, al sur de la Aldea, solo se abren con las seis Brasas.
+- **Capítulo 10:** las **Ruinas de la Torre Ceniza**, al este de la Ruta de la Ceniza (al sur de la Aldea), solo se abren con las seis Brasas.
 
 Las salidas nuevas existen desde el principio, cerradas por la niebla con el mensaje de siempre (`blocked`), y cada
 capítulo abre la suya.
@@ -226,6 +226,15 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Combate de Guardián:** Raikou nivel 38 (Rayo, Triturar, Bola sombra y Paranormal; habilidad Presión; Restos; jefe), bajo lluvia permanente. Solo ganar marca `raikou_duel_done`, da la **Brasa de la Tormenta** (`ember_raikou`) y marca `chapter9_done`, que abre el capítulo 10.
 - **Banderas:** `met_vislumbre` (requisito `chapter8_done`) → `raikou_trial_done` (`rayo_postes` + `met_vislumbre`) → `raikou_duel_done` → `ember_raikou` → `chapter9_done`. El servidor no permite saltarse ningún paso.
 - **Guion:** `src/story/chapter9.ts`. El cierre anuncia El Silencio al sur de la Aldea de Ceniza y deja las seis Brasas encendidas.
+
+## 5q. Capítulo 10 en el código (1/2): las Ruinas de la Torre Ceniza
+
+- **Zona:** `ruinas`, sin clima. Se abre con `chapter9_done` (que ya exige las seis Brasas en cadena). Se entra por un nuevo borde este de la Ruta de la Ceniza (`ceniza-este`, tres casillas de la columna 29, ahora camino); cerrado con una frase del protagonista hasta la sexta Brasa. Las Ruinas salen al oeste, de vuelta a la Ruta.
+- **Mapa:** un patio de escombros y columnas rotas (casilla nueva `r`, suelo en ruinas, **con encuentros**) con un camino que lleva a un muro de columnas con un hueco, y tras él una sala de losa de piedra (sin encuentros) donde se hará oír El Silencio. Hay una casilla de suelo nueva en el motor, con el mismo comportamiento que la hierba, la nieve y la duna.
+- **Salvajes:** fantasma y siniestro de nivel 30 a 34 (ajustables desde el panel de administrador). El servidor tiene 11 especies candidatas (Gastly, Murkrow, Misdreavus, Sneasel, Houndour, Poochyena, Sableye, Carvanha, Shuppet, Duskull y Absol).
+- **Cofre:** `ruinas_cofre` en el patio (2 Revivir, 2 Curas Totales y 4 materiales fantasma).
+- **Mapa del mundo:** `ruinas` ocupa el hueco al este de la Ruta de la Ceniza.
+- **Guion:** `src/story/chapter10.ts` (por ahora el aviso del camino cerrado; la revelación de El Silencio, su manifestación y el cierre llegan con el guion).
 
 ## 6. Riesgos y decisiones abiertas
 

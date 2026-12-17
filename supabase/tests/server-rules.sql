@@ -718,3 +718,31 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 22 · Capítulo 10, Ruinas de la Torre Ceniza (v0.67.0): zona cerrada sin la sexta Brasa, pool salvaje y cofre.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; n integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter8_done":true}'::jsonb, zone_id = 'ceniza' where id = mine;
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'ruinas'); r := r || E'ruinas sin chapter9_done PERMITIDAS (BAD)\n'; exception when others then r := r || E'ruinas sin chapter9_done: rechazadas ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"chapter8_done":true,"chapter9_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'ruinas');
+  r := r || E'ruinas con chapter9_done: ok\n';
+  res := public.open_chest(mine, 'ruinas_cofre'); r := r || 'cofre de las ruinas: ' || res::text || E'\n';
+  begin perform public.open_chest(mine, 'ruinas_cofre'); r := r || E'segunda apertura PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda apertura: rechazada ok\n'; end;
+  reset role;
+  select count(*) into n from public.wild_zone_pools where zone_id = 'ruinas' and types = array['ghost','dark'];
+  r := r || 'pool de las ruinas (1 esperado): ' || n || E'\n';
+  raise exception E'RESULT\n%', r;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------

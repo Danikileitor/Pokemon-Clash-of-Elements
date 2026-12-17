@@ -4,13 +4,14 @@ import { HIELO_SOLVED, NORTH_BLOCKED } from '@/story/chapter6';
 import { COMPUERTAS_SOLVED, ORILLA_BLOCKED } from '@/story/chapter7';
 import { PARARRAYOS_SOLVED, TRUENO_BLOCKED } from '@/story/chapter8';
 import { LLANURA_BLOCKED, POSTES_SOLVED } from '@/story/chapter9';
+import { RUINAS_BLOCKED } from '@/story/chapter10';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, LLANURA, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SANTUARIO_RAYO, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, LLANURA, RUINAS, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SANTUARIO_RAYO, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
 import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta' | 'llanura' | 'santuario_rayo';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta' | 'llanura' | 'santuario_rayo' | 'ruinas';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -387,6 +388,18 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         to: 'caldera',
         arrive: { tx: 11, tz: 19, direction: UP },
       },
+      {
+        id: 'ceniza-este',
+        tx0: 29,
+        tx1: 29,
+        tz0: 13,
+        tz1: 15,
+        to: 'ruinas',
+        arrive: { tx: 1, tz: 12, direction: RIGHT },
+        // Las seis Brasas abren el camino de la Torre Ceniza.
+        when: (f) => !!f.chapter9_done,
+        blocked: RUINAS_BLOCKED,
+      },
     ],
     objects: [{ kind: 'chest', id: 'ceniza_cofre', tx: 23, tz: 15 }],
     wildLevels: { min: 14, max: 17 },
@@ -670,6 +683,27 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
       { kind: 'chest', id: 'rayo_cofre', tx: 21, tz: 16 },
     ],
     puzzles: { postes: { flag: 'rayo_postes', onSolved: POSTES_SOLVED } },
+  },
+  ruinas: {
+    id: 'ruinas',
+    opensWith: 'chapter9_done',
+    name: L('Ruinas de la Torre Ceniza', 'Ruins of Ash Tower'),
+    map: RUINAS,
+    npcs: [],
+    triggers: [],
+    exits: [
+      {
+        id: 'ruinas-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 11,
+        tz1: 13,
+        to: 'ceniza',
+        arrive: { tx: 27, tz: 14, direction: LEFT },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'ruinas_cofre', tx: 16, tz: 19 }],
+    wildLevels: { min: 30, max: 34 },
   },
 };
 

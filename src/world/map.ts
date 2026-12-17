@@ -7,12 +7,13 @@
  *   =  losa de piedra (suelo del Paso de los Vigías, sin encuentros)  T  torre (bloquea)  F  estandarte (bloquea)
  *   L  lava (bloquea)   I  hielo (resbala, sin encuentros)
  *   d  duna (arena de la Ruta de la Ceniza, con encuentros)
+ *   r  suelo en ruinas (el patio de la Torre Ceniza, con encuentros)
  * Las casillas dinámicas de las pruebas (verjas que se abren, lava o agua que se vuelven pisables) no tienen carácter:
  * las pone `objects.ts` encima del mapa.
  * El mapa se centra en el origen del mundo: la casilla (0,0) es la esquina noroeste.
  */
 
-export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow' | 'stone' | 'tower' | 'banner' | 'lava' | 'ice' | 'gate' | 'dune';
+export type Tile = 'grass' | 'path' | 'tree' | 'water' | 'rock' | 'flower' | 'ash' | 'wall' | 'ember' | 'snow' | 'stone' | 'tower' | 'banner' | 'lava' | 'ice' | 'gate' | 'dune' | 'ruin';
 
 export interface WorldMapData {
   name: string;
@@ -42,6 +43,7 @@ const LEGEND: Record<string, Tile> = {
   L: 'lava',
   I: 'ice',
   d: 'dune',
+  r: 'ruin',
 };
 
 export function parseMap(name: string, rows: string[]): WorldMapData {
@@ -279,9 +281,9 @@ export const CENIZA = parseMap('Ruta de la Ceniza', [
   'odddoooddddd:::::::ddddooooddo',
   'odddoooddddd:::::::ddddooooddo',
   'oddd*ddddddd:::::::ddddddddddo',
-  'oddddddddddd:::::::::::ddddddo',
-  'oddddddddddd:::::::::::::ddddo',
-  'oddddddddddd:::::::::::::ddddo',
+  'oddddddddddd:::::::::::dd:::::',
+  'oddddddddddd::::::::::::::::::',
+  'oddddddddddd::::::::::::::::::',
   'odddd*dddddd:::::ddddd:::ddddo',
   'oddddddddddd:::::ddddooooooooo',
   'ooooooooodddd:::dddddooooooooo',
@@ -536,4 +538,32 @@ export const SANTUARIO_RAYO = parseMap('Santuario del Rayo', [
   '###########:@::###########',
   '###########::::###########',
   '###########::::###########',
+]);
+
+/** Las Ruinas de la Torre Ceniza: un patio de escombros y columnas rotas que lleva a la sala donde El Silencio se hace oír. */
+export const RUINAS = parseMap('Ruinas de la Torre Ceniza', [
+  'oooooooooooooooooooooooooooooooo',
+  'orrrrrrrrrrrrrrrrrrT===========o',
+  'orrrrrrrrrrrrrorrrrT=T=======T=o',
+  'orrroorrrrorrrorrrrT===========o',
+  'orrrrorrrrrrrrrrrorT===========o',
+  'orrTrrrrrrrrrrrTrrrT===========o',
+  'orrrrrrrroorrrrrrrrT===========o',
+  'orrrrrrrrrrrrrrrrrrT=T=======T=o',
+  'orrorrrTrrrrTrrroorT===========o',
+  'orrrrrrrorrrrrrrrrrT===========o',
+  'orrrrrrrrrrrrrrrrrr============o',
+  '::::::rrrrrrrrrrr::============o',
+  ':@:::::::::::::::::============o',
+  '::::::rrrrrrrrrrr::============o',
+  'orrrrrrrrrrrrrrrrrr============o',
+  'orrrrrrrrrrrrrrrorrT===========o',
+  'orrroorTrrrrTrrrorrT=T=======T=o',
+  'orrrrorrrrroorrrrrrT===========o',
+  'orrrrrrrrrrrorrrrrrT===========o',
+  'orrTrrrrrrrrrrrTrrrT===========o',
+  'orrrrrroorrrrrrorrrT===========o',
+  'ororrrrrrrrrrrrrrrrT=T=======T=o',
+  'orrrrrrrrrrrrrrrrrrT===========o',
+  'oooooooooooooooooooooooooooooooo',
 ]);
