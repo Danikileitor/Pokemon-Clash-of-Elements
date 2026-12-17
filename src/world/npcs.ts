@@ -42,7 +42,27 @@ import {
   NIVEA_FIRST,
   NIVEA_HEALED,
 } from '@/story/chapter6';
-import { PELUSA_AGAIN, PELUSA_FAILED, PELUSA_FINE, PELUSA_FIRST, PELUSA_HEALED } from '@/story/chapter9';
+import {
+  PELUSA_AGAIN,
+  PELUSA_FAILED,
+  PELUSA_FINE,
+  PELUSA_FIRST,
+  PELUSA_HEALED,
+  RAIKOU_AFTER,
+  RAIKOU_INTRO,
+  RAIKOU_LOST,
+  RAIKOU_RETRY,
+  RAIKOU_WAIT,
+  RAIKOU_FIRST,
+  RAIKOU_WON,
+  RAYO_ARRIVAL,
+  VISLUMBRE_CHALLENGE,
+  VISLUMBRE_HINT,
+  VISLUMBRE_LOST,
+  VISLUMBRE_PASS,
+  VISLUMBRE_RETRY,
+  VISLUMBRE_WON,
+} from '@/story/chapter9';
 import {
   CENTELLA_CHALLENGE,
   CENTELLA_HINT,
@@ -648,6 +668,34 @@ export const LLANURA_NPCS: NpcDef[] = [
   },
 ];
 
-/** Personajes del Santuario del Rayo (el Vigía y Raikou llegan con el guion del capítulo). */
-export const SANTUARIO_RAYO_NPCS: NpcDef[] = [];
-export const SANTUARIO_RAYO_TRIGGERS: TriggerDef[] = [];
+/** Personajes del Santuario del Rayo: Vislumbre (el Vigía) y Raikou. */
+export const SANTUARIO_RAYO_NPCS: NpcDef[] = [
+  {
+    id: 'vislumbre',
+    speciesId: 405, // Luxray
+    tx: 10,
+    tz: 4,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.raikou_trial_done ? VISLUMBRE_PASS : f.rayo_postes ? VISLUMBRE_CHALLENGE : VISLUMBRE_HINT),
+    duel: (f) =>
+      f.rayo_postes && !f.raikou_trial_done ? { id: 'vislumbre', onWin: VISLUMBRE_WON, onLose: VISLUMBRE_LOST, retry: VISLUMBRE_RETRY } : null,
+  },
+  {
+    id: 'raikou',
+    speciesId: 243,
+    tx: 12,
+    tz: 2,
+    facing: 0,
+    // Se ve desde que se abre la verja
+    when: (f) => !!f.rayo_postes,
+    talk: (f) => (f.raikou_duel_done ? RAIKOU_AFTER : f.raikou_trial_done ? RAIKOU_FIRST : RAIKOU_WAIT),
+    duel: (f) =>
+      f.raikou_trial_done && !f.raikou_duel_done ? { id: 'raikou', onWin: RAIKOU_WON, onLose: RAIKOU_LOST, retry: RAIKOU_RETRY, intro: RAIKOU_INTRO } : null,
+  },
+];
+
+export const SANTUARIO_RAYO_TRIGGERS: TriggerDef[] = [
+  // Al pisar la plaza por primera vez, Vislumbre sale al paso
+  { id: 'rayo-llegada', tx0: 4, tx1: 21, tz0: 16, tz1: 18, when: (f) => !f.met_vislumbre, script: RAYO_ARRIVAL },
+];

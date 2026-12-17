@@ -80,6 +80,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Gélida** | Glalie | Vigía de la Escarcha, enviada por Cierzo a guardar la puerta de Articuno. Fría y exacta: «el hielo no miente: devuelve lo que le das». |
 | **Nívea** | Lapras | Curandera de la Senda de Escarcha. Serena y envolvente: «aquí el frío no hiere: guarda». |
 | **Centella** | Manectric | Vigía del Rayo, enviada por Cierzo a guardar la puerta de Zapdos. Enérgica y tajante: «el rayo no da vueltas: zigzaguea». |
+| **Vislumbre** | Luxray | Vigía del Rayo del Santuario, enviado por Ardan a guardar la puerta de Raikou. Callado y observador: «los ojos de mi especie ven a través de lo que se esconde». |
 | **Pelusa** | Pachirisu | Curandera de la Llanura de la Tormenta. Chispeante y cercana: «cuidado, que chispeo; pero si me abrazas, te curo». |
 | **Faro** | Ampharos | Curandero de la Senda del Trueno. Cálido y luminoso: «cuando el trueno rueda sin nubes, yo enciendo la cola». |
 | **Cala** | Kingdra | Vigía de la Aurora, enviada por Ardan a guardar la puerta de Suicune. Quieta y paciente: «el agua no se empuja: se deja ir». |
@@ -148,7 +149,7 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 `met_nivea`, `met_garra_escarcha`, `cumbre_hielo`, `met_gelida`, `articuno_trial_done`, `articuno_duel_done`, `ember_articuno`, `chapter6_done`,
 `met_marea`, `aurora_compuertas`, `met_cala`, `suicune_trial_done`, `suicune_duel_done`, `ember_suicune`, `chapter7_done`,
 `met_faro`, `met_garra_trueno`, `tormenta_pararrayos`, `met_centella`, `zapdos_trial_done`, `zapdos_duel_done`, `ember_zapdos`, `chapter8_done`,
-`met_pelusa`, `rayo_postes`.
+`met_pelusa`, `rayo_postes`, `met_vislumbre`, `raikou_trial_done`, `raikou_duel_done`, `ember_raikou`, `chapter9_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -220,6 +221,17 @@ Quinto santuario del Acto II. Se abre al acabar el capítulo 7 (salida este del 
 4. **Centella.** Pide un último compás: un duelo (Raichu nivel 26 y Manectric nivel 27, sin huida ni reclutamiento). Solo ganar te abre el paso; si pierdes, puedes volver a retarla.
 5. **Zapdos.** Ya sabe lo que dijo Suicune: el trueno que rueda sin nubes lo llamaba él. Cien años gritó el nombre de Raikou al cielo para que la tormenta respondiera: «el trueno no sabe esperar: llega siempre cuando el rayo ya se ha ido». Combate de Guardián (Zapdos nivel 34; Trueno, Rayo, Pico taladro y Respiro; habilidad Presión; Baya Aranja; lluvia permanente). Solo si ganas entrega la **Brasa del Trueno**: «el trueno no es el grito del cielo: es su memoria hablando en voz alta».
 6. **Cierre.** Zapdos pide decirle a Raikou que el Cielo lo oye y que esta vez esperará su respuesta sin gritar. La Voz: al este del Prado Albor, una llanura entera se enciende de relámpagos bajos sin una sola nube. Quinta Brasa, una por encender. Se abre el capítulo 9.
+
+## 4i. Capítulo 9 — «La Tormenta que Responde» (guion de escenas)
+
+Sexto santuario del Acto II. Se abre al acabar el capítulo 8 (salida este del Prado Albor).
+
+1. **La Llanura de la Tormenta.** Dunas y hierba seca bajo arena, con salvajes eléctricos y normales. **Pelusa** cura con abrazos de estática: «cuidado, que chispeo; pero si me abrazas, te curo».
+2. **La plaza.** Al pisar el Santuario del Rayo, La Voz presenta una losa gris, lisa como un espejo, cruzada por una huella negra y retorcida con tres postes de hierro. **Vislumbre** explica la prueba: «el rayo que quemó esta losa no eligió su camino: lo recorrió con prisa. Enciende cada poste en el orden en que la huella lo toca, empezando por donde empieza». Si el orden falla, los demás se apagan.
+3. **Los postes.** Al encender el tercero, la corriente recorre la huella entera y la doble verja del norte se abre entre chispas. Raikou ya se ve, pero no recibe a nadie sin permiso de su Vigía.
+4. **Vislumbre.** Pide un último compás: un duelo (Electabuzz nivel 29 y Jolteon nivel 30, sin huida ni reclutamiento). «Los ojos de mi especie ven a través de lo que se esconde.» Solo ganar te abre el paso; si pierdes, puedes volver a retarle.
+5. **Raikou.** Ya sabe lo que dijo Zapdos. Cien años le contestó con el trueno más fuerte que tenía, pero «un trueno no se oye a sí mismo: solo oye el eco que vuelve»; uno gritaba hacia arriba y el otro respondía hacia abajo, y sus voces nunca se cruzaron. Combate de Guardián (Raikou nivel 38; Rayo, Triturar, Bola sombra y Paranormal; habilidad Presión; Restos; lluvia permanente). Solo si ganas entrega la **Brasa de la Tormenta**: «la tormenta no es el castigo del cielo: es su abrazo cuando no sabe decirlo».
+6. **Cierre.** Raikou pide decirle al Cielo que lo oye y que bajará hasta donde su voz llegue. Y avisa de una séptima voz que no es de ninguna llama ni de ningún rayo y se alimenta de que no os oigáis: al sur, bajo las cenizas de la Aldea, algo ha empezado a callar. La Voz: seis Brasas arden a la vez dentro del Eco. Sexta Brasa, ya están todas encendidas. Se abre el capítulo 10.
 
 **Regla de los duelos:** solo ganar hace avanzar la historia. Perder nunca marca banderas ni da la Brasa: el rival te anima a recuperar el aliento (tu equipo se cura al volver a un lugar seguro) y puedes volver a hablarle y reintentarlo tantas veces como quieras. Ningún combate de la historia obliga a perder; si alguno lo hiciera en el futuro, tendría su propio guion.
 

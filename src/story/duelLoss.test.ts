@@ -7,10 +7,11 @@ import * as ch5 from './chapter5';
 import * as ch6 from './chapter6';
 import * as ch7 from './chapter7';
 import * as ch8 from './chapter8';
+import * as ch9 from './chapter9';
 import type { Script } from './types';
 
 const npcs = readFileSync('src/world/npcs.ts', 'utf8');
-const all: Record<string, unknown> = { ...ch2, ...ch3, ...ch4, ...ch5, ...ch6, ...ch7, ...ch8 };
+const all: Record<string, unknown> = { ...ch2, ...ch3, ...ch4, ...ch5, ...ch6, ...ch7, ...ch8, ...ch9 };
 
 /** Todos los duelos que lanza el juego: `{ id: 'x', onWin: A, onLose: B, retry: C }`. */
 const duels = [...npcs.matchAll(/\{\s*id:\s*'([a-z0-9_]+)',\s*onWin:\s*([A-Z0-9_]+),\s*onLose:\s*([A-Z0-9_]+)(?:,\s*retry:\s*([A-Z0-9_]+))?/g)].map((m) => ({
@@ -22,7 +23,7 @@ const duels = [...npcs.matchAll(/\{\s*id:\s*'([a-z0-9_]+)',\s*onWin:\s*([A-Z0-9_
 
 describe('perder un duelo no hace avanzar la historia', () => {
   it('encuentra todos los duelos del juego', () => {
-    expect(duels.length).toBeGreaterThanOrEqual(12);
+    expect(duels.length).toBeGreaterThanOrEqual(14);
   });
 
   for (const d of duels) {
@@ -44,7 +45,7 @@ describe('perder un duelo no hace avanzar la historia', () => {
   }
 
   it('ningún duelo avanza con la derrota: ni onLose ni retry contienen `flag(` ni `ember(`', () => {
-    const src = ['chapter2', 'chapter3', 'chapter4', 'chapter5', 'chapter6', 'chapter7', 'chapter8']
+    const src = ['chapter2', 'chapter3', 'chapter4', 'chapter5', 'chapter6', 'chapter7', 'chapter8', 'chapter9']
       .map((c) => readFileSync(`src/story/${c}.ts`, 'utf8'))
       .join('\n');
     for (const d of duels) {

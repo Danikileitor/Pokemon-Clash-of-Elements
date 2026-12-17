@@ -33,6 +33,8 @@ export const CAST: Record<SpeakerId, Speaker> = {
   gelida: { name: L('Gélida', 'Rime'), speciesId: 362 }, // Glalie, la Vigía de la Escarcha
   nivea: { name: L('Nívea', 'Nivea'), speciesId: 131 }, // Lapras, la curandera de la Senda de Escarcha
   pelusa: { name: L('Pelusa', 'Fluff'), speciesId: 417 }, // Pachirisu, la curandera de la Llanura de la Tormenta
+  vislumbre: { name: L('Vislumbre', 'Glimmer'), speciesId: 405 }, // Luxray, el Vigía del Rayo del santuario
+  raikou: { name: L('Raikou', 'Raikou'), speciesId: 243 }, // la Tormenta Encarnada
   centella: { name: L('Centella', 'Flash'), speciesId: 310 }, // Manectric, la Vigía del Rayo
   zapdos: { name: L('Zapdos', 'Zapdos'), speciesId: 145 }, // el Trueno que Rasga el Cielo
   faro: { name: L('Faro', 'Beacon'), speciesId: 181 }, // Ampharos, el curandero de la Senda del Trueno

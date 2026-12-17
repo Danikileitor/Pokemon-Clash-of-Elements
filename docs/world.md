@@ -219,6 +219,14 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Guion:** `src/story/chapter9.ts` (por ahora Pelusa, el aviso del este y la escena de los postes; el Vigía, el duelo y Raikou llegan con el guion).
 - **Mapa del mundo:** `llanura` y `santuario_rayo` ocupan el hueco al norte del Paso, entre el Prado y la Senda del Trueno.
 
+## 5p. Capítulo 9 en el código (2/2): Vislumbre, Raikou y la sexta Brasa
+
+- **Personajes:** Vislumbre (Luxray, el Vigía) en la plaza, junto al altar, y Raikou en el altar (visible desde que se abre la verja, `rayo_postes`). Al pisar la plaza por primera vez salta la escena de llegada (`rayo-llegada`, filas 16-18).
+- **Duelo con Vislumbre:** Electabuzz nivel 29 y Jolteon nivel 30, sin huida ni reclutamiento. Solo ganar marca `raikou_trial_done`; al perder se puede reintentar (texto de reintento propio).
+- **Combate de Guardián:** Raikou nivel 38 (Rayo, Triturar, Bola sombra y Paranormal; habilidad Presión; Restos; jefe), bajo lluvia permanente. Solo ganar marca `raikou_duel_done`, da la **Brasa de la Tormenta** (`ember_raikou`) y marca `chapter9_done`, que abre el capítulo 10.
+- **Banderas:** `met_vislumbre` (requisito `chapter8_done`) → `raikou_trial_done` (`rayo_postes` + `met_vislumbre`) → `raikou_duel_done` → `ember_raikou` → `chapter9_done`. El servidor no permite saltarse ningún paso.
+- **Guion:** `src/story/chapter9.ts`. El cierre anuncia El Silencio al sur de la Aldea de Ceniza y deja las seis Brasas encendidas.
+
 ## 6. Riesgos y decisiones abiertas
 
 - **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.
