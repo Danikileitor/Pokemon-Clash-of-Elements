@@ -746,3 +746,31 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 23 · Capítulo 10, historia (v0.68.0): la cadena de banderas no se puede saltar y el duelo de El Silencio lleva sus datos de jefe.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"chapter8_done":true}'::jsonb, zone_id = 'ceniza' where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'ruinas_arrived'); r := r || E'llegada a las ruinas sin chapter9_done PERMITIDA (BAD)\n'; exception when others then r := r || E'llegada a las ruinas sin chapter9_done: rechazada ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"chapter8_done":true,"chapter9_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'act2_done'); r := r || E'fin del acto sin combate PERMITIDO (BAD)\n'; exception when others then r := r || E'fin del acto sin combate: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'silencio_duel_done'); r := r || E'combate sin llegada PERMITIDO (BAD)\n'; exception when others then r := r || E'combate sin llegada: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'ruinas_arrived');
+  tk := public.start_duel(mine, 'silencio'); r := r || 'duelo de El Silencio: ' || (tk->'enemies')::text || E'\n';
+  perform public.set_story_flag(mine, 'silencio_duel_done'); perform public.set_story_flag(mine, 'act2_done');
+  r := r || E'cadena hasta el final del acto: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------

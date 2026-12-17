@@ -42,6 +42,7 @@ import {
   NIVEA_FIRST,
   NIVEA_HEALED,
 } from '@/story/chapter6';
+import { RUINAS_ARRIVAL, SILENCIO_AFTER, SILENCIO_FIRST, SILENCIO_INTRO, SILENCIO_LOST, SILENCIO_RETRY, SILENCIO_WON } from '@/story/chapter10';
 import {
   PELUSA_AGAIN,
   PELUSA_FAILED,
@@ -698,4 +699,24 @@ export const SANTUARIO_RAYO_NPCS: NpcDef[] = [
 export const SANTUARIO_RAYO_TRIGGERS: TriggerDef[] = [
   // Al pisar la plaza por primera vez, Vislumbre sale al paso
   { id: 'rayo-llegada', tx0: 4, tx1: 21, tz0: 16, tz1: 18, when: (f) => !f.met_vislumbre, script: RAYO_ARRIVAL },
+];
+
+/** Personajes de las Ruinas de la Torre Ceniza: El Silencio, en la sala interior (aparece al llegar). */
+export const RUINAS_NPCS: NpcDef[] = [
+  {
+    id: 'silencio',
+    speciesId: 442, // Spiritomb
+    tx: 26,
+    tz: 11,
+    facing: 6,
+    when: (f) => !!f.ruinas_arrived,
+    talk: (f) => (f.silencio_duel_done ? SILENCIO_AFTER : SILENCIO_FIRST),
+    duel: (f) =>
+      !f.silencio_duel_done ? { id: 'silencio', onWin: SILENCIO_WON, onLose: SILENCIO_LOST, retry: SILENCIO_RETRY, intro: SILENCIO_INTRO } : null,
+  },
+];
+
+export const RUINAS_TRIGGERS: TriggerDef[] = [
+  // Al pisar el patio por primera vez, La Voz presenta la quietud de la Torre
+  { id: 'ruinas-llegada', tx0: 1, tx1: 6, tz0: 11, tz1: 13, when: (f) => !f.ruinas_arrived, script: RUINAS_ARRIVAL },
 ];

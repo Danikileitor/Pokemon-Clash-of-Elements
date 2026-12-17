@@ -80,6 +80,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Gélida** | Glalie | Vigía de la Escarcha, enviada por Cierzo a guardar la puerta de Articuno. Fría y exacta: «el hielo no miente: devuelve lo que le das». |
 | **Nívea** | Lapras | Curandera de la Senda de Escarcha. Serena y envolvente: «aquí el frío no hiere: guarda». |
 | **Centella** | Manectric | Vigía del Rayo, enviada por Cierzo a guardar la puerta de Zapdos. Enérgica y tajante: «el rayo no da vueltas: zigzaguea». |
+| **El Silencio** | Spiritomb | La manifestación de lo que queda cuando alguien deja de escuchar. Habla sin voz, con calma, sin odio. |
 | **Vislumbre** | Luxray | Vigía del Rayo del Santuario, enviado por Ardan a guardar la puerta de Raikou. Callado y observador: «los ojos de mi especie ven a través de lo que se esconde». |
 | **Pelusa** | Pachirisu | Curandera de la Llanura de la Tormenta. Chispeante y cercana: «cuidado, que chispeo; pero si me abrazas, te curo». |
 | **Faro** | Ampharos | Curandero de la Senda del Trueno. Cálido y luminoso: «cuando el trueno rueda sin nubes, yo enciendo la cola». |
@@ -149,7 +150,8 @@ Mapa: el **Prado Albor** (el prado inicial). Duración objetivo: 10–15 minutos
 `met_nivea`, `met_garra_escarcha`, `cumbre_hielo`, `met_gelida`, `articuno_trial_done`, `articuno_duel_done`, `ember_articuno`, `chapter6_done`,
 `met_marea`, `aurora_compuertas`, `met_cala`, `suicune_trial_done`, `suicune_duel_done`, `ember_suicune`, `chapter7_done`,
 `met_faro`, `met_garra_trueno`, `tormenta_pararrayos`, `met_centella`, `zapdos_trial_done`, `zapdos_duel_done`, `ember_zapdos`, `chapter8_done`,
-`met_pelusa`, `rayo_postes`, `met_vislumbre`, `raikou_trial_done`, `raikou_duel_done`, `ember_raikou`, `chapter9_done`.
+`met_pelusa`, `rayo_postes`, `met_vislumbre`, `raikou_trial_done`, `raikou_duel_done`, `ember_raikou`, `chapter9_done`,
+`ruinas_arrived`, `silencio_duel_done`, `act2_done`.
 
 ## 4b. Capítulo 2 — «La Aldea de Ceniza» (guion de escenas)
 
@@ -232,6 +234,16 @@ Sexto santuario del Acto II. Se abre al acabar el capítulo 8 (salida este del P
 4. **Vislumbre.** Pide un último compás: un duelo (Electabuzz nivel 29 y Jolteon nivel 30, sin huida ni reclutamiento). «Los ojos de mi especie ven a través de lo que se esconde.» Solo ganar te abre el paso; si pierdes, puedes volver a retarle.
 5. **Raikou.** Ya sabe lo que dijo Zapdos. Cien años le contestó con el trueno más fuerte que tenía, pero «un trueno no se oye a sí mismo: solo oye el eco que vuelve»; uno gritaba hacia arriba y el otro respondía hacia abajo, y sus voces nunca se cruzaron. Combate de Guardián (Raikou nivel 38; Rayo, Triturar, Bola sombra y Paranormal; habilidad Presión; Restos; lluvia permanente). Solo si ganas entrega la **Brasa de la Tormenta**: «la tormenta no es el castigo del cielo: es su abrazo cuando no sabe decirlo».
 6. **Cierre.** Raikou pide decirle al Cielo que lo oye y que bajará hasta donde su voz llegue. Y avisa de una séptima voz que no es de ninguna llama ni de ningún rayo y se alimenta de que no os oigáis: al sur, bajo las cenizas de la Aldea, algo ha empezado a callar. La Voz: seis Brasas arden a la vez dentro del Eco. Sexta Brasa, ya están todas encendidas. Se abre el capítulo 10.
+
+## 4j. Capítulo 10 — «La Voz que Calla» (guion de escenas)
+
+Cierre del Acto II. Se abre al acabar el capítulo 9, con las seis Brasas encendidas (camino al este de la Ruta de la Ceniza).
+
+1. **El patio.** Al cruzar la cortina de ceniza, el viento deja de existir: el aire ya no sabe llevar un sonido de un lado a otro. El héroe habla y no se oye, y el latido de las seis Brasas llega apagado. La Voz: aquí ardieron tres sombras hace mil años; aquí nació la primera palabra que ninguna llegó a decir.
+2. **El Silencio.** En la sala interior, sobre una piedra de runas gastadas, ciento ocho murmullos atados en uno. No nació del odio sino del humo de esta torre, de la última frase que tres Pokémon quisieron decirse: «soy lo que queda cuando alguien deja de escuchar». Creció cada vez que un Guardián calló lo que sentía. El héroe responde que no viene a callarlo sino a oírlo, pero no dejará que impida que se oigan entre sí.
+3. **La manifestación.** Combate contra la piedra (Spiritomb nivel 42; Bola sombra, Pulso umbrío, Infortunio y Fuego fatuo; habilidad Presión; Restos), sin huida ni reclutamiento. Solo ganar cierra el acto; si pierdes, El Silencio dice que «no es un castigo: es una medida» y puedes volver a retarlo.
+4. **Las seis voces.** Al ganar, las Brasas arden a la vez y los Guardianes se oyen por fin entre sí, por parejas: Moltres y Entei, Articuno y Suicune, Zapdos y Raikou. La piedra no se apaga: se aquieta. «El Silencio no ha sido vencido: ha sido oído.»
+5. **Cierre.** Fin del Acto II. Las Aves y las Bestias aún no se han mirado a los ojos: ahora viene el Choque (Acto III).
 
 **Regla de los duelos:** solo ganar hace avanzar la historia. Perder nunca marca banderas ni da la Brasa: el rival te anima a recuperar el aliento (tu equipo se cura al volver a un lugar seguro) y puedes volver a hablarle y reintentarlo tantas veces como quieras. Ningún combate de la historia obliga a perder; si alguno lo hiciera en el futuro, tendría su propio guion.
 

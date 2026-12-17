@@ -234,7 +234,9 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Salvajes:** fantasma y siniestro de nivel 30 a 34 (ajustables desde el panel de administrador). El servidor tiene 11 especies candidatas (Gastly, Murkrow, Misdreavus, Sneasel, Houndour, Poochyena, Sableye, Carvanha, Shuppet, Duskull y Absol).
 - **Cofre:** `ruinas_cofre` en el patio (2 Revivir, 2 Curas Totales y 4 materiales fantasma).
 - **Mapa del mundo:** `ruinas` ocupa el hueco al este de la Ruta de la Ceniza.
-- **Guion:** `src/story/chapter10.ts` (por ahora el aviso del camino cerrado; la revelación de El Silencio, su manifestación y el cierre llegan con el guion).
+- **Guion:** `src/story/chapter10.ts` (el aviso del camino cerrado, la escena de llegada, la revelación de El Silencio, su manifestación y el cierre del Acto II).
+- **Personaje y combate:** El Silencio (Spiritomb) está en la sala interior, visible desde que se llega al patio (`ruinas_arrived`). Combate de jefe de nivel 42 (Bola sombra, Pulso umbrío, Infortunio y Fuego fatuo; habilidad Presión; Restos), sin clima. Solo ganar marca `silencio_duel_done` y `act2_done`.
+- **Banderas:** `ruinas_arrived` (requisito `chapter9_done`) → `silencio_duel_done` → `act2_done`.
 
 ## 6. Riesgos y decisiones abiertas
 
