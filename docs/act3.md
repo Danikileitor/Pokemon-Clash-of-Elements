@@ -3,7 +3,7 @@
 Este documento fija cómo se construye el Acto III (capítulos 11 y 12) y el postjuego, antes de tocar código. Parte de lo decidido con el jugador:
 
 - **Final:** una sola elección en el clímax del capítulo 11 (imponer, mediar o escuchar) fija el final. Tres finales, más uno oculto.
-- **Combate del Choque:** los Seis, por parejas (tres duelos de jefe dobles seguidos). Solo ganar hace avanzar la historia, como en el resto del juego.
+- **Combate del Choque:** los Seis, por parejas (tres duelos de jefe dobles seguidos) y, **después, un combate extra contra la tormenta del Día Partido** con la ayuda de los seis Guardianes. Solo ganar hace avanzar la historia, como en el resto del juego.
 - **Postjuego:** Eldara libre tras el final y los seis Guardianes reclutables con una misión propia (protegidos como «Pokémon de la historia»).
 
 ## 1. Geografía
@@ -33,7 +33,19 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
    - **Hielo y agua:** Articuno y Suicune, nivel 43.
    - **Rayo:** Zapdos y Raikou, nivel 46.
    Cada pareja lleva los movimientos y objetos de sus combates anteriores. Entre duelos hay una curandera en la Grieta. Si pierdes, el rival te anima a reintentarlo y no se marca nada.
-5. **Cierre.** Agotados, los Seis dejan de pelear. Se abre el capítulo 12.
+5. **La tormenta del Día Partido (combate extra).** Cuando los Seis caen agotados, el cielo roto toma forma: una entidad hecha de fuego, hielo y rayo, nacida del primer choque, que se alimenta de que no se oigan. Es el combate más duro del juego, de nivel 52, contra un solo rival. Los seis Guardianes, exhaustos en los riscos, **ayudan al Eco con una acción especial entre turnos** según la vida que le quede a la tormenta. Cada ayuda se dispara una sola vez, al final de la ronda en que la vida del jefe baja de su umbral:
+
+   | Vida de la tormenta | Guardián | Ayuda (propuesta; se ajusta al implementarla) |
+   | --- | --- | --- |
+   | 85 % | Moltres | La Llama del Alba: cura a todo tu equipo un 25 % de sus PS máximos. |
+   | 70 % | Entei | El Volcán que Camina: sube el Ataque y la Defensa de tu equipo una etapa. |
+   | 55 % | Articuno | La Escarcha Eterna: baja el Ataque y el Ataque especial de la tormenta una etapa y la ralentiza. |
+   | 40 % | Suicune | La Aurora de las Aguas: cura los estados alterados de tu equipo y devuelve a un debilitado con la mitad de PS. |
+   | 25 % | Zapdos | El Trueno que Rasga el Cielo: golpea a la tormenta con un rayo (daño fijo) y la paraliza. |
+   | 10 % | Raikou | La Tormenta Encarnada: el mayor golpe de ayuda, daño fijo, y todo tu equipo ataca primero la ronda siguiente. |
+
+   Cada ayuda se anuncia con un mensaje, el retrato del Guardián y un efecto visual y de sonido. Si pierdes, el rival te anima a reintentarlo y las ayudas se reinician; no se marca nada.
+6. **Cierre.** Vencida la tormenta, los Seis recuperan el aliento y dejan de pelear. Se abre el capítulo 12.
 
 ## 3. Capítulo 12 · «Eldara Respira»
 
@@ -59,7 +71,8 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 | `choque_fuego_done` | una de las tres elecciones | Duelo Moltres y Entei. |
 | `choque_hielo_done` | `choque_fuego_done` | Duelo Articuno y Suicune. |
 | `choque_rayo_done` | `choque_hielo_done` | Duelo Zapdos y Raikou. |
-| `chapter11_done` | `choque_rayo_done` | Fin del capítulo 11. |
+| `choque_tormenta_done` | `choque_rayo_done` | Combate contra la tormenta del Día Partido. |
+| `chapter11_done` | `choque_tormenta_done` | Fin del capítulo 11. |
 | `eco_<guardián>` | `act2_done` | Ecos Perdidos (6 banderas, una por santuario). |
 | `ending_impose` · `ending_mediate` · `ending_listen` · `ending_seventh` | `chapter11_done` | El final alcanzado. |
 | `game_complete` | un final | Fin del juego; abre el postjuego. |
@@ -69,9 +82,11 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 
 1. Servidor: banderas excluyentes y funciones nuevas (elección, Ecos, reclutar Guardián).
 2. Motor: comprobar y adaptar los duelos de jefe dobles (dos jefes a la vez).
+2b. Motor: ayudas de los Guardianes entre turnos según la vida del jefe (nuevo).
 3. Capítulo 11: Camino de la Grieta y La Grieta (zonas, mapas, atlas, curandera y cofres).
 4. Capítulo 11: guion (llegada, facciones y elección).
-5. Capítulo 11: los tres duelos dobles y el cierre.
+5. Capítulo 11: los tres duelos dobles.
+5b. Capítulo 11: la tormenta del Día Partido (combate final con ayudas) y el cierre (nuevo).
 6. Capítulo 12: los Ecos Perdidos (opcional).
 7. Capítulo 12: los finales y los créditos.
 8. Capítulo 12: Eldara respira (diálogos nuevos y Lumen).
