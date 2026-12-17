@@ -1,0 +1,79 @@
+# Acto III · La Armonía: diseño y plan
+
+Este documento fija cómo se construye el Acto III (capítulos 11 y 12) y el postjuego, antes de tocar código. Parte de lo decidido con el jugador:
+
+- **Final:** una sola elección en el clímax del capítulo 11 (imponer, mediar o escuchar) fija el final. Tres finales, más uno oculto.
+- **Combate del Choque:** los Seis, por parejas (tres duelos de jefe dobles seguidos). Solo ganar hace avanzar la historia, como en el resto del juego.
+- **Postjuego:** Eldara libre tras el final y los seis Guardianes reclutables con una misión propia (protegidos como «Pokémon de la historia»).
+
+## 1. Geografía
+
+El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas de la Torre Ceniza.
+
+| Zona | `id` | Se abre con | Conexiones | Salvajes | Notas |
+| --- | --- | --- | --- | --- | --- |
+| Camino de la Grieta | `camino_grieta` | `act2_done` | Oeste → sala de las Ruinas (nueva salida este); este → La Grieta | roca, tierra y acero, niveles 36 a 40 | Curandera propia. Llanura de piedra rota; el cielo se ve partido en dos franjas. |
+| La Grieta del Día Partido | `grieta` | `act2_done` | Oeste → Camino de la Grieta | ninguno | Tres terrazas: el risco de las Aves al norte, el risco de las Bestias al sur y el cráter en el centro, donde chocan. |
+
+- Las Ruinas ganan una salida este (columna 31, filas 10 a 13 de la sala interior), cerrada por la ceniza hasta `act2_done`.
+- En el atlas, `camino_grieta` va al este de las Ruinas y `grieta` bajo él.
+- La Grieta reúne en un solo mapa a los personajes de las dos facciones: Aska, Ardan y Brasa por las Bestias; Cierzo, Boreal y Nimbo por las Aves; y Lumen en medio.
+
+## 2. Capítulo 11 · «El Choque»
+
+1. **Camino de la Grieta.** Ruta de salvajes de nivel 36 a 40, con curandera y un cofre.
+2. **Llegada.** La Voz muestra a los Seis frente a frente, cada pareja de elemento sobre su risco, y a las dos facciones a ambos lados. Las seis Brasas laten al unísono con el Eco.
+3. **La elección.** El Eco debe decir qué hará:
+   - **Imponer** («los Seis obedecerán una sola Armonía»): usa las Brasas para forzar la paz.
+   - **Mediar** («hablaré por los dos lados»): se interpone y pide a cada Guardián que escuche al otro.
+   - **Escuchar** («dejaré que hablen»): se aparta, devuelve las Brasas y solo escucha.
+   La elección cambia lo que dicen los Seis y las dos facciones antes del combate, y fija el final.
+4. **Los tres duelos dobles.** Al final, las viejas heridas pueden más que las palabras y los Guardianes chocan por parejas de elemento. El jugador se planta entre ellos con su equipo de hasta cuatro:
+   - **Fuego:** Moltres y Entei, nivel 40.
+   - **Hielo y agua:** Articuno y Suicune, nivel 43.
+   - **Rayo:** Zapdos y Raikou, nivel 46.
+   Cada pareja lleva los movimientos y objetos de sus combates anteriores. Entre duelos hay una curandera en la Grieta. Si pierdes, el rival te anima a reintentarlo y no se marca nada.
+5. **Cierre.** Agotados, los Seis dejan de pelear. Se abre el capítulo 12.
+
+## 3. Capítulo 12 · «Eldara Respira»
+
+1. **El Día Partido, entero.** El cielo se cierra y la tormenta de la grieta se aquieta. Cada final tiene su propia escena:
+   - **Imponer · «La Armonía impuesta».** La paz se mantiene porque las Brasas la fuerzan. Eldara está en calma, pero los Guardianes no pueden decir que no. Final agridulce.
+   - **Mediar · «La Armonía compartida».** Aves y Bestias acuerdan compartir cada elemento: la Armonía nace de ambas. Es el final más completo.
+   - **Escuchar · «La Armonía que escucha».** El Eco devuelve las Brasas y los Seis hablan por sí solos. La paz es frágil pero libre.
+   - **Oculto · «La Séptima Voz».** Solo con las seis Ecos Perdidos y habiendo mediado o escuchado: El Silencio, oído por fin, se une a los Guardianes como séptima voz.
+2. **Los Ecos Perdidos (opcional).** Seis objetos ocultos, uno en cada santuario de los capítulos 4 a 9, que recogen lo que cada Guardián no llegó a decir. Con los seis se abre el final oculto. Se recogen como cofres especiales que además marcan una bandera.
+3. **Eldara respira.** Los personajes tienen diálogos nuevos tras el final y Lumen evoluciona según el final elegido. Termina con los créditos y se marca `game_complete`.
+
+## 4. Postjuego
+
+- **Eldara libre:** tras `game_complete` se puede seguir jugando con todas las zonas abiertas.
+- **Reclutar a los Guardianes:** cada Guardián, desde su santuario, propone una **Prueba de Confianza** (un duelo de reintento ilimitado, solo ganar avanza). Al ganar, se une al equipo en nivel 50, como Pokémon de la historia (`story_locked`: no se puede liberar). Sus movimientos son los de su especie en ese nivel. El servidor valida el reclutamiento con una función propia (no se puede reclutar sin `game_complete` ni dos veces).
+
+## 5. Banderas nuevas
+
+| Bandera | Requisito | Significado |
+| --- | --- | --- |
+| `grieta_arrived` | `act2_done` | Llegada a la Grieta. |
+| `choice_impose` · `choice_mediate` · `choice_listen` | `grieta_arrived` | La elección. **Mutuamente excluyentes** (hace falta soporte en el servidor). |
+| `choque_fuego_done` | una de las tres elecciones | Duelo Moltres y Entei. |
+| `choque_hielo_done` | `choque_fuego_done` | Duelo Articuno y Suicune. |
+| `choque_rayo_done` | `choque_hielo_done` | Duelo Zapdos y Raikou. |
+| `chapter11_done` | `choque_rayo_done` | Fin del capítulo 11. |
+| `eco_<guardián>` | `act2_done` | Ecos Perdidos (6 banderas, una por santuario). |
+| `ending_impose` · `ending_mediate` · `ending_listen` · `ending_seventh` | `chapter11_done` | El final alcanzado. |
+| `game_complete` | un final | Fin del juego; abre el postjuego. |
+| `trust_<guardián>` | `game_complete` | Prueba de Confianza superada (6 banderas). |
+
+## 6. Tareas
+
+1. Servidor: banderas excluyentes y funciones nuevas (elección, Ecos, reclutar Guardián).
+2. Motor: comprobar y adaptar los duelos de jefe dobles (dos jefes a la vez).
+3. Capítulo 11: Camino de la Grieta y La Grieta (zonas, mapas, atlas, curandera y cofres).
+4. Capítulo 11: guion (llegada, facciones y elección).
+5. Capítulo 11: los tres duelos dobles y el cierre.
+6. Capítulo 12: los Ecos Perdidos (opcional).
+7. Capítulo 12: los finales y los créditos.
+8. Capítulo 12: Eldara respira (diálogos nuevos y Lumen).
+9. Postjuego: reclutar Guardianes (servidor y pruebas de confianza).
+10. Acto III: revisión final.
