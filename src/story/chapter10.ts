@@ -17,7 +17,7 @@ export const RUINAS_BLOCKED: Script = [
 /** Al pisar el patio por primera vez, con las seis Brasas encendidas. */
 export const RUINAS_ARRIVAL: Script = [
   say('narrator', L(
-    'Al cruzar la cortina de ceniza, el viento deja de existir. No es que haya calma: es que el aire ya no sabe llevar un sonido de un lado a otro. Las columnas rotas de la Torre Ceniza se alzan como dedos que no pueden cerrarse, y bajo los pies de {héroe} la piedra quemada no cruje.',
+    'Al cruzar la cortina de ceniza, el viento deja de existir. No es que haya calma: es que el aire ya no sabe llevar un sonido de un lado a otro. Las columnas rotas de la Torre Ceniza se alzan como dedos que no pueden cerrarse, y bajo los pies de {hero} la piedra quemada no cruje.',
     'Crossing the curtain of ash, the wind ceases to exist. It is not calm: the air simply no longer knows how to carry a sound from one place to another. The broken columns of Ash Tower rise like fingers that cannot close, and beneath {hero}\'s feet the burned stone does not crunch.',
   )),
   say('hero', L(

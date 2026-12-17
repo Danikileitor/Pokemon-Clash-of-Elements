@@ -238,10 +238,23 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Personaje y combate:** El Silencio (Spiritomb) está en la sala interior, visible desde que se llega al patio (`ruinas_arrived`). Combate de jefe de nivel 42 (Bola sombra, Pulso umbrío, Infortunio y Fuego fatuo; habilidad Presión; Restos), sin clima. Solo ganar marca `silencio_duel_done` y `act2_done`.
 - **Banderas:** `ruinas_arrived` (requisito `chapter9_done`) → `silencio_duel_done` → `act2_done`.
 
-## 6. Riesgos y decisiones abiertas
+## 6. Estado final del Acto II y decisiones abiertas
 
-- **Distancia:** con diecinueve zonas, volver sobre los pasos cansa. El **mapa del mundo con viaje rápido** a los campamentos con curandera ya está hecho (§5e); cada capítulo nuevo añade el suyo.
-- **Ritmo de niveles:** el salto de 11 a 14 y de 18 a 42 en seis capítulos supone al jugador subiendo de nivel por el camino;
-  se revisa en la tarea final con un recorrido real.
-- **Jefes:** los movimientos de los Guardianes vienen de sus listas de aprendizaje; el combate de jefe (tarea propia) permite
-  fijarlos por servidor si no resultan suficientemente épicos.
+**Revisión de la v0.68.1.** El Acto II está completo: diez capítulos (4 al 10), **18 zonas**, **15 duelos** (7 de ellos de jefe: los seis Guardianes y la manifestación de El Silencio), **13 cofres** y **68 banderas**. Comprobado en la base de datos:
+
+- las 68 banderas son alcanzables en cadena, ninguna exige una bandera inexistente y toda zona exige una bandera alcanzable;
+- cada cofre y cada lista de salvajes pertenecen a una zona que existe, y toda lista tiene sus niveles ajustables en el panel;
+- las zonas del Acto I (`meadow`, `sendero`, `aldea`) usan la lista general de salvajes a propósito (una zona sin fila en `wild_zone_pools` la usa);
+- los avisos de seguridad de Supabase son los esperados: las tablas de reglas solo se leen desde funciones del servidor, las funciones del juego son el único camino de escritura y validan al jugador, y la protección de contraseñas filtradas es de pago y se ignora.
+
+**Decisiones abiertas y mejoras para después**
+
+- **Ritmo de niveles:** los saltos de nivel (de 11 a 14 y de 18 a 42 en seis capítulos) suponen un jugador que sube por el camino. Solo se afinan jugando de verdad; todos los niveles de rutas y jefes se ajustan desde el panel de administrador y la tabla `duels`.
+- **Distancia:** el mapa del mundo con viaje rápido a los campamentos con curandera ya existe (§5e) y cada capítulo añadió el suyo.
+- **Jefes:** los movimientos de los Guardianes y de El Silencio están fijados en el servidor y se pueden cambiar sin tocar el cliente.
+- **Texto de reintento:** tras perder un duelo, el rival recuerda el reintento solo durante la sesión; al recargar la página vuelve a presentarse una vez.
+- **Garra:** su tienda tiene el mismo surtido en todos los lugares; separar el surtido por tienda sería un cambio de servidor aparte.
+- **Climas:** solo algunas zonas tienen clima base; las demás (y las del Acto I) siguen despejadas.
+- **Brasas del Eco:** solo cuentan para la historia y los accesos, sin bonus de combate. Los Guardianes no se reclutan.
+- **Pendiente de ver con sprites y retratos reales:** todos los recorridos del Acto II se probaron con sprites falsos.
+- **Acto III:** «El Choque» y «Eldara Respira» (capítulos 11 y 12) están descritos en `docs/story.md`, pero aún no tienen zonas, banderas ni guion.
