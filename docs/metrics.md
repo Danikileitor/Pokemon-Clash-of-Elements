@@ -56,10 +56,21 @@ Dentro de la misma transacción que la acción, en la función que la valida (as
 | `set_zone` | `zones_visited` (solo si cambia de zona) |
 | `create_game` | `saves_created` |
 
-`play_seconds` y `sessions` los registra el latido de tiempo de juego (tarea 3/6).
+`play_seconds` y `sessions` los registra `track_play` (ver «Tiempo de juego»).
 
 Un combate solo se cuenta al cobrarse. Si se cierra la pestaña a mitad de combate, no queda registrado.
 La racha de victorias sube con cada victoria, se pone a 0 al perder y no cambia al huir.
+
+## Tiempo de juego
+
+- **Cliente** (`src/game/playClock.ts`): mientras hay sesión iniciada y se está en el mundo o en un combate, un reloj cuenta solo el tiempo con
+  la pestaña visible y manda un latido (`track_play`) cada minuto, y otro al ocultar la pestaña. Un salto grande entre avisos (equipo dormido)
+  cuenta como mucho 30 s. El primer latido manda 0 s y solo abre la sesión.
+- **Servidor** (`track_play`): nunca acredita más tiempo real del que ha pasado. Lo que no se ha usado queda en una reserva de como mucho
+  150 s y cada llamada acredita como máximo 90 s, así que llamar más rápido o inventar segundos no suma más que el reloj real.
+  La tabla `play_state` (último latido) no la lee ningún cliente.
+- **Sesión:** empieza cuando pasan más de 10 minutos sin latidos; la primera llamada acredita 0 s y suma 1 a `sessions`.
+- **Límite:** la estadística cuenta tiempo con la pestaña visible, no actividad real: una pestaña abierta y sin tocar sigue sumando.
 
 ## Rellenado inicial
 

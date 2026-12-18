@@ -16,9 +16,6 @@ const hooks = readdirSync(MIGRATIONS).sort()
 const calls = hooks.match(/(?:bump|max|set)_metric\(/g)?.length ?? 0;
 /** Claves entre comillas que aparecen en esas funciones. */
 const mentioned = (key: string) => hooks.includes(`'${key}'`);
-/** Las del tiempo de juego las registrará la función de latido (tarea 3/6). */
-const pending = new Set(['play_seconds', 'sessions']);
-
 describe('métricas de jugadores', () => {
   it('el catálogo tiene las 30 métricas previstas', () => {
     expect(catalog.size).toBe(30);
@@ -33,7 +30,6 @@ describe('métricas de jugadores', () => {
 
   it('toda métrica del catálogo se registra en alguna función del servidor', () => {
     for (const key of catalog) {
-      if (pending.has(key)) continue;
       expect(mentioned(key), `la métrica «${key}» nunca se registra`).toBe(true);
     }
   });

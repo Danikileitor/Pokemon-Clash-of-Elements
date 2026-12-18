@@ -842,3 +842,26 @@ begin
   end loop;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 26 · Métricas: latido del tiempo de juego (nunca más que el tiempo real)
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  n integer;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  n := public.track_play(0);   r := r || 'abre sesión: ' || n || E' (0)\n';
+  n := public.track_play(60);  r := r || 'sin tiempo real: ' || n || E' (0)\n';
+  reset role;
+  update public.play_state set last_beat = now() - interval '70 seconds' where user_id = uid;
+  set local role authenticated;
+  n := public.track_play(5000); r := r || '70 s de reserva, 5000 declarados: ' || n || E' (70)\n';
+  reset role;
+  set local role anon;
+  begin perform public.track_play(60); r := r || E'anon: PERMITIDO (BAD)\n'; exception when others then r := r || E'anon: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

@@ -23,6 +23,8 @@ import { MusicButton } from '@/ui/MusicButton';
 import { LanguageSelector } from '@/ui/LanguageSelector';
 import { useT } from '@/i18n';
 import { attachMusic, playTrack } from '@/game/music';
+import { startPlayTracking } from '@/game/playClock';
+import { trackPlay } from '@/data/metrics';
 
 // PlayCanvas pesa bastante: solo se descarga al entrar en el mundo.
 const GameScene = lazy(() =>
@@ -67,6 +69,9 @@ function Screens() {
 
   // Música: la de menú en portada, acceso y cuestionario; la del prado en el mundo.
   useEffect(() => attachMusic(), []);
+  // Estadística de tiempo de juego: solo mientras se está en el mundo o en un combate con la sesión iniciada.
+  const playing = status === 'ready' && (screen === 'world' || screen === 'battle');
+  useEffect(() => (playing ? startPlayTracking(trackPlay) : undefined), [playing]);
   useEffect(() => {
     const inGame = status === 'ready';
     playTrack(inGame && screen === 'battle' ? 'battle' : inGame && screen === 'world' ? 'meadow' : 'menu');
