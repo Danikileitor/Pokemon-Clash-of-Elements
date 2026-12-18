@@ -5,9 +5,10 @@ import type { TextKey } from '@/i18n';
 import { SettingsTab } from '@/ui/admin/SettingsTab';
 import { SavesTab } from '@/ui/admin/SavesTab';
 import { LogTab } from '@/ui/admin/LogTab';
+import { MetricsTab } from '@/ui/admin/MetricsTab';
 
-type Tab = 'settings' | 'saves' | 'log';
-const TABS: Tab[] = ['settings', 'saves', 'log'];
+type Tab = 'settings' | 'saves' | 'metrics' | 'log';
+const TABS: Tab[] = ['settings', 'saves', 'metrics', 'log'];
 
 /**
  * Panel de administración. Solo se monta si la base de datos ha confirmado que la cuenta es administradora
@@ -51,6 +52,7 @@ export default function AdminPage() {
       <main className="admin__body">
         {tab === 'settings' && <SettingsTab />}
         {tab === 'saves' && <SavesTab />}
+        {tab === 'metrics' && <MetricsTab />}
         {tab === 'log' && <LogTab />}
       </main>
     </div>

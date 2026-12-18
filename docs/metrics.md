@@ -72,6 +72,18 @@ La racha de victorias sube con cada victoria, se pone a 0 al perder y no cambia 
 - **Sesión:** empieza cuando pasan más de 10 minutos sin latidos; la primera llamada acredita 0 s y suma 1 a `sessions`.
 - **Límite:** la estadística cuenta tiempo con la pestaña visible, no actividad real: una pestaña abierta y sin tocar sigue sumando.
 
+## Panel de administrador: pestaña «Métricas»
+
+`/admin` → «Métricas» (`src/ui/admin/MetricsTab.tsx`). Lee con el cliente del panel (`src/data/adminMetrics.ts`, cabecera `x-admin-panel`).
+Los cálculos están aparte, en `src/ui/admin/metricsView.ts`, con pruebas.
+
+- **Tarjetas:** jugadores con datos, activos en los últimos 7 días (alguna métrica anotada), tiempo total jugado y combates ganados.
+- **Registro global:** una fila por métrica con el total de todos los jugadores, cuántos la tienen, la media y el líder. En las de tipo máximo
+  (mejor racha) el total es el mejor valor de cualquier jugador. Las métricas internas no se enseñan.
+- **Evolución diaria:** barras de los últimos 14 días (fechas UTC) con el total global de la métrica elegida.
+- **Jugadores:** tabla jugadores × métricas con búsqueda por nombre, orden por cualquier columna y 25 filas por página.
+- La lectura va por páginas de 1000 filas hasta un tope de 50 000 (unos 1600 jugadores); si se alcanza, el panel lo avisa.
+
 ## Rellenado inicial
 
 Al crear las tablas se rellenaron las métricas que se pueden derivar de las partidas existentes:

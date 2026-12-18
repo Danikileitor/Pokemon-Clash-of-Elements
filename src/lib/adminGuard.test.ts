@@ -18,7 +18,7 @@ const rel = (p: string) => relative(SRC, p).split(sep).join('/');
 const all = files(SRC).map((p) => ({ path: rel(p), text: readFileSync(p, 'utf8') }));
 
 /** Los únicos sitios donde puede aparecer el cliente de administrador. */
-const ADMIN_CLIENT_ALLOWED = new Set(['lib/supabase.ts', 'data/adminSaves.ts']);
+const ADMIN_CLIENT_ALLOWED = new Set(['lib/supabase.ts', 'data/adminSaves.ts', 'data/adminMetrics.ts']);
 
 describe('el cliente de administrador solo se usa en el panel', () => {
   it('adminDb solo aparece donde se define y en la capa de datos del panel', () => {
@@ -34,8 +34,22 @@ describe('el cliente de administrador solo se usa en el panel', () => {
     expect(importers).toEqual([]);
   });
 
+  it('la capa de datos de métricas solo la importa el panel', () => {
+    const importers = all
+      .filter((f) => /from '@\/data\/adminMetrics'/.test(f.text))
+      .map((f) => f.path)
+      .filter((p) => !p.startsWith('ui/admin/') && p !== 'data/adminMetrics.ts');
+    expect(importers).toEqual([]);
+  });
+
   it('el código de administración no usa el cliente normal para tocar partidas de otros', () => {
     const text = all.find((f) => f.path === 'data/adminSaves.ts')!.text;
+    expect(text).not.toMatch(/from '@\/lib\/supabase'[^;]*\bsupabase\b/);
+    expect(text).toMatch(/import \{ adminDb \} from '@\/lib\/supabase'/);
+  });
+
+  it('la capa de datos de métricas usa solo el cliente de administrador', () => {
+    const text = all.find((f) => f.path === 'data/adminMetrics.ts')!.text;
     expect(text).not.toMatch(/from '@\/lib\/supabase'[^;]*\bsupabase\b/);
     expect(text).toMatch(/import \{ adminDb \} from '@\/lib\/supabase'/);
   });
