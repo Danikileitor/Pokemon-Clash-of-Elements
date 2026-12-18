@@ -13,7 +13,7 @@ export const LEGAL = {
   ownerName: (import.meta.env.VITE_LEGAL_OWNER_NAME as string | undefined)?.trim() || PLACEHOLDER_NAME,
   contactEmail: (import.meta.env.VITE_LEGAL_CONTACT_EMAIL as string | undefined)?.trim() || PLACEHOLDER_EMAIL,
   /** Fecha de la última revisión de los textos (ISO, AAAA-MM-DD). */
-  lastUpdated: '2026-12-07',
+  lastUpdated: '2026-12-18',
   /** Edad mínima para crear una cuenta (en España, 14 años para consentir el tratamiento de datos). */
   minAge: 14,
 };

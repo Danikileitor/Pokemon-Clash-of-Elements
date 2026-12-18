@@ -43,6 +43,9 @@ Conviene repetirlo tras cambiar políticas.
   nombre, las esquirlas, la zona, las banderas de la historia, cada miembro del equipo (nivel, experiencia, PS, estado,
   objeto, amistad, marcas de inicial e historia), añadir o quitar Pokémon, la mochila y borrar la partida (hay que
   escribir el nombre del usuario para confirmar).
+- **Métricas**: estadísticas de los jugadores por cuenta (tiempo jugado, combates, Pokémon derrotados y debilitados, objetos, esquirlas,
+  capítulos...) con tres vistas: registro global, ranking por métrica y ficha de cada jugador. Es solo lectura; se registran desde las
+  funciones del servidor. Detalle en `docs/metrics.md`.
 - **Registro**: lo que se ha hecho desde el panel, con quién, cuándo y los valores antes y después.
 
 ## Qué puede escribir un jugador

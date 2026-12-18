@@ -98,6 +98,13 @@ Dentro de «Métricas» hay tres vistas: **Registro global**, **Ranking por mét
 Al crear las tablas se rellenaron las métricas que se pueden derivar de las partidas existentes:
 `saves_created`, `story_flags`, `chapters_done` y `embers`. El resto empieza a contar desde que se registra cada acción.
 
+## Privacidad
+
+Las estadísticas son datos personales asociados a la cuenta. La política de privacidad (`src/legal/content.ts`, en español e inglés) las menciona
+como «estadísticas de juego», explica que solo las consulta la persona que administra el juego, que se usan para equilibrar y mejorar el juego
+(interés legítimo) y que se borran junto con la cuenta (`on delete cascade` sobre `auth.users`). Una prueba (`src/legal/metricsDisclosure.test.ts`)
+falla si se quita esa mención. Si se añaden métricas de otro tipo (por ejemplo, de dispositivo o ubicación), hay que revisar la política.
+
 ## Limitaciones
 
 - Lo que el navegador cuenta de un combate (por ejemplo cuántos Pokémon propios se debilitaron) lo declara el cliente; el servidor lo acota

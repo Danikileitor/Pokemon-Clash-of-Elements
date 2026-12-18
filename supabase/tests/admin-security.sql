@@ -76,3 +76,40 @@ begin
 
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Métricas de jugadores: solo el panel de administrador las lee; nadie las escribe desde un cliente
+do $$
+declare
+  r text := '';
+  admin_uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  other_uid uuid := (select user_id from public.saves where user_id <> (select id from public.profiles where lower(username) = 'danikileitor') limit 1);
+  n bigint;
+begin
+  perform public.bump_metric(other_uid, 'battles_won', 3);
+  perform set_config('request.jwt.claims', json_build_object('sub', other_uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.player_metrics; r := r || 'jugador lee player_metrics: ' || n || E' filas (0 esperado)\n';
+  begin perform public.track_play(60); r := r || E'jugador llama track_play: permitido (es su latido)\n'; exception when others then r := r || E'jugador llama track_play: ERROR (BAD)\n'; end;
+  begin perform public.bump_metric(other_uid, 'battles_won', 1000); r := r || E'jugador llama bump_metric: PERMITIDO (BAD)\n'; exception when others then r := r || E'jugador llama bump_metric: denegado ok\n'; end;
+  begin insert into public.player_metrics (user_id, metric, value) values (other_uid, 'sessions', 99); r := r || E'jugador inserta métrica: PERMITIDO (BAD)\n'; exception when others then r := r || E'jugador inserta métrica: denegado ok\n'; end;
+  begin perform count(*) from public.play_state; r := r || E'jugador lee play_state: PERMITIDO (BAD)\n'; exception when others then r := r || E'jugador lee play_state: denegado ok\n'; end;
+  -- aunque mande la cabecera del panel, un jugador normal no ve nada
+  perform set_config('request.headers', '{"x-admin-panel":"1"}', true);
+  select count(*) into n from public.player_metrics; r := r || 'jugador con cabecera lee player_metrics: ' || n || E' filas (0 esperado)\n';
+  reset role;
+  perform set_config('request.headers', '', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', admin_uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.player_metrics; r := r || 'admin jugando lee player_metrics: ' || n || E' filas (0 esperado)\n';
+  perform set_config('request.headers', '{"x-admin-panel":"1"}', true);
+  select count(*) into n from public.player_metrics; r := r || 'admin en el panel lee player_metrics: ' || n || E' filas (>0 esperado)\n';
+  select count(*) into n from public.metric_daily; r := r || 'admin en el panel lee metric_daily: ' || n || E' filas (>0 esperado)\n';
+  begin insert into public.metric_defs (key, category, name_es, name_en) values ('x', 'combate', 'x', 'x'); r := r || E'admin escribe el catálogo: PERMITIDO (BAD)\n'; exception when others then r := r || E'admin escribe el catálogo: denegado ok\n'; end;
+  reset role;
+  set local role anon;
+  begin perform count(*) from public.player_metrics; r := r || E'anon lee player_metrics: PERMITIDO (BAD)\n'; exception when others then r := r || E'anon lee player_metrics: denegado ok\n'; end;
+  begin perform public.track_play(60); r := r || E'anon llama track_play: PERMITIDO (BAD)\n'; exception when others then r := r || E'anon llama track_play: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
