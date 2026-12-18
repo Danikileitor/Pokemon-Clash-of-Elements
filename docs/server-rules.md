@@ -58,10 +58,17 @@ ejecuta contra la base de datos real y no deja nada guardado. Cualquier línea c
 Desde la v0.42.0 el jugador ya **no puede escribir en `saves`, `party_members` ni `save_items`**: solo leer lo suyo. Lo demás son funciones:
 
 - `create_game(inicial)`: valida el inicial (`starter_candidates`), usa el nombre del perfil, máximo 10 partidas por usuario.
-- `set_story_flag(partida, bandera)`: solo banderas que existen (`story_flag_defs`) y con sus requisitos cumplidos.
+- `set_story_flag(partida, bandera)`: solo banderas que existen (`story_flag_defs`) y con sus requisitos cumplidos. Cada
+  bandera puede llevar tres listas: `requires` (hacen falta todas), `requires_any` (hace falta al menos una) y `excludes`
+  (si alguna de esas ya está puesta, se rechaza: caminos que se cierran entre sí, como la elección del capítulo 11 y los
+  finales). Marcar una bandera que ya estaba puesta es inocuo.
 - `set_zone(partida, zona)`: solo zonas que existen (`game_zones`) y cuya bandera de acceso ya está.
 - `rename_member`, `set_move_order`, `swap_party_slots`, `release_party_member`: comprueban que el miembro es tuyo; el mote
   se limpia en el servidor y liberar respeta al inicial, a los de la historia y al último Pokémon.
+
+**Cofres que marcan una bandera**: `chests.sets_flag` (opcional) marca esa bandera al abrir el cofre, en la misma
+transacción y con las mismas reglas que `set_story_flag`: si todavía no se puede marcar, el cofre queda cerrado.
+Es lo que usan los Ecos Perdidos del Acto III.
 
 **Banderas y zonas nuevas**: al añadir una bandera de historia o una zona hay que añadir su fila en una migración
 (`story_flag_defs` / `game_zones`); si no, el servidor la rechaza. `src/game/storyParity.test.ts` falla si el código usa una

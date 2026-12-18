@@ -865,3 +865,82 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 27 · Acto III, banderas (v0.70.0): la elección es una sola, los finales se excluyen, `requires_any`,
+--             y un cofre especial marca su bandera en la misma transacción.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"act2_done":true}'::jsonb, zone_id = 'santuario_alba' where id = mine;
+  delete from public.save_chests where save_id = mine and chest_id = 'tmp_eco';
+  insert into public.chests (id, zone_id, items, sets_flag) values ('tmp_eco', 'santuario_alba', '[{"item":"potion","qty":1}]', 'eco_moltres');
+  set local role authenticated;
+  -- Antes de llegar a la Grieta no se puede elegir ni avanzar.
+  begin perform public.set_story_flag(mine, 'choice_impose'); r := r || E'elegir sin llegar a la Grieta PERMITIDO (BAD)\n'; exception when others then r := r || E'elegir sin llegar a la Grieta: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'choque_fuego_done'); r := r || E'duelo doble sin llegar PERMITIDO (BAD)\n'; exception when others then r := r || E'duelo doble sin llegar: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'grieta_arrived');
+  -- requires_any: llegar no basta; hace falta haber elegido.
+  begin perform public.set_story_flag(mine, 'choque_fuego_done'); r := r || E'duelo doble sin elegir PERMITIDO (BAD)\n'; exception when others then r := r || E'duelo doble sin elegir: rechazado ok\n'; end;
+  -- La elección: una sola.
+  perform public.set_story_flag(mine, 'choice_mediate');
+  begin perform public.set_story_flag(mine, 'choice_impose'); r := r || E'segunda elección (imponer) PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda elección (imponer): rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'choice_listen'); r := r || E'segunda elección (escuchar) PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda elección (escuchar): rechazada ok\n'; end;
+  perform public.set_story_flag(mine, 'choice_mediate');
+  r := r || E'repetir la misma elección: idempotente ok\n';
+  perform public.set_story_flag(mine, 'choque_fuego_done');
+  r := r || E'duelo doble tras elegir: ok\n';
+  -- El final de otra elección no se puede alcanzar aunque se acabe el capítulo.
+  reset role;
+  update public.saves set story_flags = story_flags || '{"choque_hielo_done":true,"choque_rayo_done":true,"choque_tormenta_done":true,"chapter11_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'ending_impose'); r := r || E'final de otra elección PERMITIDO (BAD)\n'; exception when others then r := r || E'final de otra elección: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'game_complete'); r := r || E'fin del juego sin final PERMITIDO (BAD)\n'; exception when others then r := r || E'fin del juego sin final: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'ending_seventh'); r := r || E'final oculto sin Ecos PERMITIDO (BAD)\n'; exception when others then r := r || E'final oculto sin Ecos: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'ending_mediate');
+  begin perform public.set_story_flag(mine, 'ending_listen'); r := r || E'segundo final PERMITIDO (BAD)\n'; exception when others then r := r || E'segundo final: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'game_complete');
+  r := r || E'fin del juego con un final: ok\n';
+  begin perform public.set_story_flag(mine, 'trust_raikou'); r := r || E'(trust con game_complete: ok)\n'; exception when others then r := r || E'trust con game_complete RECHAZADO (BAD)\n'; end;
+  -- Final oculto: con los seis Ecos y mediar o escuchar, y sin otro final previo.
+  reset role;
+  update public.saves set story_flags = '{"act2_done":true,"grieta_arrived":true,"choice_listen":true,"choque_fuego_done":true,"choque_hielo_done":true,"choque_rayo_done":true,"choque_tormenta_done":true,"chapter11_done":true,"eco_moltres":true,"eco_entei":true,"eco_articuno":true,"eco_suicune":true,"eco_zapdos":true}'::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'ending_seventh'); r := r || E'final oculto con 5 Ecos PERMITIDO (BAD)\n'; exception when others then r := r || E'final oculto con 5 Ecos: rechazado ok\n'; end;
+  reset role;
+  update public.saves set story_flags = story_flags || '{"eco_raikou":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_story_flag(mine, 'ending_seventh');
+  r := r || E'final oculto con 6 Ecos y escuchar: ok\n';
+  reset role;
+  update public.saves set story_flags = story_flags - 'ending_seventh' || '{"choice_listen":false,"choice_impose":true}'::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'ending_seventh'); r := r || E'final oculto tras imponer PERMITIDO (BAD)\n'; exception when others then r := r || E'final oculto tras imponer: rechazado ok\n'; end;
+  -- Cofre especial: marca la bandera al abrirse; si todavía no se puede, el cofre queda cerrado.
+  reset role;
+  update public.saves set story_flags = '{}'::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.open_chest(mine, 'tmp_eco'); r := r || E'Eco antes de acabar el Acto II PERMITIDO (BAD)\n'; exception when others then r := r || E'Eco antes de acabar el Acto II: rechazado ok\n'; end;
+  reset role;
+  r := r || 'cofre quedó cerrado tras el rechazo (0 esperado): ' || (select count(*) from public.save_chests where save_id = mine and chest_id = 'tmp_eco') || E'\n';
+  update public.saves set story_flags = '{"act2_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  res := public.open_chest(mine, 'tmp_eco');
+  r := r || 'Eco abierto: ' || res::text || E'\n';
+  reset role;
+  r := r || 'bandera eco_moltres marcada (true esperado): ' || coalesce((select story_flags ->> 'eco_moltres' from public.saves where id = mine), 'null') || E'\n';
+  set local role authenticated;
+  begin perform public.open_chest(mine, 'tmp_eco'); r := r || E'segundo Eco PERMITIDO (BAD)\n'; exception when others then r := r || E'segundo Eco: rechazado ok\n'; end;
+  reset role;
+  set local role anon;
+  begin perform public.set_story_flag(mine, 'grieta_arrived'); r := r || E'anon marca bandera PERMITIDO (BAD)\n'; exception when others then r := r || E'anon marca bandera: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

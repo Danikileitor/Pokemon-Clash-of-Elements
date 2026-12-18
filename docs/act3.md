@@ -67,15 +67,15 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 | Bandera | Requisito | Significado |
 | --- | --- | --- |
 | `grieta_arrived` | `act2_done` | Llegada a la Grieta. |
-| `choice_impose` · `choice_mediate` · `choice_listen` | `grieta_arrived` | La elección. **Mutuamente excluyentes** (hace falta soporte en el servidor). |
-| `choque_fuego_done` | una de las tres elecciones | Duelo Moltres y Entei. |
+| `choice_impose` · `choice_mediate` · `choice_listen` | `grieta_arrived` | La elección. **Mutuamente excluyentes** (`excludes` en el servidor, hecho en v0.70.0). |
+| `choque_fuego_done` | `grieta_arrived` y una de las tres elecciones (`requires_any`) | Duelo Moltres y Entei. |
 | `choque_hielo_done` | `choque_fuego_done` | Duelo Articuno y Suicune. |
 | `choque_rayo_done` | `choque_hielo_done` | Duelo Zapdos y Raikou. |
 | `choque_tormenta_done` | `choque_rayo_done` | Combate contra la tormenta del Día Partido. |
 | `chapter11_done` | `choque_tormenta_done` | Fin del capítulo 11. |
 | `eco_<guardián>` | `act2_done` | Ecos Perdidos (6 banderas, una por santuario). |
-| `ending_impose` · `ending_mediate` · `ending_listen` · `ending_seventh` | `chapter11_done` | El final alcanzado. |
-| `game_complete` | un final | Fin del juego; abre el postjuego. |
+| `ending_impose` · `ending_mediate` · `ending_listen` · `ending_seventh` | `chapter11_done` y la elección que corresponde (el oculto: los seis `eco_*` y mediar o escuchar) | El final alcanzado. **Mutuamente excluyentes.** |
+| `game_complete` | `chapter11_done` y un final (`requires_any`) | Fin del juego; abre el postjuego. |
 | `trust_<guardián>` | `game_complete` | Prueba de Confianza superada (6 banderas). |
 
 ## 6. Tareas

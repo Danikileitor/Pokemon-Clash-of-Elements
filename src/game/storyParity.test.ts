@@ -17,6 +17,30 @@ function serverFlags() {
   );
 }
 
+/** `update public.story_flag_defs set <columna> = '{a,b}' ... where flag = 'x';` -> bandera -> lista (excludes / requires_any). */
+function flagLists(column: 'excludes' | 'requires_any') {
+  const out = new Map<string, string[]>();
+  for (const m of sql.matchAll(/update public\.story_flag_defs set ([^;]*?) where flag = '([a-z0-9_]+)';/g)) {
+    const col = m[1].split(/,\s*(?=[a-z_]+ = )/).find((c) => c.startsWith(`${column} = `));
+    if (!col) continue;
+    const list = /'\{([a-z0-9_,]*)\}'/.exec(col)?.[1] ?? '';
+    out.set(m[2], list ? list.split(',') : []);
+  }
+  return out;
+}
+
+/**
+ * Banderas del Acto III que el servidor ya conoce pero que el guion todavía no usa. Cada capítulo las va quitando de aquí
+ * al escribir su guion; la revisión final del Acto III exige que esta lista esté vacía.
+ */
+const ACT3_PENDING = new Set([
+  'grieta_arrived', 'choice_impose', 'choice_mediate', 'choice_listen',
+  'choque_fuego_done', 'choque_hielo_done', 'choque_rayo_done', 'choque_tormenta_done', 'chapter11_done',
+  'eco_moltres', 'eco_entei', 'eco_articuno', 'eco_suicune', 'eco_zapdos', 'eco_raikou',
+  'ending_impose', 'ending_mediate', 'ending_listen', 'ending_seventh', 'game_complete',
+  'trust_moltres', 'trust_entei', 'trust_articuno', 'trust_suicune', 'trust_zapdos', 'trust_raikou',
+]);
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
@@ -43,8 +67,46 @@ function codeFlags() {
 describe('historia: el servidor conoce las banderas del juego', () => {
   const server = serverFlags();
 
-  it('todas las banderas que usa el código existen en el servidor (y al revés)', () => {
-    expect([...server.keys()].sort()).toEqual([...codeFlags()].sort());
+  it('todas las banderas que usa el código existen en el servidor (y al revés, salvo las del Acto III aún sin guion)', () => {
+    const code = codeFlags();
+    const onlyServer = [...server.keys()].filter((f) => !code.has(f));
+    const onlyCode = [...code].filter((f) => !server.has(f));
+    expect(onlyCode).toEqual([]);
+    expect(onlyServer.filter((f) => !ACT3_PENDING.has(f)).sort()).toEqual([]);
+    // Lo que ya usa el código no debe seguir en la lista de pendientes.
+    expect([...ACT3_PENDING].filter((f) => code.has(f)).sort()).toEqual([]);
+    // Y la lista no puede nombrar banderas que el servidor no tiene.
+    expect([...ACT3_PENDING].filter((f) => !server.has(f)).sort()).toEqual([]);
+  });
+
+  it('excludes y requires_any nombran banderas que existen, y las exclusiones son simétricas', () => {
+    const excludes = flagLists('excludes');
+    const any = flagLists('requires_any');
+    for (const [flag, list] of [...excludes, ...any]) {
+      expect(server.has(flag), `${flag} no existe`).toBe(true);
+      for (const r of list) expect(server.has(r), `${flag} nombra ${r}`).toBe(true);
+    }
+    for (const [flag, list] of excludes) {
+      expect(list.includes(flag), `${flag} se excluye a sí misma`).toBe(false);
+      for (const other of list) expect(excludes.get(other)?.includes(flag), `${flag} excluye ${other} pero no al revés`).toBe(true);
+    }
+    // Una bandera no puede exigir a la vez algo que ella misma excluye.
+    for (const [flag, list] of excludes) {
+      for (const r of [...(server.get(flag) ?? []), ...(any.get(flag) ?? [])]) {
+        expect(list.includes(r), `${flag} exige y excluye ${r}`).toBe(false);
+      }
+    }
+  });
+
+  it('la elección del capítulo 11 y los finales son mutuamente excluyentes; el oculto pide los seis Ecos', () => {
+    const excludes = flagLists('excludes');
+    const group = (flags: string[]) => {
+      for (const f of flags) expect([...(excludes.get(f) ?? [])].sort(), f).toEqual(flags.filter((o) => o !== f).sort());
+    };
+    group(['choice_impose', 'choice_mediate', 'choice_listen']);
+    group(['ending_impose', 'ending_mediate', 'ending_listen', 'ending_seventh']);
+    const eco = ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou'].map((g) => `eco_${g}`);
+    for (const e of eco) expect(server.get('ending_seventh')).toContain(e);
   });
 
   it('los requisitos de cada bandera son otras banderas que existen', () => {
