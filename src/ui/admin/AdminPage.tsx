@@ -18,6 +18,7 @@ export default function AdminPage() {
   const t = useT();
   const username = useAuth((s) => s.username);
   const [tab, setTab] = useState<Tab>('settings');
+  const [savesQuery, setSavesQuery] = useState('');
 
   // El panel no debe aparecer en buscadores
   useEffect(() => {
@@ -43,7 +44,7 @@ export default function AdminPage() {
             role="tab"
             aria-selected={tab === id}
             className={tab === id ? 'admin__tab admin__tab--on' : 'admin__tab'}
-            onClick={() => setTab(id)}
+            onClick={() => { if (id === 'saves') setSavesQuery(''); setTab(id); }}
           >
             {t(`admin.tab.${id}` as TextKey)}
           </button>
@@ -51,8 +52,8 @@ export default function AdminPage() {
       </nav>
       <main className="admin__body">
         {tab === 'settings' && <SettingsTab />}
-        {tab === 'saves' && <SavesTab />}
-        {tab === 'metrics' && <MetricsTab />}
+        {tab === 'saves' && <SavesTab initialQuery={savesQuery} />}
+        {tab === 'metrics' && <MetricsTab onOpenSaves={(name) => { setSavesQuery(name); setTab('saves'); }} />}
         {tab === 'log' && <LogTab />}
       </main>
     </div>

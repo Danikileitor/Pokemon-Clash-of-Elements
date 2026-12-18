@@ -5,6 +5,7 @@ import {
   fetchDaily, fetchMetricDefs, fetchPlayerMetrics, fetchUsernames, MAX_ROWS,
   type DailyRow, type MetricDef,
 } from '@/data/adminMetrics';
+import { PlayerCard, RankingView } from '@/ui/admin/MetricsRanking';
 import {
   activePlayers, buildPlayers, computeTotals, dailySeries, filterSort, formatValue, pageCount, paginate, visibleDefs,
   type PlayerRow, type SortKey,
@@ -13,8 +14,11 @@ import {
 const PAGE_SIZE = 25;
 const DAYS = 14;
 
-/** Registro global de las métricas de todos los jugadores: totales, evolución diaria y tabla de jugadores. */
-export function MetricsTab() {
+type Sub = 'global' | 'ranking' | 'player';
+const SUBS: Sub[] = ['global', 'ranking', 'player'];
+
+/** Métricas de todos los jugadores: registro global, ranking por métrica y ficha de cada jugador. */
+export function MetricsTab({ onOpenSaves }: { onOpenSaves: (username: string) => void }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const [defs, setDefs] = useState<MetricDef[] | null>(null);
@@ -22,6 +26,8 @@ export function MetricsTab() {
   const [daily, setDaily] = useState<DailyRow[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sub, setSub] = useState<Sub>('global');
+  const [picked, setPicked] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -57,8 +63,23 @@ export function MetricsTab() {
 
   return (
     <div className="metrics">
-      <p className="admin__hint">{t('admin.metrics.intro')}</p>
+      <nav className="metrics__subtabs" role="tablist">
+        {SUBS.map((id) => (
+          <button
+            key={id} type="button" role="tab" aria-selected={sub === id}
+            className={sub === id ? 'metrics__subtab metrics__subtab--on' : 'metrics__subtab'}
+            onClick={() => setSub(id)}
+          >
+            {t(`admin.metrics.sub.${id}` as TextKey)}
+          </button>
+        ))}
+      </nav>
       {truncated && <p className="admin__msg admin__msg--error">{t('admin.metrics.truncated', { n: MAX_ROWS })}</p>}
+      {sub === 'ranking' && <RankingView defs={shown} players={players} onPickPlayer={(id) => { setPicked(id); setSub('player'); }} />}
+      {sub === 'player' && <PlayerCard defs={shown} players={players} userId={picked} onPick={setPicked} onOpenSaves={onOpenSaves} />}
+      {sub === 'global' && (
+        <>
+      <p className="admin__hint">{t('admin.metrics.intro')}</p>
 
       <div className="metrics__cards">
         <Card label={t('admin.metrics.players')} value={players.length.toLocaleString(lang)} />
@@ -99,6 +120,8 @@ export function MetricsTab() {
 
       <Evolution defs={shown.filter((d) => d.kind === 'sum')} daily={daily} />
       <PlayersTable defs={shown} players={players} />
+        </>
+      )}
     </div>
   );
 }

@@ -105,3 +105,42 @@ export function dailySeries(rows: DailyRow[], metric: string, days: number, now:
   }
   return out;
 }
+
+export interface RankEntry {
+  /** Puesto con empates: dos jugadores con el mismo valor comparten puesto y el siguiente salta (1, 2, 2, 4). */
+  rank: number;
+  userId: string;
+  username: string;
+  value: number;
+}
+
+/** Ranking de jugadores en una métrica, de mayor a menor. Quien no tiene la métrica (valor 0) no sale. */
+export function ranking(players: PlayerRow[], metric: string): RankEntry[] {
+  const list = players
+    .map((p) => ({ userId: p.userId, username: p.username, value: p.values[metric] ?? 0 }))
+    .filter((e) => e.value > 0)
+    .sort((a, b) => b.value - a.value || a.username.localeCompare(b.username));
+  let rank = 0;
+  return list.map((e, i) => {
+    if (i === 0 || e.value !== list[i - 1].value) rank = i + 1;
+    return { rank, ...e };
+  });
+}
+
+export interface PlayerPosition {
+  key: string;
+  value: number;
+  /** Puesto en el ranking de esa métrica; null si el jugador no la tiene. */
+  rank: number | null;
+  /** Jugadores que tienen la métrica. */
+  of: number;
+}
+
+/** Valor y puesto de un jugador en cada métrica. */
+export function playerPositions(players: PlayerRow[], defs: MetricDef[], userId: string): PlayerPosition[] {
+  return defs.map((d) => {
+    const r = ranking(players, d.key);
+    const mine = r.find((e) => e.userId === userId);
+    return { key: d.key, value: mine?.value ?? 0, rank: mine?.rank ?? null, of: r.length };
+  });
+}

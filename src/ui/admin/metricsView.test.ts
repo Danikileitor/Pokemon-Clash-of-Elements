@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DailyRow, MetricDef, MetricRow } from '@/data/adminMetrics';
 import {
-  activePlayers, buildPlayers, computeTotals, dailySeries, filterSort, formatValue, pageCount, paginate, visibleDefs,
+  activePlayers, buildPlayers, computeTotals, dailySeries, filterSort, formatValue, pageCount, paginate, playerPositions, ranking, visibleDefs,
 } from './metricsView';
 
 const def = (key: string, over: Partial<MetricDef> = {}): MetricDef => ({
@@ -89,5 +89,28 @@ describe('métricas · cálculos del panel', () => {
     const s = dailySeries(daily, 'battles_won', 4, now);
     expect(s.map((x) => x.day)).toEqual(['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']);
     expect(s.map((x) => x.total)).toEqual([0, 3, 0, 7]);
+  });
+
+  it('el ranking va de mayor a menor y deja fuera a quien no tiene la métrica', () => {
+    const r = ranking(players, 'battles_won');
+    expect(r.map((e) => [e.rank, e.username, e.value])).toEqual([[1, 'Beto', 30], [2, 'Ana', 10]]);
+    expect(ranking(players, 'chests_opened')).toEqual([]);
+  });
+
+  it('los empates comparten puesto y el siguiente salta', () => {
+    const tied = buildPlayers(
+      [row('a', 'battles_won', 20), row('b', 'battles_won', 20), row('c', 'battles_won', 20), row('d', 'battles_won', 5), row('e', 'battles_won', 50)],
+      new Map([['a', 'Ana'], ['b', 'Beto'], ['c', 'Carla'], ['d', 'Dani'], ['e', 'Eva']]),
+    );
+    expect(ranking(tied, 'battles_won').map((e) => [e.rank, e.username])).toEqual([[1, 'Eva'], [2, 'Ana'], [2, 'Beto'], [2, 'Carla'], [5, 'Dani']]);
+  });
+
+  it('la posición de un jugador en cada métrica', () => {
+    const pos = Object.fromEntries(playerPositions(players, visibleDefs(defs), 'a').map((x) => [x.key, x]));
+    expect(pos.battles_won).toEqual({ key: 'battles_won', value: 10, rank: 2, of: 2 });
+    expect(pos.best_streak).toMatchObject({ rank: 2, of: 2 });
+    expect(pos.play_seconds).toMatchObject({ rank: 1, of: 1 });
+    const carla = Object.fromEntries(playerPositions(players, visibleDefs(defs), 'c').map((x) => [x.key, x]));
+    expect(carla.battles_won).toEqual({ key: 'battles_won', value: 0, rank: null, of: 2 });
   });
 });

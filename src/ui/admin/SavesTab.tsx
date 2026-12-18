@@ -6,11 +6,11 @@ import { matchesSearch } from '@/ui/admin/saveEdit';
 import { SaveDetail } from '@/ui/admin/SaveDetail';
 
 /** Lista de partidas de todos los jugadores, con búsqueda; al elegir una se abre su detalle editable. */
-export function SavesTab() {
+export function SavesTab({ initialQuery = '' }: { initialQuery?: string }) {
   const t = useT();
   const [saves, setSaves] = useState<AdminSaveRow[] | null>(null);
   const [names, setNames] = useState<Map<number, NameSet>>(new Map());
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 

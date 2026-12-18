@@ -84,6 +84,15 @@ Los cálculos están aparte, en `src/ui/admin/metricsView.ts`, con pruebas.
 - **Jugadores:** tabla jugadores × métricas con búsqueda por nombre, orden por cualquier columna y 25 filas por página.
 - La lectura va por páginas de 1000 filas hasta un tope de 50 000 (unos 1600 jugadores); si se alcanza, el panel lo avisa.
 
+### Ranking por métrica y ficha de jugador
+
+Dentro de «Métricas» hay tres vistas: **Registro global**, **Ranking por métrica** y **Ficha de jugador** (`src/ui/admin/MetricsRanking.tsx`).
+
+- **Ranking:** se elige una métrica y cuántos puestos mostrar (10, 25, 50 o todos). Cada fila tiene puesto, nombre, valor y una barra proporcional al primero.
+  Los empates comparten puesto y el siguiente salta (1, 2, 2, 4). Quien no tiene la métrica no sale. Pulsar una fila abre la ficha de ese jugador.
+- **Ficha:** se busca al jugador por nombre y se ven todas sus métricas con su puesto en cada ranking («11.º de 31») o «Sin datos».
+  El botón «Ver sus partidas» abre la pestaña Partidas con su nombre ya escrito en la búsqueda.
+
 ## Rellenado inicial
 
 Al crear las tablas se rellenaron las métricas que se pueden derivar de las partidas existentes:
