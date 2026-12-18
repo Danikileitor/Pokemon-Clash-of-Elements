@@ -32,7 +32,7 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
    - **Fuego:** Moltres y Entei, nivel 40.
    - **Hielo y agua:** Articuno y Suicune, nivel 43.
    - **Rayo:** Zapdos y Raikou, nivel 46.
-   Cada pareja lleva los movimientos y objetos de sus combates anteriores. Entre duelos hay una curandera en la Grieta. Si pierdes, el rival te anima a reintentarlo y no se marca nada.
+   Cada pareja lleva los movimientos y objetos de sus combates anteriores. **Cómo funciona (v0.70.1):** un duelo con dos rivales los saca a los dos a la vez, sin reserva; el combate solo acaba al derribar a ambos (o al caer todo tu equipo). El servidor reparte experiencia y esquirlas por los dos y cuenta `boss_wins` una sola vez. En pantalla, dos jefes van lado a lado con sprite algo más pequeño. El jugador sigue con hasta cuatro, así que la elección de objetivo ya existía. Entre duelos hay una curandera en la Grieta. Si pierdes, el rival te anima a reintentarlo y no se marca nada.
 5. **La tormenta del Día Partido (combate extra).** Cuando los Seis caen agotados, el cielo roto toma forma: una entidad hecha de fuego, hielo y rayo, nacida del primer choque, que se alimenta de que no se oigan. Es el combate más duro del juego, de nivel 52, contra un solo rival. Los seis Guardianes, exhaustos en los riscos, **ayudan al Eco con una acción especial entre turnos** según la vida que le quede a la tormenta. Cada ayuda se dispara una sola vez, al final de la ronda en que la vida del jefe baja de su umbral:
 
    | Vida de la tormenta | Guardián | Ayuda (propuesta; se ajusta al implementarla) |

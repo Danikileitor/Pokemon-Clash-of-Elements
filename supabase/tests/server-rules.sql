@@ -944,3 +944,47 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 28 · Duelos de jefe dobles (v0.70.1): dos rivales a la vez; la experiencia, las esquirlas y las métricas
+--             cuentan a los dos, y el duelo solo se cobra una vez. Abrir un duelo nuevo anula el ticket anterior.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb; tid uuid; tid2 uuid; res jsonb;
+  f0 bigint; b0 bigint; e0 bigint; f1 bigint; b1 bigint; e1 bigint;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  delete from public.save_duels where save_id = mine and duel_id = 'tmp_doble';
+  insert into public.duels (id, enemies) values ('tmp_doble',
+    '[{"species_id":146,"level":40,"moves":["flamethrower","air-slash"],"ability":"pressure","boss":true},
+      {"species_id":244,"level":40,"moves":["sacred-fire","crunch"],"ability":"pressure","boss":true}]');
+  select coalesce(max(value), 0) into f0 from public.player_metrics where user_id = uid and metric = 'foes_defeated';
+  select coalesce(max(value), 0) into b0 from public.player_metrics where user_id = uid and metric = 'boss_wins';
+  select coalesce(max(value), 0) into e0 from public.player_metrics where user_id = uid and metric = 'exp_gained';
+  set local role authenticated;
+  tk := public.start_duel(mine, 'tmp_doble'); tid := (tk ->> 'ticket')::uuid;
+  r := r || 'rivales del ticket (2 esperados): ' || jsonb_array_length(tk -> 'enemies') || E'\n';
+  r := r || 'ambos de jefe: ' || (select bool_and((x ->> 'boss')::boolean) from jsonb_array_elements(tk -> 'enemies') x) || E'\n';
+  tk := public.start_duel(mine, 'tmp_doble'); tid2 := (tk ->> 'ticket')::uuid;
+  reset role; update public.battle_tickets set created_at = now() - interval '1 minute' where id = tid2; set local role authenticated;
+  begin
+    perform public.claim_battle(tid, 'win', (select jsonb_agg(jsonb_build_object('id', id, 'hp', current_hp, 'shares', slot = 0)) from public.party_members where save_id = mine));
+    r := r || E'cobrar el ticket anulado PERMITIDO (BAD)\n';
+  exception when others then r := r || E'cobrar el ticket anulado por uno nuevo: rechazado ok\n'; end;
+  res := public.claim_battle(tid2, 'win', (select jsonb_agg(jsonb_build_object('id', id, 'hp', current_hp, 'shares', slot = 0)) from public.party_members where save_id = mine));
+  r := r || 'duelo doble ganado: pagado=' || (res ->> 'rewarded') || E' (true)\n';
+  reset role;
+  select coalesce(max(value), 0) into f1 from public.player_metrics where user_id = uid and metric = 'foes_defeated';
+  select coalesce(max(value), 0) into b1 from public.player_metrics where user_id = uid and metric = 'boss_wins';
+  select coalesce(max(value), 0) into e1 from public.player_metrics where user_id = uid and metric = 'exp_gained';
+  r := r || 'foes_defeated +' || (f1 - f0) || ' (2), boss_wins +' || (b1 - b0) || ' (1), exp ganada ' || (e1 - e0) || E' (>0)\n';
+  set local role authenticated;
+  begin perform public.start_duel(mine, 'tmp_doble'); r := r || E'repetir el duelo doble PERMITIDO (BAD)\n'; exception when others then r := r || E'repetir el duelo doble: rechazado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

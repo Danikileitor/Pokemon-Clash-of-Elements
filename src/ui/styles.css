@@ -886,6 +886,7 @@ button.danger { background: #a33a42; border-color: #a33a42; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ember-card__gem { animation: none; } }
 
 /* Rival de jefe: más grande y con la placa dorada */
+.battle--double-boss .mon--boss .mon__sprite { min-height: 104px; }
 .mon--boss .mon__sprite { min-height: 130px; filter: drop-shadow(0 0 10px rgba(255, 210, 90, 0.55)); }
 .mon--boss .hp { border-color: #ffd25a; box-shadow: 0 0 0 1px rgba(255, 210, 90, 0.45); }
 @media (max-width: 700px) { .mon--boss .mon__sprite { min-height: 96px; } }
