@@ -811,3 +811,34 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 25 · Métricas: las funciones del servidor registran cada acción (se compara antes y después)
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid := (select id from public.saves where user_id = (select id from public.profiles where lower(username) = 'danikileitor') order by updated_at desc limit 1);
+  b jsonb; a jsonb; tk jsonb; k text; mem uuid; res jsonb;
+  snap text := 'select coalesce(jsonb_object_agg(metric, value), ''{}''::jsonb) from public.player_metrics where user_id = ''' || (select id from public.profiles where lower(username) = 'danikileitor') || '''';
+begin
+  execute snap into b;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.heal_party(mine);
+  perform public.shop_buy(mine, 'potion', 2);
+  perform public.shop_sell(mine, 'potion', 1);
+  tk := public.start_wild_encounter(mine);
+  reset role;
+  update public.battle_tickets set created_at = now() - interval '10 seconds' where id = (tk ->> 'ticket')::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select id into mem from public.party_members where save_id = mine order by slot limit 1;
+  res := public.claim_battle((tk ->> 'ticket')::uuid, 'win', jsonb_build_array(jsonb_build_object('id', mem, 'hp', 10, 'shares', true)), '{}'::jsonb);
+  reset role;
+  execute snap into a;
+  foreach k in array array['items_bought','shards_spent','items_sold','shards_earned','wild_battles','battles_won','foes_defeated','exp_gained','best_streak'] loop
+    r := r || k || ': ' || coalesce((b ->> k), '0') || ' -> ' || coalesce((a ->> k), '0') || E'\n';
+  end loop;
+  raise exception E'RESULT\n%', r;
+end $$;

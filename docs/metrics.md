@@ -38,6 +38,29 @@ Estadísticas **por cuenta** (suman todas las partidas del usuario) que el admin
 | economía | `shards_earned`, `shards_spent` | Esquirlas ganadas y gastadas. |
 | historia | `saves_created`, `story_flags`, `chapters_done`, `embers`, `zones_visited` | Partidas creadas, banderas, capítulos, Brasas del Eco y cambios de zona. |
 
+## Dónde se registra cada métrica
+
+Dentro de la misma transacción que la acción, en la función que la valida (así una acción rechazada no cuenta):
+
+| Función | Métricas |
+| --- | --- |
+| `claim_battle` | `battles_won/lost/fled`, `wild_battles`, `duel_battles`, `boss_wins`, `foes_defeated`, `own_fainted`, `best_streak`/`streak_now`, `exp_gained`, `levels_gained`, `shards_earned`, `items_used` |
+| `recruit_from_ticket` | `recruited` (y `released` si hace sitio) |
+| `release_party_member` | `released` |
+| `evolve_member` | `evolutions` (y `items_used` si gasta una piedra) |
+| `use_item` | `items_used` |
+| `heal_party` | `heals` (solo si alguien necesitaba cura) |
+| `open_chest` | `chests_opened` |
+| `shop_buy`, `shop_sell`, `shop_craft` | `items_bought` y `shards_spent`; `items_sold` y `shards_earned`; `items_crafted` |
+| `set_story_flag` | `story_flags` y, según la bandera, `chapters_done` o `embers` |
+| `set_zone` | `zones_visited` (solo si cambia de zona) |
+| `create_game` | `saves_created` |
+
+`play_seconds` y `sessions` los registra el latido de tiempo de juego (tarea 3/6).
+
+Un combate solo se cuenta al cobrarse. Si se cierra la pestaña a mitad de combate, no queda registrado.
+La racha de victorias sube con cada victoria, se pone a 0 al perder y no cambia al huir.
+
 ## Rellenado inicial
 
 Al crear las tablas se rellenaron las métricas que se pueden derivar de las partidas existentes:
