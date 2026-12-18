@@ -16,6 +16,8 @@ export interface DuelDef {
   retry?: Script;
   /** Mensaje con el que empieza el combate (por ejemplo, la entrada de un Guardián). */
   intro?: Text;
+  /** Combate final: los seis Guardianes ayudan entre turnos según la vida del rival (ver `aidDefs.ts`). */
+  aids?: boolean;
 }
 
 /** Empieza un combate guionizado. */
@@ -25,7 +27,7 @@ export async function startDuel(def: DuelDef): Promise<void> {
     if (!saveId) throw new Error('No hay partida abierta.');
     const ticket = await startDuelTicket(saveId, def.id);
     const enemies = await loadCombatants(ticket.enemies);
-    useGame.getState().setDuel({ id: def.id, onWin: def.onWin, onLose: def.onLose, ...(def.intro ? { intro: def.intro } : {}) });
+    useGame.getState().setDuel({ id: def.id, onWin: def.onWin, onLose: def.onLose, ...(def.intro ? { intro: def.intro } : {}), ...(def.aids ? { aids: true } : {}) });
     useGame.getState().startBattle(enemies, ticket.id);
   } catch (e) {
     console.error('[Duelo] No se pudo preparar el combate:', e);

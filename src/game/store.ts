@@ -14,6 +14,8 @@ export interface DuelRun {
   onLose: Script;
   /** Mensaje con el que empieza el combate (si falta: «¡X quiere combatir!»). */
   intro?: Text;
+  /** Combate final con la ayuda de los Guardianes entre turnos. */
+  aids?: boolean;
 }
 
 interface GameState {

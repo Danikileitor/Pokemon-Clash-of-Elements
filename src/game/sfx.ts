@@ -171,7 +171,7 @@ export function hitSound(o: Out, effectiveness: number, crit: boolean): void {
 
 export type Cue =
   | 'blip' | 'miss' | 'ailment' | 'statUp' | 'statDown' | 'heal' | 'cured' | 'item' | 'burnTick' | 'confused' | 'revive'
-  | 'weatherSun' | 'weatherRain' | 'weatherSand' | 'weatherHail' | 'weatherSnow' | 'ember' | 'chest' | 'switch' | 'puzzleSolved' | 'puzzleWrong';
+  | 'weatherSun' | 'weatherRain' | 'weatherSand' | 'weatherHail' | 'weatherSnow' | 'ember' | 'chest' | 'switch' | 'puzzleSolved' | 'puzzleWrong' | 'aid';
 
 export function cueSound(o: Out, cue: Cue): void {
   switch (cue) {
@@ -195,6 +195,11 @@ export function cueSound(o: Out, cue: Cue): void {
       break;
     case 'heal':
       [660, 830, 990, 1320].forEach((f, i) => tone(o, 'sine', f, f, 0.22, 0.2, i * 0.07));
+      break;
+    case 'aid':
+      // Un acorde que sube y se abre: llega un Guardián
+      [330, 495, 660, 990, 1320].forEach((f, i) => tone(o, 'triangle', f, f * 1.02, 0.55, 0.2, i * 0.07));
+      tone(o, 'sine', 165, 165, 0.9, 0.22);
       break;
     case 'revive':
       [440, 660, 880, 1100, 1320].forEach((f, i) => tone(o, 'sine', f, f, 0.3, 0.2, i * 0.09));

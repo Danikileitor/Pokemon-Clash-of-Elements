@@ -40,6 +40,7 @@ import { SpriteCanvas } from '@/ui/battle/SpriteCanvas';
 import { useLang, useT } from '@/i18n';
 import { typeLabel } from '@/data/typeInfo';
 import { Portrait } from '@/ui/Portrait';
+import { GUARDIAN_AIDS, GUARDIAN_ELEMENT, GUARDIAN_SPECIES, type AidKind, type GuardianId } from '@/battle/aidDefs';
 import { ReleasePicker } from '@/ui/battle/ReleasePicker';
 import { hasReleasable, removeAndCompact } from '@/battle/recruit';
 import { loadPartyInfo, type PartyMemberInfo } from '@/data/party';
@@ -120,6 +121,7 @@ export function BattleScreen() {
   };
   /** Tipo del último movimiento lanzado: da color al estallido de su golpe. */
   const lastMove = useRef<{ type: string }>({ type: 'normal' });
+  const [aidBanner, setAidBanner] = useState<{ guardian: GuardianId; kind: AidKind } | null>(null);
   const [fx, setFx] = useState<{ side: Side; slot: number; kind: 'attack' | 'hit'; n: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -191,7 +193,7 @@ export function BattleScreen() {
         rows.current = party.rows;
         // El clima del lugar (nieve en el Camino de Escarcha…) es el clima de partida del combate
         const zoneWeather = ZONES[useGame.getState().zoneId]?.weather ?? null;
-        battle.current = createBattle(party.combatants, enemiesInput, { weather: zoneWeather });
+        battle.current = createBattle(party.combatants, enemiesInput, { weather: zoneWeather, ...(useGame.getState().duel?.aids ? { aids: GUARDIAN_AIDS } : {}) });
         setViewBoth(snapshot(battle.current));
         if (zoneWeather) setWeatherView({ kind: zoneWeather, turns: null });
         const names = enemiesInput.map((e) => e.name);
@@ -400,6 +402,15 @@ export function BattleScreen() {
         if (ev.crit) await say(T('battle.crit'), 600);
         if (ev.effectiveness > 1) await say(T('battle.superEffective'), 650);
         else if (ev.effectiveness < 1) await say(T('battle.notEffective'), 650);
+        return;
+      }
+      case 'aid': {
+        // Un Guardián exhausto ayuda al Eco: cartel con su retrato y, a continuación, los efectos de la ayuda
+        lastMove.current = { type: GUARDIAN_ELEMENT[ev.guardian] };
+        sfx.cue('aid');
+        setAidBanner({ guardian: ev.guardian, kind: ev.kind });
+        await say(T('battle.aid', { guardian: T(`aid.${ev.guardian}.name` as TextKey), title: T(`aid.${ev.kind}` as TextKey) }), 1800);
+        setAidBanner(null);
         return;
       }
       case 'item': {
@@ -876,6 +887,15 @@ export function BattleScreen() {
             </div>
           ))}
         </div>
+        {aidBanner && (
+          <div className={`aid-banner aid-banner--${aidBanner.guardian}`} role="status">
+            <Portrait speciesId={GUARDIAN_SPECIES[aidBanner.guardian]} size={64} emotion="Determined" />
+            <div className="aid-banner__text">
+              <strong>{t(`aid.${aidBanner.guardian}.name` as TextKey)}</strong>
+              <span>{t(`aid.${aidBanner.kind}` as TextKey)}</span>
+            </div>
+          </div>
+        )}
         <div className="fxlayer" ref={fxLayer} aria-hidden="true" />
       </section>
 

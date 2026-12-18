@@ -6,6 +6,7 @@
 // De momento los movimientos de estado no hacen nada (los efectos llegarán más adelante).
 
 import { itemById, type ItemDef } from './items.ts';
+import { AID_NUMBERS, type AidDef, type AidKind, type AidState, type GuardianId } from './aidDefs.ts';
 import {
   SOLAR_MOVES, WEATHER_ABILITIES, WEATHER_MOVES, WEATHER_NEGATING, WEATHER_TURNS, effectiveMoveType, isIcy, solarPowerMod,
   takesWeatherDamage, weatherAccuracy, weatherHealPercent, weatherPowerMod, weatherSpeedMod, type Weather,
@@ -117,6 +118,12 @@ export interface BattleState {
   weather: { kind: Weather; turns: number | null } | null;
   /** Clima propio del lugar del combate: es el que vuelve cuando se acaba un clima provocado. */
   baseWeather: Weather | null;
+  /** Ayudas de los Guardianes (solo en el combate final): se disparan al final de la ronda según la vida del jefe. */
+  aids?: AidState[];
+  /** Posición del rival al que miran las ayudas (el jefe). */
+  aidBoss?: number;
+  /** Raikou: en la ronda siguiente todo el bando indicado actúa antes que el otro. Se limpia al acabar esa ronda. */
+  firstNext?: Side | null;
 }
 
 export type Target = { side: Side; slot: number };
@@ -157,6 +164,8 @@ export type BattleEvent =
   /** El clima cambia (`start`), se mantiene una ronda más (`tick`), termina (`end`) o no pudo cambiar (`fail`). */
   | { type: 'weather'; weather: Weather | null; turns: number | null; reason: 'start' | 'tick' | 'end' | 'restore' | 'fail' }
   | { type: 'weatherDamage'; side: Side; slot: number; weather: Weather; amount: number; hp: number }
+  /** Un Guardián ayuda al Eco entre turnos (los efectos que provoca vienen como eventos aparte). */
+  | { type: 'aid'; guardian: GuardianId; kind: AidKind }
   | { type: 'end'; winner: Side };
 
 /** El jugador combate con 4 y tiene hasta 4 en reserva. */
@@ -342,7 +351,7 @@ export function calcDamage(
 export function createBattle(
   player: Combatant[],
   enemy: Combatant[],
-  options: { enemyActive?: number; weather?: Weather | null } = {},
+  options: { enemyActive?: number; weather?: Weather | null; aids?: readonly AidDef[]; aidBoss?: number } = {},
 ): BattleState {
   for (const [name, team] of [['jugador', player], ['enemigo', enemy]] as const) {
     if (team.length === 0 || team.length > MAX_TEAM) throw new Error(`Equipo ${name} no válido (${team.length}).`);
@@ -355,6 +364,7 @@ export function createBattle(
     winner: null,
     weather: options.weather ? { kind: options.weather, turns: null } : null,
     baseWeather: options.weather ?? null,
+    ...(options.aids ? { aids: options.aids.map((def) => ({ def, fired: false })), aidBoss: options.aidBoss ?? 0 } : {}),
   };
 }
 
@@ -610,14 +620,14 @@ function buildQueue(state: BattleState, playerActions: Action[], enemyActions: A
       if (action.slot < 0 || action.slot >= state.active[side] || !isAlive(user) || seen.has(key)) continue;
       seen.add(key);
       const move = action.kind === 'move' ? user.moves[action.moveIndex] ?? STRUGGLE : null;
-      queue.push({ action, side, slot: action.slot, priority: action.kind === 'switch' ? 100 : move!.priority, speed: effectiveSpeed(user, weather) });
+      queue.push({ action, side, slot: action.slot, priority: (state.firstNext === side ? 200 : 0) + (action.kind === 'switch' ? 100 : move!.priority), speed: effectiveSpeed(user, weather) });
     }
   }
   // Los activos sin orden (aún no elegida) cuentan con prioridad normal
   for (const side of ['player', 'enemy'] as const) {
     for (const slot of liveActive(state, side)) {
       if (seen.has(`${side}:${slot}`)) continue;
-      queue.push({ action: null, side, slot, priority: 0, speed: effectiveSpeed(state.teams[side][slot], weather) });
+      queue.push({ action: null, side, slot, priority: state.firstNext === side ? 200 : 0, speed: effectiveSpeed(state.teams[side][slot], weather) });
     }
   }
   // Empates: primero el jugador y luego por posición, así el orden es siempre el mismo
@@ -1057,6 +1067,7 @@ export function startRound(state: BattleState): { events: BattleEvent[]; order: 
 /** Fin de ronda: quemaduras, veneno, objetos equipados y habilidades (Impulso, Mudar, Antídoto). */
 export function endRound(state: BattleState, rng: Rng = Math.random): BattleEvent[] {
   const events: BattleEvent[] = [];
+  state.firstNext = null; // «actuar primero» de Raikou vale solo para la ronda que acaba de terminar
   if (state.winner) return events;
   const weather = activeWeather(state);
   // El clima base es permanente y no cuenta atrás, así que no avisa cada ronda
@@ -1130,7 +1141,75 @@ export function endRound(state: BattleState, rng: Rng = Math.random): BattleEven
       }
     }
   }
+  if (!state.winner) applyAids(state, rng, events);
   return events;
+}
+
+/**
+ * Ayudas de los Guardianes (solo si el combate las trae): al final de la ronda, cada ayuda cuyo umbral de vida del jefe
+ * ya se haya cruzado se dispara una sola vez. Ninguna debilita al jefe, así que el último golpe es siempre del jugador.
+ */
+function applyAids(state: BattleState, rng: Rng, events: BattleEvent[]) {
+  if (!state.aids) return;
+  const bossSlot = state.aidBoss ?? 0;
+  for (const aid of state.aids) {
+    const boss = state.teams.enemy[bossSlot];
+    if (aid.fired || !isAlive(boss) || boss.hp * 100 > boss.stats.hp * aid.def.threshold) continue;
+    aid.fired = true;
+    events.push({ type: 'aid', guardian: aid.def.guardian, kind: aid.def.kind });
+    const team = state.teams.player;
+    switch (aid.def.kind) {
+      case 'heal-team':
+        team.forEach((c, slot) => {
+          if (!isAlive(c)) return;
+          const gained = Math.min(c.stats.hp - c.hp, Math.max(1, Math.floor(c.stats.hp * AID_NUMBERS.healFraction)));
+          if (gained <= 0) return;
+          c.hp += gained;
+          events.push({ type: 'heal', side: 'player', slot, amount: gained, hp: c.hp });
+        });
+        break;
+      case 'boost-team':
+        for (const slot of liveActive(state, 'player')) {
+          changeStage(state, 'player', slot, 'attack', 1, events);
+          changeStage(state, 'player', slot, 'defense', 1, events);
+        }
+        break;
+      case 'weaken-boss':
+        for (const stat of ['attack', 'spAttack', 'speed'] as const) changeStage(state, 'enemy', bossSlot, stat, -1, events);
+        break;
+      case 'cure-revive': {
+        team.forEach((c, slot) => {
+          if (!isAlive(c) || !c.status) return;
+          const ailment = c.status;
+          c.status = null;
+          c.sleepTurns = 0;
+          events.push({ type: 'cured', side: 'player', slot, ailment });
+        });
+        const slot = team.findIndex((c) => !isAlive(c));
+        if (slot >= 0) {
+          const c = team[slot];
+          c.hp = Math.max(1, Math.floor(c.stats.hp * AID_NUMBERS.reviveFraction));
+          c.status = null;
+          c.sleepTurns = 0;
+          c.confusion = 0;
+          events.push({ type: 'revive', side: 'player', slot, hp: c.hp });
+        }
+        break;
+      }
+      case 'bolt':
+      case 'big-bolt': {
+        const fraction = aid.def.kind === 'bolt' ? AID_NUMBERS.boltFraction : AID_NUMBERS.bigBoltFraction;
+        const amount = Math.min(boss.hp - 1, Math.max(1, Math.floor(boss.stats.hp * fraction)));
+        if (amount > 0) {
+          boss.hp -= amount;
+          events.push({ type: 'damage', side: 'enemy', slot: bossSlot, amount, hp: boss.hp, effectiveness: 1, crit: false });
+        }
+        if (aid.def.kind === 'bolt') applyAilment(state, 'enemy', bossSlot, 'paralysis', rng, events);
+        else state.firstNext = 'player';
+        break;
+      }
+    }
+  }
 }
 
 /**

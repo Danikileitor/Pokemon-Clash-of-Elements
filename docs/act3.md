@@ -45,6 +45,8 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
    | 10 % | Raikou | La Tormenta Encarnada: el mayor golpe de ayuda, daño fijo, y todo tu equipo ataca primero la ronda siguiente. |
 
    Cada ayuda se anuncia con un mensaje, el retrato del Guardián y un efecto visual y de sonido. Si pierdes, el rival te anima a reintentarlo y las ayudas se reinician; no se marca nada.
+
+   **Cómo funciona (v0.71.0):** `src/battle/aidDefs.ts` fija la tabla de arriba y los números (25 % de cura, mitad de PS al revivir, daño fijo del 8 % y del 15 % de los PS máximos de la tormenta). El motor las dispara al final de la ronda (`endRound`), una sola vez cada una y en orden de umbral; si la vida cae de golpe, saltan todas las cruzadas en esa ronda. **Ninguna puede debilitar al tormenta**: el daño se recorta para dejarla en 1 PS como mínimo, así que el último golpe es siempre tuyo. Entei sube a los cuatro activos; Suicune cura estados de todo el equipo y revive al primer debilitado (también de la reserva); Raikou deja `firstNext = 'player'` y tu equipo actúa antes la ronda siguiente. Un duelo las activa con `aids: true` en su `DuelDef` (el servidor no sabe nada de ellas: son reglas de combate del cliente, como el resto del motor). En pantalla salen como un cartel con el retrato del Guardián y el color de su elemento, con un sonido propio.
 6. **Cierre.** Vencida la tormenta, los Seis recuperan el aliento y dejan de pelear. Se abre el capítulo 12.
 
 ## 3. Capítulo 12 · «Eldara Respira»

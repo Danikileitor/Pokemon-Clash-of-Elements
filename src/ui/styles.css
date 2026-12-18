@@ -963,3 +963,26 @@ button.danger { background: #a33a42; border-color: #a33a42; color: #fff; }
 .metrics__profile header .admin__hint { margin: 0; flex: 1; }
 .metrics__profile header button { font-size: 0.8rem; padding: 0.3rem 0.8rem; }
 @media (max-width: 640px) { .metrics__rank button { grid-template-columns: 2rem 1fr auto; } .metrics__track { display: none; } }
+
+/* Ayuda de un Guardián en el combate final: cartel con su retrato, con el color de su elemento */
+.aid-banner {
+  --aid: #ffd25a;
+  position: absolute; left: 50%; top: 0.6rem; transform: translateX(-50%);
+  z-index: 6; display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.45rem 1rem 0.45rem 0.5rem; max-width: 92%;
+  background: rgba(10, 14, 26, 0.92); border: 2px solid var(--aid); border-radius: 0.8rem;
+  box-shadow: 0 0 22px var(--aid), inset 0 0 14px rgba(255, 255, 255, 0.06);
+  animation: aid-in 0.45s ease-out both;
+}
+.aid-banner img { image-rendering: pixelated; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.08); }
+.aid-banner__text { display: flex; flex-direction: column; min-width: 0; }
+.aid-banner__text strong { color: var(--aid); font-size: 1.05rem; }
+.aid-banner__text span { color: #fff; font-size: 0.85rem; }
+.aid-banner--moltres { --aid: #ff9a3c; }
+.aid-banner--entei { --aid: #e0663a; }
+.aid-banner--articuno { --aid: #8fe3ff; }
+.aid-banner--suicune { --aid: #5aa8ff; }
+.aid-banner--zapdos { --aid: #ffe14a; }
+.aid-banner--raikou { --aid: #c9a3ff; }
+@keyframes aid-in { from { opacity: 0; transform: translate(-50%, -16px) scale(0.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .aid-banner { animation: none; } }
