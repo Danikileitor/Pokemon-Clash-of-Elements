@@ -25,6 +25,23 @@ describe('duelos guionizados', () => {
     for (const id of serverDuels.keys()) expect(codeDuels.includes(id), `duelo ${id} no se usa`).toBe(true);
   });
 
+  it('los tres duelos dobles del Choque llevan dos jefes con los Guardianes de su pareja y suben de nivel', () => {
+    const pairs: [string, number[], number][] = [
+      ['choque_fuego', [146, 244], 40],
+      ['choque_hielo', [144, 245], 43],
+      ['choque_rayo', [145, 243], 46],
+    ];
+    for (const [id, species, level] of pairs) {
+      const e = serverDuels.get(id);
+      expect(e, id).toBeDefined();
+      expect(e!.map((x) => x.species_id), id).toEqual(species);
+      for (const x of e!) {
+        expect(x.boss, `${id} ${x.species_id}`).toBe(true);
+        expect(x.level).toBe(level);
+      }
+    }
+  });
+
   it('los jefes (Guardianes) llevan la marca boss y un solo rival', () => {
     for (const id of ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou', 'silencio']) {
       const e = serverDuels.get(id);

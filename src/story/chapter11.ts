@@ -1,4 +1,4 @@
-import { flag, L, say, type Script } from './types.ts';
+import { flag, L, say, type Script, type Text } from './types.ts';
 
 /** Capítulo 11 · El Choque: el Camino de la Grieta y La Grieta del Día Partido. */
 
@@ -306,3 +306,167 @@ export const RAIKOU_PRE = six('raikou', {
   mediate: ['Entre los dos bandos, pequeño. Es el sitio de la tormenta. Cuidado: ahí es donde caen los rayos.', 'Between the two sides, little one. It is the place of the storm. Take care: that is where lightning falls.'],
   listen: ['Silencio por fin. Qué raro: lo oigo todo. Incluso lo que Zapdos dice cuando no dice nada.', 'Silence at last. How strange: I hear everything. Even what Zapdos says when he says nothing.'],
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Los tres duelos dobles: «Los Seis, por parejas»
+// ---------------------------------------------------------------------------------------------------------------
+
+type PairId = 'fuego' | 'hielo' | 'rayo';
+
+/** Lo que dice cada Guardián al hablarle según el estado del Choque. */
+export interface PairTexts {
+  intro: Text;
+  won: Script;
+  lost: Script;
+  retry: Script;
+  /** Frases de cada Guardián de la pareja antes del duelo de la pareja anterior, y tras el suyo. */
+  wait: [Script, Script] | null;
+  after: [Script, Script];
+}
+
+export const PAIRS: Record<PairId, PairTexts> = {
+  fuego: {
+    intro: L(
+      'Moltres abre las alas y Entei hunde las garras en la roca. El fuego del cielo y el fuego de la tierra se lanzan el uno contra el otro, y tú te plantas entre las dos llamas.',
+      'Moltres spreads his wings and Entei sinks his claws into the rock. The fire of the sky and the fire of the earth hurl themselves at each other, and you plant yourself between the two flames.',
+    ),
+    won: [
+      say('narrator', L(
+        'Las dos llamas se encuentran en el aire y, por un instante, se confunden en una sola. Moltres y Entei caen de rodillas, jadeando, a diez pasos el uno del otro.',
+        'The two flames meet in the air and, for an instant, blend into one. Moltres and Entei fall to their knees, panting, ten paces apart.',
+      )),
+      say('moltres', L(
+        'Un siglo entero fingí que tu silencio era el viento, Entei.',
+        'For an entire century I pretended your silence was the wind, Entei.',
+      ), 'Worried'),
+      say('entei', L(
+        'Y yo, que tu vuelo era una nube. Los dos mentimos con tanto fuego que no nos quedó voz.',
+        'And I, that your flight was a cloud. We both lied with so much fire that no voice was left.',
+      ), 'Worried'),
+      flag('choque_fuego_done'),
+      say('narrator', L(
+        'Las llamas se aquietan, pero en la Grieta aún quedan cuatro voces sin decirse. La escarcha y el agua miran al cráter.',
+        'The flames settle, but four voices in the Rift are still unspoken. The frost and the water look toward the crater.',
+      )),
+    ],
+    lost: [
+      say('moltres', L(
+        'Aún no, Eco. Tu equipo necesita aliento y nosotros necesitamos que sigas aquí. Cúrate y vuelve a ponerte entre las dos llamas.',
+        'Not yet, Echo. Your team needs breath and we need you to remain. Heal, and step between the two flames again.',
+      ), 'Normal'),
+    ],
+    retry: [
+      say('moltres', L(
+        'Has vuelto. Bien: el fuego no se apaga porque alguien tropiece. Plántate otra vez entre nosotros.',
+        'You have returned. Good: a fire is not put out because someone stumbled. Stand between us again.',
+      ), 'Determined'),
+    ],
+    wait: null,
+    after: [
+      one('moltres', 'Entei y yo hemos dicho lo bastante por hoy. Ve con los otros: el hielo y el trueno aún tienen deudas.', 'Entei and I have said enough for today. Go to the others: the ice and the thunder still have debts.', 'Normal'),
+      one('entei', 'Cien años callando y una tarde diciéndolo todo. Pesa menos, pequeño. Vete con los demás.', 'A hundred years of silence and one afternoon saying it all. It weighs less, little one. Go to the others.', 'Happy'),
+    ],
+  },
+  hielo: {
+    intro: L(
+      'Articuno bate sus alas de cristal y Suicune hace correr el agua bajo sus patas. El hielo de arriba y el agua de abajo, que fueron un mismo río, se lanzan el uno contra el otro, y tú te plantas en el vado.',
+      'Articuno beats his wings of crystal and Suicune sets the water running beneath her paws. The ice above and the water below, which were once one river, hurl themselves at each other, and you plant yourself in the ford.',
+    ),
+    won: [
+      say('narrator', L(
+        'El hielo y el agua se tocan y, por un momento, se funden en niebla. Articuno y Suicune bajan la cabeza, agotados.',
+        'The ice and the water touch and, for a moment, melt into mist. Articuno and Suicune lower their heads, spent.',
+      )),
+      say('articuno', L(
+        'Yo miraba desde arriba el río helado y decía que el agua estaba muerta, Suicune. Estaba esperando.',
+        'I watched the frozen river from above and said the water was dead, Suicune. It was waiting.',
+      ), 'Worried'),
+      say('suicune', L(
+        'Y yo corría bajo el hielo y decía que el cielo no tenía palabras. Tenías mil, y yo no levanté la cabeza.',
+        'And I ran beneath the ice and said the sky had no words. You had a thousand, and I never raised my head.',
+      ), 'Worried'),
+      flag('choque_hielo_done'),
+      say('narrator', L(
+        'Dos voces más se aquietan. Solo quedan el trueno y la tormenta, y los dos miran al cráter con el cielo oscureciéndose.',
+        'Two more voices settle. Only the thunder and the storm remain, and both look to the crater with the sky darkening.',
+      )),
+    ],
+    lost: [
+      say('articuno', L(
+        'No es el final, Eco. La nieve cae despacio, pero cae. Cura a los tuyos y vuelve al vado.',
+        'This is not the end, Echo. Snow falls slowly, but it falls. Heal your own and come back to the ford.',
+      ), 'Normal'),
+    ],
+    retry: [
+      say('suicune', L(
+        'El río vuelve siempre al mismo cauce. Vuelve tú también, Eco.',
+        'The river always returns to the same bed. Return as well, Echo.',
+      ), 'Normal'),
+    ],
+    wait: [
+      one('articuno', 'Aún no. Primero las llamas: el hielo espera su turno.', 'Not yet. The flames first: the ice waits its turn.', 'Normal'),
+      one('suicune', 'Mi turno llega después del suyo. El agua nunca se salta una orilla.', 'My turn comes after theirs. Water never skips a bank.', 'Normal'),
+    ],
+    after: [
+      one('articuno', 'Mi escarcha respira por fin. Ve al trueno: los dos gritan sin oírse.', 'My frost breathes at last. Go to the thunder: they both shout without hearing each other.', 'Happy'),
+      one('suicune', 'El agua corre más ligera. Haz con el trueno lo que has hecho con nosotros.', 'The water runs lighter. Do with the thunder what you have done with us.', 'Happy'),
+    ],
+  },
+  rayo: {
+    intro: L(
+      'Zapdos y Raikou se miran desde los dos riscos y el aire se carga. El trueno del cielo y el trueno de la tierra, que llevaban un siglo llamándose sin oírse, se lanzan el uno contra el otro; tú te plantas donde caen los rayos.',
+      'Zapdos and Raikou stare at each other from the two cliffs and the air charges. The thunder of the sky and the thunder of the earth, which have called to each other unheard for a century, hurl themselves at each other; you plant yourself where the lightning falls.',
+    ),
+    won: [
+      say('narrator', L(
+        'Los dos rayos se cruzan y un trueno largo recorre la Grieta de punta a punta. Zapdos y Raikou caen al suelo, humeantes y quietos.',
+        'The two bolts cross and a long thunder runs the length of the Rift. Zapdos and Raikou fall to the ground, smoking and still.',
+      )),
+      say('zapdos', L(
+        '…Raikou. Te llamaba cada noche. Creí que no respondías porque no querías.',
+        '…Raikou. I called to you every night. I thought you did not answer because you did not wish to.',
+      ), 'Worried'),
+      say('raikou', L(
+        'Respondía, viejo. Cada vez que tronabas, yo tronaba bajo tierra. Nunca nos tocamos: tronábamos al mismo tiempo.',
+        'I did answer, old friend. Each time you thundered, I thundered beneath the earth. We never touched: we thundered at the same time.',
+      ), 'Worried'),
+      flag('choque_rayo_done'),
+      say('narrator', L(
+        'Con la tercera pareja ya no queda nadie en pie. Pero el cielo sobre la Grieta no se cierra: la luz que no era de ninguna de las dos franjas se oscurece, se espesa y empieza a tomar forma.',
+        'With the third pair no one remains standing. But the sky above the Rift does not close: the light that belonged to neither band darkens, thickens and begins to take shape.',
+      )),
+    ],
+    lost: [
+      say('zapdos', L(
+        'Un rayo no se rinde porque falle un trueno. Cura a tu equipo y plántate otra vez donde caen.',
+        'A bolt does not give up because one thunder fails. Heal your team and plant yourself where lightning falls again.',
+      ), 'Determined'),
+    ],
+    retry: [
+      say('raikou', L(
+        'La tormenta aún no ha dicho su última palabra. Vuelve cuando lo hayas oído todo, Eco.',
+        'The storm has not yet said its last word. Return when you have heard it all, Echo.',
+      ), 'Normal'),
+    ],
+    wait: [
+      one('zapdos', 'El trueno habla el último. Cuando el hielo y el agua hayan hablado, hablaremos.', 'Thunder speaks last. When the ice and the water have spoken, we shall speak.', 'Normal'),
+      one('raikou', 'Después del agua y la escarcha. Paciencia, Eco: la tormenta no se apresura.', 'After the water and the frost. Patience, Echo: the storm does not hurry.', 'Normal'),
+    ],
+    after: [
+      one('zapdos', 'Arriba, Eco. Algo nace del cielo roto.', 'Look up, Echo. Something is born of the broken sky.', 'Surprised'),
+      one('raikou', 'No es de los nuestros. Prepárate.', 'It is not one of ours. Brace yourself.', 'Worried'),
+    ],
+  },
+};
+
+/** Qué dice un Guardián según el estado del Choque: espera, presentación (según la elección), o lo de después. */
+export const pairTalk = (
+  pair: PairId,
+  side: 0 | 1,
+  pre: (f: Record<string, boolean>) => Script,
+  prev: string | null,
+) => (f: Record<string, boolean>): Script => {
+  if (f[`choque_${pair}_done`]) return PAIRS[pair].after[side];
+  if (prev && !f[prev] && PAIRS[pair].wait) return PAIRS[pair].wait![side];
+  return pre(f);
+};

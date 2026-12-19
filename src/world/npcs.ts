@@ -66,7 +66,8 @@ import {
 } from '@/story/chapter9';
 import {
   ARDAN_GRIETA, ARTICUNO_PRE, ASKA_GRIETA, BOREAL_GRIETA, BRASA_GRIETA, CALMA_AGAIN, CALMA_FAILED, CALMA_FINE, CALMA_FIRST, CALMA_HEALED,
-  CIERZO_GRIETA, ENTEI_PRE, GRIETA_ARRIVAL, GRIETA_CHOICE, LUMEN_GRIETA, MOLTRES_PRE, NIMBO_GRIETA, RAIKOU_PRE, SUICUNE_PRE, ZAPDOS_PRE,
+  CIERZO_GRIETA, ENTEI_PRE, GRIETA_ARRIVAL, GRIETA_CHOICE, LUMEN_GRIETA, MOLTRES_PRE, NIMBO_GRIETA, PAIRS, RAIKOU_PRE, SUICUNE_PRE, ZAPDOS_PRE,
+  chosen, pairTalk,
 } from '@/story/chapter11';
 import {
   CENTELLA_CHALLENGE,
@@ -721,7 +722,7 @@ export const CAMINO_GRIETA_NPCS: NpcDef[] = [
 ];
 
 /** Los Seis y las dos facciones en La Grieta del Día Partido: las Aves al norte, las Bestias al sur, Lumen en el cráter. */
-const grietaNpc = (id: string, speciesId: number, tx: number, tz: number, facing: number, talk: (f: Flags) => Script): NpcDef => ({
+const grietaNpc = (id: string, speciesId: number, tx: number, tz: number, facing: number, talk: (f: Flags) => Script, duel?: (f: Flags) => DuelDef | null): NpcDef => ({
   id,
   speciesId,
   tx,
@@ -729,21 +730,33 @@ const grietaNpc = (id: string, speciesId: number, tx: number, tz: number, facing
   facing,
   when: () => true,
   talk,
+  ...(duel ? { duel } : {}),
 });
+
+/** Los tres duelos dobles del Choque («Los Seis, por parejas»): solo ganar marca la bandera de la pareja. */
+const CHOQUE_FUEGO_DUEL: DuelDef = { id: 'choque_fuego', onWin: PAIRS.fuego.won, onLose: PAIRS.fuego.lost, retry: PAIRS.fuego.retry, intro: PAIRS.fuego.intro };
+const CHOQUE_HIELO_DUEL: DuelDef = { id: 'choque_hielo', onWin: PAIRS.hielo.won, onLose: PAIRS.hielo.lost, retry: PAIRS.hielo.retry, intro: PAIRS.hielo.intro };
+const CHOQUE_RAYO_DUEL: DuelDef = { id: 'choque_rayo', onWin: PAIRS.rayo.won, onLose: PAIRS.rayo.lost, retry: PAIRS.rayo.retry, intro: PAIRS.rayo.intro };
+/** Un duelo de pareja está disponible con la elección hecha, sin ganarlo aún y con la pareja anterior ya vencida. */
+const pairDuel = (def: DuelDef, done: string, prev: string | null) => (f: Flags): DuelDef | null =>
+  chosen(f) && !f[done] && (!prev || f[prev]) ? def : null;
+const fuegoDuel = pairDuel(CHOQUE_FUEGO_DUEL, 'choque_fuego_done', null);
+const hieloDuel = pairDuel(CHOQUE_HIELO_DUEL, 'choque_hielo_done', 'choque_fuego_done');
+const rayoDuel = pairDuel(CHOQUE_RAYO_DUEL, 'choque_rayo_done', 'choque_hielo_done');
 
 export const GRIETA_NPCS: NpcDef[] = [
   grietaNpc('lumen-grieta', 133, 19, 14, 6, LUMEN_GRIETA), // Eevee
   // Risco del norte: las Aves y los Vigías del Cielo (miran al sur)
-  grietaNpc('moltres-grieta', 146, 8, 4, 0, MOLTRES_PRE),
-  grietaNpc('articuno-grieta', 144, 18, 4, 0, ARTICUNO_PRE),
-  grietaNpc('zapdos-grieta', 145, 28, 4, 0, ZAPDOS_PRE),
+  grietaNpc('moltres-grieta', 146, 8, 4, 0, pairTalk('fuego', 0, MOLTRES_PRE, null), fuegoDuel),
+  grietaNpc('articuno-grieta', 144, 18, 4, 0, pairTalk('hielo', 0, ARTICUNO_PRE, 'choque_fuego_done'), hieloDuel),
+  grietaNpc('zapdos-grieta', 145, 28, 4, 0, pairTalk('rayo', 0, ZAPDOS_PRE, 'choque_hielo_done'), rayoDuel),
   grietaNpc('cierzo-grieta', 227, 13, 6, 0, CIERZO_GRIETA), // Skarmory
   grietaNpc('boreal-grieta', 17, 23, 6, 0, BOREAL_GRIETA), // Pidgeotto
   grietaNpc('nimbo-grieta', 333, 31, 5, 0, () => NIMBO_GRIETA), // Swablu
   // Risco del sur: las Bestias y la Manada de las Brasas (miran al norte)
-  grietaNpc('entei-grieta', 244, 8, 23, 4, ENTEI_PRE),
-  grietaNpc('suicune-grieta', 245, 18, 23, 4, SUICUNE_PRE),
-  grietaNpc('raikou-grieta', 243, 28, 23, 4, RAIKOU_PRE),
+  grietaNpc('entei-grieta', 244, 8, 23, 4, pairTalk('fuego', 1, ENTEI_PRE, null), fuegoDuel),
+  grietaNpc('suicune-grieta', 245, 18, 23, 4, pairTalk('hielo', 1, SUICUNE_PRE, 'choque_fuego_done'), hieloDuel),
+  grietaNpc('raikou-grieta', 243, 28, 23, 4, pairTalk('rayo', 1, RAIKOU_PRE, 'choque_hielo_done'), rayoDuel),
   grietaNpc('aska-grieta', 38, 13, 21, 4, ASKA_GRIETA), // Ninetales
   grietaNpc('ardan-grieta', 59, 23, 21, 4, ARDAN_GRIETA), // Arcanine
   grietaNpc('brasa-grieta', 58, 31, 22, 4, () => BRASA_GRIETA), // Growlithe

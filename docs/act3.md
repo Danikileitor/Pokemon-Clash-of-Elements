@@ -51,6 +51,8 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 
 **Cómo funciona la llegada y la elección (v0.73.0):** `src/story/chapter11.ts` tiene `GRIETA_ARRIVAL` y `GRIETA_CHOICE`; los Seis, las facciones y Lumen hablan según la elección con los ayudantes `byChoice` y `chosen`. La bandera de elección es lo primero que marca cada opción. Los Guardianes dicen su frase previa (`MOLTRES_PRE`…) al hablarles; los duelos (#156) se añaden a esos mismos personajes.
 
+**Cómo funcionan los duelos dobles (v0.74.0):** los tres duelos (`choque_fuego`, `choque_hielo`, `choque_rayo`) están en `duels` con dos jefes cada uno (movimientos, habilidad y objeto fijados). Los dos Guardianes de la pareja lanzan el mismo duelo (`pairDuel` en `npcs.ts`, textos en `PAIRS` de `chapter11.ts`), y solo está disponible con la elección hecha, sin haberlo ganado y con la pareja anterior vencida. El servidor exige la misma cadena en las banderas.
+
 ## 3. Capítulo 12 · «Eldara Respira»
 
 1. **El Día Partido, entero.** El cielo se cierra y la tormenta de la grieta se aquieta. Cada final tiene su propia escena:

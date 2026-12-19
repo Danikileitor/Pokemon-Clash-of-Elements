@@ -258,7 +258,8 @@ Se abre al acabar el Acto II (`act2_done`): salida este de las Ruinas, Camino de
    - **Mediar** — «Hablaré por los dos lados.» El Eco se planta entre las dos escaleras; Lumen: «lo más temerario y lo más valiente que te he visto hacer».
    - **Escuchar** — «Devuelvo las Brasas.» Las deja arder sobre la ceniza y se sienta a oír; Articuno: «devolver lo que se te dio… eso es bajar».
    La bandera se marca antes que el diálogo, así que cerrar a media escena no la pierde, y la escena no se repite.
-3. **Después de elegir.** Cada Guardián (Moltres, Entei, Articuno, Suicune, Zapdos, Raikou) dice una frase distinta según la elección antes de chocar, y las facciones y Lumen comentan lo que hizo el Eco. Un siglo de silencio no se deshace con una frase: «lo que no se dijo desde el Día Partido se dice ahora de golpe». Siguen los tres duelos dobles (#156) y la tormenta del Día Partido (#163).
+3. **Los tres duelos dobles.** Cada pareja de elemento choca en un duelo con dos jefes a la vez, sin huida ni reclutamiento, en orden: fuego (Moltres y Entei, nivel 40), hielo y agua (Articuno y Suicune, nivel 43) y rayo (Zapdos y Raikou, nivel 46). Hablar con cualquiera de los dos Guardianes de la pareja lanza el duelo. Solo ganar marca `choque_fuego_done`, `choque_hielo_done` o `choque_rayo_done`; al perder el Guardián anima a volver y se puede reintentar. Al ganar, cada pareja se dice por fin lo que callaba («un siglo entero fingí que tu silencio era el viento»). Antes de su turno, la pareja siguiente dice que espera.
+4. **Después de elegir.** Cada Guardián (Moltres, Entei, Articuno, Suicune, Zapdos, Raikou) dice una frase distinta según la elección antes de chocar, y las facciones y Lumen comentan lo que hizo el Eco. Un siglo de silencio no se deshace con una frase: «lo que no se dijo desde el Día Partido se dice ahora de golpe». Sigue la tormenta del Día Partido (#163).
 
 ## 5. Guía de estilo para los textos
 

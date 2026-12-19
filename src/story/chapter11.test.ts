@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRIETA_ARRIVAL, GRIETA_CHOICE, chosen } from './chapter11.ts';
+import { GRIETA_ARRIVAL, GRIETA_CHOICE, PAIRS, chosen } from './chapter11.ts';
 import type { Step } from './types.ts';
 
 const flagsIn = (steps: Step[]): string[] =>
@@ -27,5 +27,28 @@ describe('capítulo 11 · la llegada y la elección', () => {
     expect(chosen({ choice_impose: true })).toBe('impose');
     expect(chosen({ choice_mediate: true })).toBe('mediate');
     expect(chosen({ choice_listen: true })).toBe('listen');
+  });
+
+  describe('los tres duelos dobles', () => {
+    for (const pair of ['fuego', 'hielo', 'rayo'] as const) {
+      it(`${pair}: solo ganar marca choque_${pair}_done; perder, reintentar y las esperas no marcan nada`, () => {
+        const t = PAIRS[pair];
+        expect(flagsIn(t.won)).toEqual([`choque_${pair}_done`]);
+        expect(flagsIn(t.lost)).toEqual([]);
+        expect(flagsIn(t.retry)).toEqual([]);
+        for (const script of [...t.after, ...(t.wait ?? [])]) expect(flagsIn(script)).toEqual([]);
+        expect(t.lost.length).toBeGreaterThan(0);
+        expect(t.retry.length).toBeGreaterThan(0);
+      });
+    }
+
+    it('la bandera de victoria va antes del texto de cierre, pero después de que los Guardianes hablen', () => {
+      for (const pair of ['fuego', 'hielo', 'rayo'] as const) {
+        const won = PAIRS[pair].won;
+        const at = won.findIndex((s) => s.kind === 'flag');
+        expect(at).toBeGreaterThan(0);
+        expect(won[at + 1]?.kind).toBe('say');
+      }
+    });
   });
 });
