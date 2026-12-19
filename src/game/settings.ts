@@ -103,6 +103,7 @@ export const SETTING_DEFS: SettingDef[] = [
   ...zoneLevels('trueno', { es: 'Senda del Trueno', en: 'Thunder Trail' }, 23, 26),
   ...zoneLevels('llanura', { es: 'Llanura de la Tormenta', en: 'Storm Plain' }, 26, 29),
   ...zoneLevels('ruinas', { es: 'Ruinas de la Torre Ceniza', en: 'Ruins of Ash Tower' }, 30, 34),
+  ...zoneLevels('camino_grieta', { es: 'Camino de la Grieta', en: 'Rift Road' }, 36, 40),
 ];
 
 export const SETTING_GROUPS: SettingGroup[] = ['combat', 'economy', 'friendship', 'world', 'zones'];

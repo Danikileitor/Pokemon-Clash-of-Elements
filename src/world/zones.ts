@@ -5,13 +5,14 @@ import { COMPUERTAS_SOLVED, ORILLA_BLOCKED } from '@/story/chapter7';
 import { PARARRAYOS_SOLVED, TRUENO_BLOCKED } from '@/story/chapter8';
 import { LLANURA_BLOCKED, POSTES_SOLVED } from '@/story/chapter9';
 import { RUINAS_BLOCKED } from '@/story/chapter10';
+import { GRIETA_BLOCKED } from '@/story/chapter11';
 import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
-import { ALBA, ALDEA, CALDERA, CAMINO, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, LLANURA, RUINAS, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SANTUARIO_RAYO, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, RUINAS_NPCS, RUINAS_TRIGGERS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA, ALDEA, CALDERA, CAMINO, CAMINO_GRIETA, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, GRIETA, LLANURA, RUINAS, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SANTUARIO_RAYO, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CAMINO_GRIETA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, RUINAS_NPCS, RUINAS_TRIGGERS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
-export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta' | 'llanura' | 'santuario_rayo' | 'ruinas';
+export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta' | 'llanura' | 'santuario_rayo' | 'ruinas' | 'camino_grieta' | 'grieta';
 
 /** Una salida: al pisar el rectángulo de casillas se viaja a otra zona. */
 export interface ExitDef {
@@ -701,9 +702,72 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
         to: 'ceniza',
         arrive: { tx: 27, tz: 14, direction: LEFT },
       },
+      {
+        id: 'ruinas-este',
+        tx0: 31,
+        tx1: 31,
+        tz0: 11,
+        tz1: 13,
+        to: 'camino_grieta',
+        arrive: { tx: 1, tz: 11, direction: RIGHT },
+        // Solo cuando El Silencio ha sido oído se abre el camino hacia donde se rompió el cielo.
+        when: (f) => !!f.act2_done,
+        blocked: GRIETA_BLOCKED,
+      },
     ],
     objects: [{ kind: 'chest', id: 'ruinas_cofre', tx: 16, tz: 19 }],
     wildLevels: { min: 30, max: 34 },
+  },
+  camino_grieta: {
+    id: 'camino_grieta',
+    opensWith: 'act2_done',
+    name: L('Camino de la Grieta', 'Rift Road'),
+    camp: { flag: 'met_calma', arrive: { tx: 8, tz: 8, direction: UP } },
+    map: CAMINO_GRIETA,
+    npcs: CAMINO_GRIETA_NPCS,
+    triggers: [],
+    exits: [
+      {
+        id: 'camino-grieta-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 10,
+        tz1: 12,
+        to: 'ruinas',
+        arrive: { tx: 30, tz: 12, direction: LEFT },
+      },
+      {
+        id: 'camino-grieta-este',
+        tx0: 29,
+        tx1: 29,
+        tz0: 10,
+        tz1: 12,
+        to: 'grieta',
+        arrive: { tx: 1, tz: 13, direction: RIGHT },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'camino_grieta_cofre', tx: 25, tz: 3 }],
+    wildLevels: { min: 36, max: 40 },
+  },
+  grieta: {
+    id: 'grieta',
+    opensWith: 'act2_done',
+    name: L('La Grieta del Día Partido', 'The Rift of the Sundered Day'),
+    map: GRIETA,
+    npcs: [],
+    triggers: [],
+    exits: [
+      {
+        id: 'grieta-oeste',
+        tx0: 0,
+        tx1: 0,
+        tz0: 12,
+        tz1: 14,
+        to: 'camino_grieta',
+        arrive: { tx: 28, tz: 11, direction: LEFT },
+      },
+    ],
+    objects: [{ kind: 'chest', id: 'grieta_cofre', tx: 30, tz: 24 }],
   },
 };
 

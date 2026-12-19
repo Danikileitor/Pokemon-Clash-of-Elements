@@ -25,6 +25,8 @@ export const ATLAS: Record<ZoneId, { x: number; y: number }> = {
   llanura: { x: 60, y: 9 },
   santuario_rayo: { x: 60, y: 25 },
   ruinas: { x: 62, y: 57 },
+  camino_grieta: { x: 86, y: 57 },
+  grieta: { x: 86, y: 70 },
 };
 
 export const ATLAS_SIZE = { width: 116, height: 76 };

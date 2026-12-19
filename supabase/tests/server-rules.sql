@@ -988,3 +988,50 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Bloque 29 · Capítulo 11, zonas (v0.72.0): el Camino de la Grieta y La Grieta exigen `act2_done`; Calma también;
+--             cada cofre solo se abre en su zona y una vez; los salvajes del camino son de roca, tierra o acero.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; res jsonb; tk jsonb; n integer; mn integer; mx integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{}'::jsonb, zone_id = 'ruinas' where id = mine;
+  delete from public.save_chests where save_id = mine and chest_id in ('camino_grieta_cofre', 'grieta_cofre');
+  set local role authenticated;
+  begin perform public.set_zone(mine, 'camino_grieta'); r := r || E'Camino sin act2_done PERMITIDO (BAD)\n'; exception when others then r := r || E'Camino sin act2_done: rechazado ok\n'; end;
+  begin perform public.set_zone(mine, 'grieta'); r := r || E'Grieta sin act2_done PERMITIDA (BAD)\n'; exception when others then r := r || E'Grieta sin act2_done: rechazada ok\n'; end;
+  begin perform public.set_story_flag(mine, 'met_calma'); r := r || E'Calma sin act2_done PERMITIDA (BAD)\n'; exception when others then r := r || E'Calma sin act2_done: rechazada ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"act2_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_zone(mine, 'camino_grieta');
+  perform public.set_story_flag(mine, 'met_calma');
+  r := r || E'Camino y Calma con act2_done: ok\n';
+  begin perform public.open_chest(mine, 'grieta_cofre'); r := r || E'cofre de la Grieta desde el Camino PERMITIDO (BAD)\n'; exception when others then r := r || E'cofre de la Grieta desde el Camino: rechazado ok\n'; end;
+  res := public.open_chest(mine, 'camino_grieta_cofre');
+  r := r || 'cofre del Camino: ' || res::text || E'\n';
+  begin perform public.open_chest(mine, 'camino_grieta_cofre'); r := r || E'segundo cofre del Camino PERMITIDO (BAD)\n'; exception when others then r := r || E'segundo cofre del Camino: rechazado ok\n'; end;
+  perform public.set_zone(mine, 'grieta');
+  res := public.open_chest(mine, 'grieta_cofre');
+  r := r || 'cofre de la Grieta: ' || res::text || E'\n';
+  perform public.set_zone(mine, 'camino_grieta');
+  n := 0;
+  for i in 1..40 loop
+    tk := public.start_wild_encounter(mine);
+    if exists (select 1 from jsonb_array_elements(tk -> 'enemies') e join public.species s on s.id = (e ->> 'species_id')::integer where not (s.types && array['rock','ground','steel'])) then n := n + 1; end if;
+  end loop;
+  r := r || 'salvajes fuera de tipo en 40 encuentros (0 esperado): ' || n || E'\n';
+  select min((e ->> 'level')::integer), max((e ->> 'level')::integer) into mn, mx from (select jsonb_array_elements(public.start_wild_encounter(mine) -> 'enemies') e) q;
+  r := r || 'niveles del último encuentro: ' || mn || '-' || mx || E' (36-40)\n';
+  perform public.set_zone(mine, 'grieta');
+  begin perform public.start_wild_encounter(mine); r := r || E'encuentro salvaje en la Grieta PERMITIDO (BAD)\n'; exception when others then r := r || E'encuentro salvaje en la Grieta: rechazado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

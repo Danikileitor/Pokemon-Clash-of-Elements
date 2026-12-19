@@ -32,6 +32,7 @@ export const CAST: Record<SpeakerId, Speaker> = {
   moltres: { name: L('Moltres', 'Moltres'), speciesId: 146 }, // la Llama que Despierta el Alba
   gelida: { name: L('Gélida', 'Rime'), speciesId: 362 }, // Glalie, la Vigía de la Escarcha
   nivea: { name: L('Nívea', 'Nivea'), speciesId: 131 }, // Lapras, la curandera de la Senda de Escarcha
+  calma: { name: L('Calma', 'Calm'), speciesId: 242 }, // Blissey, la curandera del Camino de la Grieta
   pelusa: { name: L('Pelusa', 'Fluff'), speciesId: 417 }, // Pachirisu, la curandera de la Llanura de la Tormenta
   silencio: { name: L('El Silencio', 'The Silence'), speciesId: 442 }, // Spiritomb: ciento ocho voces atadas en una
   vislumbre: { name: L('Vislumbre', 'Glimmer'), speciesId: 405 }, // Luxray, el Vigía del Rayo del santuario

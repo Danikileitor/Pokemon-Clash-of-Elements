@@ -82,6 +82,7 @@ El nombre del protagonista es **el mote que elige el jugador** (o su especie). E
 | **Centella** | Manectric | Vigía del Rayo, enviada por Cierzo a guardar la puerta de Zapdos. Enérgica y tajante: «el rayo no da vueltas: zigzaguea». |
 | **El Silencio** | Spiritomb | La manifestación de lo que queda cuando alguien deja de escuchar. Habla sin voz, con calma, sin odio. |
 | **Vislumbre** | Luxray | Vigía del Rayo del Santuario, enviado por Ardan a guardar la puerta de Raikou. Callado y observador: «los ojos de mi especie ven a través de lo que se esconde». |
+| **Calma** | Blissey | Curandera del Camino de la Grieta. Serena y maternal: «con calma, con calma; a los de este camino los trato igual que a los que vienen de la Grieta: heridos de cuerpo y de oído». |
 | **Pelusa** | Pachirisu | Curandera de la Llanura de la Tormenta. Chispeante y cercana: «cuidado, que chispeo; pero si me abrazas, te curo». |
 | **Faro** | Ampharos | Curandero de la Senda del Trueno. Cálido y luminoso: «cuando el trueno rueda sin nubes, yo enciendo la cola». |
 | **Cala** | Kingdra | Vigía de la Aurora, enviada por Ardan a guardar la puerta de Suicune. Quieta y paciente: «el agua no se empuja: se deja ir». |

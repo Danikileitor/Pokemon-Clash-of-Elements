@@ -64,6 +64,7 @@ import {
   VISLUMBRE_RETRY,
   VISLUMBRE_WON,
 } from '@/story/chapter9';
+import { CALMA_AGAIN, CALMA_FAILED, CALMA_FINE, CALMA_FIRST, CALMA_HEALED } from '@/story/chapter11';
 import {
   CENTELLA_CHALLENGE,
   CENTELLA_HINT,
@@ -702,6 +703,20 @@ export const SANTUARIO_RAYO_TRIGGERS: TriggerDef[] = [
 ];
 
 /** Personajes de las Ruinas de la Torre Ceniza: El Silencio, en la sala interior (aparece al llegar). */
+/** Calma, una Blissey, curandera del Camino de la Grieta. */
+export const CAMINO_GRIETA_NPCS: NpcDef[] = [
+  {
+    id: 'calma',
+    speciesId: 242, // Blissey
+    tx: 8,
+    tz: 7,
+    facing: 0,
+    when: () => true,
+    talk: (f) => (f.met_calma ? CALMA_AGAIN : CALMA_FIRST),
+    heals: { healed: CALMA_HEALED, fine: CALMA_FINE, failed: CALMA_FAILED },
+  },
+];
+
 export const RUINAS_NPCS: NpcDef[] = [
   {
     id: 'silencio',
