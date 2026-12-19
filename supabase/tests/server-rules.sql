@@ -1035,3 +1035,38 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 30. Los tres duelos dobles del Choque: dos jefes cada uno, y la cadena fuego, hielo, rayo no se puede saltar.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb;
+  d text;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = (select coalesce(jsonb_object_agg(f, true), '{}'::jsonb) from unnest(array['prologue_done','chapter1_done','chapter2_done','chapter3_done','chapter4_done','chapter5_done','chapter6_done','chapter7_done','chapter8_done','chapter9_done','ruinas_arrived','silencio_duel_done','act2_done']) f) where id = mine;
+  delete from public.save_duels where save_id = mine and duel_id like 'choque_%';
+  set local role authenticated;
+  for d in select unnest(array['choque_fuego','choque_hielo','choque_rayo']) loop
+    tk := public.start_duel(mine, d);
+    r := r || d || ': rivales=' || jsonb_array_length(tk -> 'enemies') || ', todos jefe=' || (select bool_and((x ->> 'boss')::boolean) from jsonb_array_elements(tk -> 'enemies') x) || E'\n';
+  end loop;
+  begin perform public.set_story_flag(mine, 'choque_fuego_done'); r := r || E'fuego sin llegar ni elegir PERMITIDO (BAD)\n'; exception when others then r := r || E'fuego sin llegar ni elegir: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'grieta_arrived');
+  begin perform public.set_story_flag(mine, 'choque_fuego_done'); r := r || E'fuego sin elección PERMITIDO (BAD)\n'; exception when others then r := r || E'fuego sin elección: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'choice_mediate');
+  begin perform public.set_story_flag(mine, 'choque_hielo_done'); r := r || E'hielo antes que fuego PERMITIDO (BAD)\n'; exception when others then r := r || E'hielo antes que fuego: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'choque_rayo_done'); r := r || E'rayo antes que hielo PERMITIDO (BAD)\n'; exception when others then r := r || E'rayo antes que hielo: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'choque_fuego_done');
+  perform public.set_story_flag(mine, 'choque_hielo_done');
+  perform public.set_story_flag(mine, 'choque_rayo_done');
+  r := r || E'cadena fuego, hielo, rayo en orden: ok\n';
+  begin perform public.set_story_flag(mine, 'choice_impose'); r := r || E'segunda elección PERMITIDA (BAD)\n'; exception when others then r := r || E'segunda elección: rechazada ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
