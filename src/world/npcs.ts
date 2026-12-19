@@ -67,7 +67,7 @@ import {
 import {
   ARDAN_GRIETA, ARTICUNO_PRE, ASKA_GRIETA, BOREAL_GRIETA, BRASA_GRIETA, CALMA_AGAIN, CALMA_FAILED, CALMA_FINE, CALMA_FIRST, CALMA_HEALED,
   CIERZO_GRIETA, ENTEI_PRE, GRIETA_ARRIVAL, GRIETA_CHOICE, LUMEN_GRIETA, MOLTRES_PRE, NIMBO_GRIETA, PAIRS, RAIKOU_PRE, SUICUNE_PRE, ZAPDOS_PRE,
-  chosen, pairTalk,
+  chosen, pairTalk, TORMENTA_FIRST, TORMENTA_INTRO, TORMENTA_LOST, TORMENTA_RETRY, TORMENTA_WON,
 } from '@/story/chapter11';
 import {
   CENTELLA_CHALLENGE,
@@ -744,7 +744,20 @@ const fuegoDuel = pairDuel(CHOQUE_FUEGO_DUEL, 'choque_fuego_done', null);
 const hieloDuel = pairDuel(CHOQUE_HIELO_DUEL, 'choque_hielo_done', 'choque_fuego_done');
 const rayoDuel = pairDuel(CHOQUE_RAYO_DUEL, 'choque_rayo_done', 'choque_hielo_done');
 
+/** La tormenta del Día Partido: aparece en el cráter al vencer el tercer duelo doble y se va al vencerla. */
+const CHOQUE_TORMENTA_DUEL: DuelDef = { id: 'choque_tormenta', onWin: TORMENTA_WON, onLose: TORMENTA_LOST, retry: TORMENTA_RETRY, intro: TORMENTA_INTRO, aids: true };
+
 export const GRIETA_NPCS: NpcDef[] = [
+  {
+    id: 'tormenta-grieta',
+    speciesId: 890, // Eternatus
+    tx: 17,
+    tz: 13,
+    facing: 6,
+    when: (f) => !!f.choque_rayo_done && !f.choque_tormenta_done,
+    talk: () => TORMENTA_FIRST,
+    duel: (f) => (f.choque_rayo_done && !f.choque_tormenta_done ? CHOQUE_TORMENTA_DUEL : null),
+  },
   grietaNpc('lumen-grieta', 133, 19, 14, 6, LUMEN_GRIETA), // Eevee
   // Risco del norte: las Aves y los Vigías del Cielo (miran al sur)
   grietaNpc('moltres-grieta', 146, 8, 4, 0, pairTalk('fuego', 0, MOLTRES_PRE, null), fuegoDuel),

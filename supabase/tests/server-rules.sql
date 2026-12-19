@@ -1070,3 +1070,41 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 31. La tormenta del Día Partido: jefe único de nivel 52, y chapter11_done solo tras ganarla (y tras los tres duelos).
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; tk jsonb; tid uuid; res jsonb;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = (select coalesce(jsonb_object_agg(f, true), '{}'::jsonb) from unnest(array['prologue_done','chapter1_done','chapter2_done','chapter3_done','chapter4_done','chapter5_done','chapter6_done','chapter7_done','chapter8_done','chapter9_done','ruinas_arrived','silencio_duel_done','act2_done']) f) where id = mine;
+  delete from public.save_duels where save_id = mine and duel_id like 'choque_%';
+  set local role authenticated;
+  tk := public.start_duel(mine, 'choque_tormenta');
+  tid := (tk ->> 'ticket')::uuid;
+  r := r || 'tormenta: rivales=' || jsonb_array_length(tk -> 'enemies') || ', especie=' || (tk -> 'enemies' -> 0 ->> 'species_id') || ', nivel=' || (tk -> 'enemies' -> 0 ->> 'level') || ', jefe=' || (tk -> 'enemies' -> 0 ->> 'boss') || E'\n';
+  begin perform public.set_story_flag(mine, 'chapter11_done'); r := r || E'chapter11 sin tormenta PERMITIDO (BAD)\n'; exception when others then r := r || E'chapter11 sin tormenta: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'choque_tormenta_done'); r := r || E'tormenta sin los tres duelos PERMITIDA (BAD)\n'; exception when others then r := r || E'tormenta sin los tres duelos: rechazada ok\n'; end;
+  perform public.set_story_flag(mine, 'grieta_arrived');
+  perform public.set_story_flag(mine, 'choice_listen');
+  perform public.set_story_flag(mine, 'choque_fuego_done');
+  perform public.set_story_flag(mine, 'choque_hielo_done');
+  begin perform public.set_story_flag(mine, 'choque_tormenta_done'); r := r || E'tormenta sin rayo PERMITIDA (BAD)\n'; exception when others then r := r || E'tormenta sin rayo: rechazada ok\n'; end;
+  perform public.set_story_flag(mine, 'choque_rayo_done');
+  begin perform public.set_story_flag(mine, 'chapter11_done'); r := r || E'chapter11 antes de la tormenta PERMITIDO (BAD)\n'; exception when others then r := r || E'chapter11 antes de la tormenta: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'choque_tormenta_done');
+  perform public.set_story_flag(mine, 'chapter11_done');
+  r := r || E'cadena rayo, tormenta, chapter11: ok\n';
+  reset role; update public.battle_tickets set created_at = now() - interval '1 minute' where id = tid; set local role authenticated;
+  res := public.claim_battle(tid, 'win', (select jsonb_agg(jsonb_build_object('id', id, 'hp', current_hp, 'shares', slot = 0)) from public.party_members where save_id = mine));
+  r := r || 'duelo ganado pagado=' || (res ->> 'rewarded') || E' (true)\n';
+  begin perform public.start_duel(mine, 'choque_tormenta'); r := r || E'repetir la tormenta PERMITIDO (BAD)\n'; exception when others then r := r || E'repetir la tormenta: rechazado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

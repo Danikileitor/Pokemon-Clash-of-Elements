@@ -43,7 +43,7 @@ describe('duelos guionizados', () => {
   });
 
   it('los jefes (Guardianes) llevan la marca boss y un solo rival', () => {
-    for (const id of ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou', 'silencio']) {
+    for (const id of ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou', 'silencio', 'choque_tormenta']) {
       const e = serverDuels.get(id);
       expect(e, id).toBeDefined();
       expect(e!.length).toBe(1);

@@ -53,6 +53,8 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 
 **Cómo funcionan los duelos dobles (v0.74.0):** los tres duelos (`choque_fuego`, `choque_hielo`, `choque_rayo`) están en `duels` con dos jefes cada uno (movimientos, habilidad y objeto fijados). Los dos Guardianes de la pareja lanzan el mismo duelo (`pairDuel` en `npcs.ts`, textos en `PAIRS` de `chapter11.ts`), y solo está disponible con la elección hecha, sin haberlo ganado y con la pareja anterior vencida. El servidor exige la misma cadena en las banderas.
 
+**Cómo funciona la tormenta (v0.75.0):** el duelo `choque_tormenta` es un jefe único (Eternatus, nivel 52) con `aids: true`. Aparece como un personaje del cráter (`tormenta-grieta`) al vencer `choque_rayo_done` y se va al vencerla. Ganar marca `choque_tormenta_done` y, tras unas líneas de cierre, `chapter11_done`. Tras la tormenta cada Guardián y Lumen dicen una frase nueva (`afterStorm` en `PAIRS`).
+
 ## 3. Capítulo 12 · «Eldara Respira»
 
 1. **El Día Partido, entero.** El cielo se cierra y la tormenta de la grieta se aquieta. Cada final tiene su propia escena:

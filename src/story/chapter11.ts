@@ -195,7 +195,9 @@ export const GRIETA_CHOICE: Script = [
 // ---- Lumen y las dos facciones -------------------------------------------------------------------------------
 
 export const LUMEN_GRIETA = (f: Record<string, boolean>): Script =>
-  byChoice(
+  f.choque_tormenta_done
+    ? one('lumen', 'Seis Guardianes de pie y el cielo callado, ¿y yo lo he visto? Cuéntaselo a todos: nadie va a creérmelo si lo cuento yo.', 'Six Guardians standing and the sky hushed, and I saw it? Tell everyone: no one will believe me if I tell it.', 'Happy')
+    : byChoice(
     f,
     one('lumen', 'Baja al centro del cráter, donde se cruzan las dos escaleras. Es allí donde los Seis esperan oír al Eco.', 'Go down to the heart of the crater, where the two stairways cross. That is where the Six wait to hear the Echo.', 'Normal'),
     {
@@ -322,6 +324,8 @@ export interface PairTexts {
   /** Frases de cada Guardián de la pareja antes del duelo de la pareja anterior, y tras el suyo. */
   wait: [Script, Script] | null;
   after: [Script, Script];
+  /** Cuando la tormenta ya ha caído. */
+  afterStorm: [Script, Script];
 }
 
 export const PAIRS: Record<PairId, PairTexts> = {
@@ -365,6 +369,10 @@ export const PAIRS: Record<PairId, PairTexts> = {
     after: [
       one('moltres', 'Entei y yo hemos dicho lo bastante por hoy. Ve con los otros: el hielo y el trueno aún tienen deudas.', 'Entei and I have said enough for today. Go to the others: the ice and the thunder still have debts.', 'Normal'),
       one('entei', 'Cien años callando y una tarde diciéndolo todo. Pesa menos, pequeño. Vete con los demás.', 'A hundred years of silence and one afternoon saying it all. It weighs less, little one. Go to the others.', 'Happy'),
+    ],
+    afterStorm: [
+      one('moltres', 'Hemos peleado con el cielo entero y hemos ganado. Aun así, lo más difícil fue hablar con Entei.', 'We fought the whole sky and won. Even so, the hardest thing was talking to Entei.', 'Happy'),
+      one('entei', 'Quién me iba a decir que acabaría luchando junto a ese pájaro presumido. No se lo cuentes.', 'Who would have told me I would end up fighting beside that vain bird. Do not tell him.', 'Happy'),
     ],
   },
   hielo: {
@@ -411,6 +419,10 @@ export const PAIRS: Record<PairId, PairTexts> = {
       one('articuno', 'Mi escarcha respira por fin. Ve al trueno: los dos gritan sin oírse.', 'My frost breathes at last. Go to the thunder: they both shout without hearing each other.', 'Happy'),
       one('suicune', 'El agua corre más ligera. Haz con el trueno lo que has hecho con nosotros.', 'The water runs lighter. Do with the thunder what you have done with us.', 'Happy'),
     ],
+    afterStorm: [
+      one('articuno', 'El hielo guarda lo que le das. Hoy me diste algo que no sabía guardar: una razón para bajar.', 'Ice keeps what you give it. Today you gave me something I did not know how to keep: a reason to descend.', 'Happy'),
+      one('suicune', 'El agua corre. Hoy corrió en la dirección de todos.', 'Water runs. Today it ran in everyone’s direction.', 'Happy'),
+    ],
   },
   rayo: {
     intro: L(
@@ -456,6 +468,10 @@ export const PAIRS: Record<PairId, PairTexts> = {
       one('zapdos', 'Arriba, Eco. Algo nace del cielo roto.', 'Look up, Echo. Something is born of the broken sky.', 'Surprised'),
       one('raikou', 'No es de los nuestros. Prepárate.', 'It is not one of ours. Brace yourself.', 'Worried'),
     ],
+    afterStorm: [
+      one('zapdos', 'Se apagó el último trueno, Eco. Qué silencio tan bueno.', 'The last thunder has faded, Echo. What a good silence.', 'Happy'),
+      one('raikou', 'Silencio sin hueco. Es la primera vez que me suena a algo que merece quedarse.', 'Silence with no gap in it. It is the first time it sounds like something worth keeping.', 'Happy'),
+    ],
   },
 };
 
@@ -466,7 +482,73 @@ export const pairTalk = (
   pre: (f: Record<string, boolean>) => Script,
   prev: string | null,
 ) => (f: Record<string, boolean>): Script => {
+  if (f.choque_tormenta_done) return PAIRS[pair].afterStorm[side];
   if (f[`choque_${pair}_done`]) return PAIRS[pair].after[side];
   if (prev && !f[prev] && PAIRS[pair].wait) return PAIRS[pair].wait![side];
   return pre(f);
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// La tormenta del Día Partido: el combate extra y el cierre del capítulo
+// ---------------------------------------------------------------------------------------------------------------
+
+export const TORMENTA_FIRST: Script = [
+  say('narrator', L(
+    'El cielo roto se descuelga sobre el cráter. No tiene cuerpo fijo: es fuego que se hiela, hielo que restalla, rayo que se arrastra como una serpiente. Es lo que cada Guardián gritó durante un siglo y nadie contestó, y por fin ha encontrado dónde caer.',
+    'The broken sky lowers itself over the crater. It has no fixed body: fire that freezes, ice that crackles, lightning that drags itself like a serpent. It is what each Guardian shouted for a century with no one to answer, and at last it has found a place to fall.',
+  )),
+  say('tormenta', L(
+    'Nací el Día Partido, cuando seis voces se gritaron a la vez y ninguna oyó a las otras. No soy un enemigo, Eco: soy lo que quedó sin decir.',
+    'I was born on the Sundered Day, when six voices shouted at once and none heard the others. I am not an enemy, Echo: I am what was left unsaid.',
+  ), 'Normal'),
+  say('tormenta', L(
+    'Hoy os oís entre vosotros y yo me quedo sin hambre. Pero no me aquieto por decreto: demuéstrame que se puede escuchar hasta lo que más ruido hace.',
+    'Today you hear one another and I am left without hunger. But I do not settle by decree: show me that even what makes the most noise can be listened to.',
+  ), 'Determined'),
+  say('narrator', L(
+    'En los riscos, los Seis se incorporan, agotados, y miran al Eco. No les quedan fuerzas para luchar, pero sí para ayudar.',
+    'On the cliffs, the Six rise, exhausted, and look to the Echo. They have no strength left to fight, but they do have strength to help.',
+  )),
+];
+
+export const TORMENTA_INTRO = L(
+  'La tormenta del Día Partido ruge sobre el cráter, y los Seis, desde los riscos, ponen lo que les queda de fuerza en el Eco.',
+  'The storm of the Sundered Day roars over the crater, and the Six, from the cliffs, lend what strength remains to the Echo.',
+);
+
+export const TORMENTA_WON: Script = [
+  say('tormenta', L(
+    'Has escuchado hasta el último trueno. Entonces ya no soy una tormenta: soy un cielo. Gracias por oírme.',
+    'You have listened to every last thunderclap. Then I am no longer a storm: I am a sky. Thank you for hearing me.',
+  ), 'Happy'),
+  say('narrator', L(
+    'La criatura se deshace en luz. Las franjas del cielo, la del amanecer y la de la noche, se acercan despacio una a la otra y se rozan por primera vez desde el Día Partido.',
+    'The creature dissolves into light. The bands of the sky, the one of dawn and the one of night, draw slowly toward each other and touch for the first time since the Sundered Day.',
+  )),
+  flag('choque_tormenta_done'),
+  say('moltres', L('Se acabó.', 'It is over.'), 'Happy'),
+  say('articuno', L('No: acaba de empezar.', 'No: it has only begun.'), 'Happy'),
+  say('narrator', L(
+    'Los Seis recuperan el aliento y dejan de pelear. Por primera vez en un siglo, ninguno mira al otro como a un rival.',
+    'The Six catch their breath and stop fighting. For the first time in a century, none of them looks at another as a rival.',
+  )),
+  flag('chapter11_done'),
+];
+
+export const TORMENTA_LOST: Script = [
+  say('tormenta', L(
+    'Aún no me has oído entera. Respira, Eco, y vuelve cuando tu equipo recupere el aliento.',
+    'You have not yet heard me whole. Breathe, Echo, and return when your team has recovered its breath.',
+  ), 'Normal'),
+  say('narrator', L(
+    'La luz se aparta y los Guardianes te ayudan a incorporarte. La tormenta espera.',
+    'The light draws back and the Guardians help you to your feet. The storm waits.',
+  )),
+];
+
+export const TORMENTA_RETRY: Script = [
+  say('tormenta', L(
+    '¿Listo? Me quedaba un trueno sin decir.',
+    'Ready? I had one thunderclap left unsaid.',
+  ), 'Determined'),
+];

@@ -34,6 +34,7 @@ export const CAST: Record<SpeakerId, Speaker> = {
   nivea: { name: L('Nívea', 'Nivea'), speciesId: 131 }, // Lapras, la curandera de la Senda de Escarcha
   calma: { name: L('Calma', 'Calm'), speciesId: 242 }, // Blissey, la curandera del Camino de la Grieta
   pelusa: { name: L('Pelusa', 'Fluff'), speciesId: 417 }, // Pachirisu, la curandera de la Llanura de la Tormenta
+  tormenta: { name: L('La Tormenta del Día Partido', 'The Storm of the Sundered Day'), speciesId: 890 }, // Eternatus: lo que quedó sin decir
   silencio: { name: L('El Silencio', 'The Silence'), speciesId: 442 }, // Spiritomb: ciento ocho voces atadas en una
   vislumbre: { name: L('Vislumbre', 'Glimmer'), speciesId: 405 }, // Luxray, el Vigía del Rayo del santuario
   raikou: { name: L('Raikou', 'Raikou'), speciesId: 243 }, // la Tormenta Encarnada
