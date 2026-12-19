@@ -49,6 +49,8 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
    **Cómo funciona (v0.71.0):** `src/battle/aidDefs.ts` fija la tabla de arriba y los números (25 % de cura, mitad de PS al revivir, daño fijo del 8 % y del 15 % de los PS máximos de la tormenta). El motor las dispara al final de la ronda (`endRound`), una sola vez cada una y en orden de umbral; si la vida cae de golpe, saltan todas las cruzadas en esa ronda. **Ninguna puede debilitar al tormenta**: el daño se recorta para dejarla en 1 PS como mínimo, así que el último golpe es siempre tuyo. Entei sube a los cuatro activos; Suicune cura estados de todo el equipo y revive al primer debilitado (también de la reserva); Raikou deja `firstNext = 'player'` y tu equipo actúa antes la ronda siguiente. Un duelo las activa con `aids: true` en su `DuelDef` (el servidor no sabe nada de ellas: son reglas de combate del cliente, como el resto del motor). En pantalla salen como un cartel con el retrato del Guardián y el color de su elemento, con un sonido propio.
 6. **Cierre.** Vencida la tormenta, los Seis recuperan el aliento y dejan de pelear. Se abre el capítulo 12.
 
+**Cómo funciona la llegada y la elección (v0.73.0):** `src/story/chapter11.ts` tiene `GRIETA_ARRIVAL` y `GRIETA_CHOICE`; los Seis, las facciones y Lumen hablan según la elección con los ayudantes `byChoice` y `chosen`. La bandera de elección es lo primero que marca cada opción. Los Guardianes dicen su frase previa (`MOLTRES_PRE`…) al hablarles; los duelos (#156) se añaden a esos mismos personajes.
+
 ## 3. Capítulo 12 · «Eldara Respira»
 
 1. **El Día Partido, entero.** El cielo se cierra y la tormenta de la grieta se aquieta. Cada final tiene su propia escena:

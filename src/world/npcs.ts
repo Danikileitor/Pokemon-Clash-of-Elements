@@ -64,7 +64,10 @@ import {
   VISLUMBRE_RETRY,
   VISLUMBRE_WON,
 } from '@/story/chapter9';
-import { CALMA_AGAIN, CALMA_FAILED, CALMA_FINE, CALMA_FIRST, CALMA_HEALED } from '@/story/chapter11';
+import {
+  ARDAN_GRIETA, ARTICUNO_PRE, ASKA_GRIETA, BOREAL_GRIETA, BRASA_GRIETA, CALMA_AGAIN, CALMA_FAILED, CALMA_FINE, CALMA_FIRST, CALMA_HEALED,
+  CIERZO_GRIETA, ENTEI_PRE, GRIETA_ARRIVAL, GRIETA_CHOICE, LUMEN_GRIETA, MOLTRES_PRE, NIMBO_GRIETA, RAIKOU_PRE, SUICUNE_PRE, ZAPDOS_PRE,
+} from '@/story/chapter11';
 import {
   CENTELLA_CHALLENGE,
   CENTELLA_HINT,
@@ -715,6 +718,42 @@ export const CAMINO_GRIETA_NPCS: NpcDef[] = [
     talk: (f) => (f.met_calma ? CALMA_AGAIN : CALMA_FIRST),
     heals: { healed: CALMA_HEALED, fine: CALMA_FINE, failed: CALMA_FAILED },
   },
+];
+
+/** Los Seis y las dos facciones en La Grieta del Día Partido: las Aves al norte, las Bestias al sur, Lumen en el cráter. */
+const grietaNpc = (id: string, speciesId: number, tx: number, tz: number, facing: number, talk: (f: Flags) => Script): NpcDef => ({
+  id,
+  speciesId,
+  tx,
+  tz,
+  facing,
+  when: () => true,
+  talk,
+});
+
+export const GRIETA_NPCS: NpcDef[] = [
+  grietaNpc('lumen-grieta', 133, 19, 14, 6, LUMEN_GRIETA), // Eevee
+  // Risco del norte: las Aves y los Vigías del Cielo (miran al sur)
+  grietaNpc('moltres-grieta', 146, 8, 4, 0, MOLTRES_PRE),
+  grietaNpc('articuno-grieta', 144, 18, 4, 0, ARTICUNO_PRE),
+  grietaNpc('zapdos-grieta', 145, 28, 4, 0, ZAPDOS_PRE),
+  grietaNpc('cierzo-grieta', 227, 13, 6, 0, CIERZO_GRIETA), // Skarmory
+  grietaNpc('boreal-grieta', 17, 23, 6, 0, BOREAL_GRIETA), // Pidgeotto
+  grietaNpc('nimbo-grieta', 333, 31, 5, 0, () => NIMBO_GRIETA), // Swablu
+  // Risco del sur: las Bestias y la Manada de las Brasas (miran al norte)
+  grietaNpc('entei-grieta', 244, 8, 23, 4, ENTEI_PRE),
+  grietaNpc('suicune-grieta', 245, 18, 23, 4, SUICUNE_PRE),
+  grietaNpc('raikou-grieta', 243, 28, 23, 4, RAIKOU_PRE),
+  grietaNpc('aska-grieta', 38, 13, 21, 4, ASKA_GRIETA), // Ninetales
+  grietaNpc('ardan-grieta', 59, 23, 21, 4, ARDAN_GRIETA), // Arcanine
+  grietaNpc('brasa-grieta', 58, 31, 22, 4, () => BRASA_GRIETA), // Growlithe
+];
+
+export const GRIETA_TRIGGERS: TriggerDef[] = [
+  // Nada más entrar: el cielo partido, los Seis y las dos facciones
+  { id: 'grieta-llegada', tx0: 1, tx1: 4, tz0: 12, tz1: 14, when: (f) => !f.grieta_arrived, script: GRIETA_ARRIVAL },
+  // Al pisar el cráter (por cualquier camino hacia las escaleras): la elección que fija el final
+  { id: 'grieta-eleccion', tx0: 12, tx1: 23, tz0: 9, tz1: 18, when: (f) => !!f.grieta_arrived && !f.choice_impose && !f.choice_mediate && !f.choice_listen, script: GRIETA_CHOICE },
 ];
 
 export const RUINAS_NPCS: NpcDef[] = [

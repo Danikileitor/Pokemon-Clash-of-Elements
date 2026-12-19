@@ -248,6 +248,18 @@ Cierre del Acto II. Se abre al acabar el capítulo 9, con las seis Brasas encend
 
 **Regla de los duelos:** solo ganar hace avanzar la historia. Perder nunca marca banderas ni da la Brasa: el rival te anima a recuperar el aliento (tu equipo se cura al volver a un lugar seguro) y puedes volver a hablarle y reintentarlo tantas veces como quieras. Ningún combate de la historia obliga a perder; si alguno lo hiciera en el futuro, tendría su propio guion.
 
+## 4k. Capítulo 11 — «El Choque» (1/3: llegada y elección)
+
+Se abre al acabar el Acto II (`act2_done`): salida este de las Ruinas, Camino de la Grieta (Calma cura) y La Grieta del Día Partido.
+
+1. **La llegada.** Al pisar la Grieta, La Voz describe el cielo partido en dos franjas (amanecer y noche) y a los Seis frente a frente: las Aves en el risco del norte con los Vigías del Cielo (Cierzo, Boreal, Nimbo), las Bestias en el del sur con la Manada (Aska, Ardan, Brasa). Las seis Brasas laten hacia el centro del cráter. **Lumen** lleva medio día plantado allí «como un mojón»: «yo solo sé gritar; tú puedes oírlos». Marca `grieta_arrived`.
+2. **La elección.** Al pisar el cráter (por cualquier camino hacia las escaleras), Moltres y Entei piden al Eco que diga qué hará. Tres respuestas, y el servidor deja marcar solo una (`choice_impose`, `choice_mediate`, `choice_listen`), que fija el final:
+   - **Imponer** — «Los Seis obedecerán una sola Armonía.» Las Brasas se encienden y doblan a los Guardianes; Entei: «la paz que se obedece es otra clase de silencio».
+   - **Mediar** — «Hablaré por los dos lados.» El Eco se planta entre las dos escaleras; Lumen: «lo más temerario y lo más valiente que te he visto hacer».
+   - **Escuchar** — «Devuelvo las Brasas.» Las deja arder sobre la ceniza y se sienta a oír; Articuno: «devolver lo que se te dio… eso es bajar».
+   La bandera se marca antes que el diálogo, así que cerrar a media escena no la pierde, y la escena no se repite.
+3. **Después de elegir.** Cada Guardián (Moltres, Entei, Articuno, Suicune, Zapdos, Raikou) dice una frase distinta según la elección antes de chocar, y las facciones y Lumen comentan lo que hizo el Eco. Un siglo de silencio no se deshace con una frase: «lo que no se dijo desde el Día Partido se dice ahora de golpe». Siguen los tres duelos dobles (#156) y la tormenta del Día Partido (#163).
+
 ## 5. Guía de estilo para los textos
 
 - Dialogo en **segunda persona** cuando se dirigen al protagonista; narrador en **tercera**, tiempo presente.

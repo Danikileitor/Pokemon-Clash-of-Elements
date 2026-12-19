@@ -10,7 +10,7 @@ import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
 import { ALBA, ALDEA, CALDERA, CAMINO, CAMINO_GRIETA, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, GRIETA, LLANURA, RUINAS, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SANTUARIO_RAYO, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CAMINO_GRIETA_NPCS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, RUINAS_NPCS, RUINAS_TRIGGERS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CAMINO_GRIETA_NPCS, GRIETA_NPCS, GRIETA_TRIGGERS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, RUINAS_NPCS, RUINAS_TRIGGERS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
 export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta' | 'llanura' | 'santuario_rayo' | 'ruinas' | 'camino_grieta' | 'grieta';
 
@@ -754,8 +754,8 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     opensWith: 'act2_done',
     name: L('La Grieta del Día Partido', 'The Rift of the Sundered Day'),
     map: GRIETA,
-    npcs: [],
-    triggers: [],
+    npcs: GRIETA_NPCS,
+    triggers: GRIETA_TRIGGERS,
     exits: [
       {
         id: 'grieta-oeste',
