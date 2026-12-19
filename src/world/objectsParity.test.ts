@@ -15,6 +15,12 @@ const serverChests = new Map(
     .flatMap((b) => [...b[0].matchAll(/\('([a-z0-9_]+)',\s*'([a-z0-9_]+)'/g)])
     .map((m) => [m[1], m[2]] as const),
 );
+/** Cofres que marcan una bandera: filas `('id', 'zona', '[...]', 'bandera')` de los inserts con `sets_flag`. */
+const serverChestFlags = new Map(
+  [...sql.matchAll(/insert into public\.chests \(id, zone_id, items, sets_flag\)[^;]*;/g)]
+    .flatMap((b) => [...b[0].matchAll(/\('([a-z0-9_]+)',\s*'[a-z0-9_]+',\s*'\[.*?\]',\s*'([a-z0-9_]+)'\)/g)])
+    .map((m) => [m[1], m[2]] as const),
+);
 /** Banderas que el servidor conoce. */
 const serverFlags = new Set(
   [...sql.matchAll(/insert into public\.story_flag_defs[^;]*;/g)].flatMap((b) => [...b[0].matchAll(/\('([a-z0-9_]+)',\s*'\{/g)].map((m) => m[1])),
@@ -39,6 +45,18 @@ describe('objetos de las zonas', () => {
   it('cada cofre del servidor se usa en alguna zona (sin cofres huérfanos)', () => {
     const used = new Set(Object.values(ZONES).flatMap((z) => (z.objects ?? []).filter(isChest).map((c) => c.id)));
     for (const id of serverChests.keys()) expect(used.has(id), `cofre ${id} no está en ninguna zona`).toBe(true);
+  });
+
+  it('los Ecos Perdidos: seis cofres, uno por Guardián, cada uno con la bandera que marca en el servidor', () => {
+    const chests = Object.values(ZONES).flatMap((z) => (z.objects ?? []).filter(isChest));
+    const eco = chests.filter((c) => c.flag);
+    expect(eco.map((c) => c.flag).sort()).toEqual(['eco_articuno', 'eco_entei', 'eco_moltres', 'eco_raikou', 'eco_suicune', 'eco_zapdos']);
+    for (const c of eco) {
+      expect(serverChestFlags.get(c.id), `cofre ${c.id}: sets_flag del servidor`).toBe(c.flag);
+      expect(serverFlags.has(c.flag!), `bandera ${c.flag} en el servidor`).toBe(true);
+    }
+    // Y el servidor no tiene cofres de bandera que el juego no ponga
+    for (const id of serverChestFlags.keys()) expect(eco.some((c) => c.id === id), `cofre ${id} sin colocar`).toBe(true);
   });
 
   it('las banderas de las pruebas existen en el servidor', () => {

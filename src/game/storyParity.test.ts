@@ -34,7 +34,6 @@ function flagLists(column: 'excludes' | 'requires_any') {
  * al escribir su guion; la revisión final del Acto III exige que esta lista esté vacía.
  */
 const ACT3_PENDING = new Set([
-  'eco_moltres', 'eco_entei', 'eco_articuno', 'eco_suicune', 'eco_zapdos', 'eco_raikou',
   'ending_impose', 'ending_mediate', 'ending_listen', 'ending_seventh', 'game_complete',
   'trust_moltres', 'trust_entei', 'trust_articuno', 'trust_suicune', 'trust_zapdos', 'trust_raikou',
 ]);

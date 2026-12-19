@@ -55,6 +55,8 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 
 **Cómo funciona la tormenta (v0.75.0):** el duelo `choque_tormenta` es un jefe único (Eternatus, nivel 52) con `aids: true`. Aparece como un personaje del cráter (`tormenta-grieta`) al vencer `choque_rayo_done` y se va al vencerla. Ganar marca `choque_tormenta_done` y, tras unas líneas de cierre, `chapter11_done`. Tras la tormenta cada Guardián y Lumen dicen una frase nueva (`afterStorm` en `PAIRS`).
 
+**Cómo funcionan los Ecos Perdidos (v0.76.0):** seis cofres con `flag: 'eco_<Guardián>'` en la esquina del altar de cada santuario (ver `docs/world.md`). `chests.sets_flag` marca la bandera al abrirlos en el servidor y `ECO_SCRIPTS` (`chapter12.ts`) lee el eco en el cliente. Con los seis y `choice_mediate` o `choice_listen` se abre `ending_seventh` (#158).
+
 ## 3. Capítulo 12 · «Eldara Respira»
 
 1. **El Día Partido, entero.** El cielo se cierra y la tormenta de la grieta se aquieta. Cada final tiene su propia escena:

@@ -247,6 +247,12 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Mapa del mundo:** `camino_grieta` en (86, 57), al este de las Ruinas, y `grieta` en (86, 70), bajo él.
 - **Servidor:** zonas, banderas (`met_calma` con `act2_done`), ajustes de niveles, lista de salvajes y cofres en `20261222020000_chapter11_zones.sql`. Bloque 29 de `supabase/tests/server-rules.sql`: nada se abre sin `act2_done`, cada cofre solo en su zona y una vez, y 40 encuentros del Camino solo dieron roca, tierra o acero.
 
+## 5s. Capítulo 12 en el código (1/n): los Ecos Perdidos
+
+- **Cofres de Eco:** seis cofres (`eco_<guardián>_cofre`), uno por santuario de los capítulos 4 a 9, en la esquina del altar (tras la verja): `santuario_alba` (6, 3), `caldera` (4, 4), `cumbre_escarcha` (6, 4), `santuario_aurora` (17, 4), `cumbre_tormenta` (6, 4) y `santuario_rayo` (19, 4). Un `ChestDef` con `flag: 'eco_x'`.
+- **Servidor:** `chests.sets_flag`: al abrirse, `open_chest` marca la bandera primero (exige `act2_done`; si no se puede, el cofre queda cerrado). Contenido de cada uno: 1 Revivir y 6 materiales del elemento. Migración `20261224010000_eco_chests.sql`; bloque 32 de `supabase/tests/server-rules.sql`.
+- **Cliente:** `useChest` refleja la bandera en la partida abierta, lee el eco (`ECO_SCRIPTS` en `src/story/chapter12.ts`) y luego muestra lo encontrado.
+
 ## 6. Estado final del Acto II y decisiones abiertas
 
 **Revisión de la v0.68.1.** El Acto II está completo: diez capítulos (4 al 10), **18 zonas**, **15 duelos** (7 de ellos de jefe: los seis Guardianes y la manifestación de El Silencio), **13 cofres** y **68 banderas**. Comprobado en la base de datos:

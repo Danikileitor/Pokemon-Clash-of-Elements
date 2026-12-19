@@ -262,6 +262,10 @@ Se abre al acabar el Acto II (`act2_done`): salida este de las Ruinas, Camino de
 4. **La tormenta del Día Partido.** Al vencer al tercer par, el cielo roto toma forma en el cráter: una entidad de fuego, hielo y rayo (Eternatus, nivel 52, jefe único: Tri Ataque, Ventisca, Trueno y Llamarada) nacida de lo que seis voces se gritaron y nadie contestó: «no soy un enemigo, Eco: soy lo que quedó sin decir». Durante el combate los seis Guardianes, agotados, ayudan al Eco entre turnos según la vida de la tormenta (ver `docs/act3.md`). Solo ganar marca `choque_tormenta_done` y `chapter11_done`; perder no marca nada y se puede reintentar. Al ganar, «ya no soy una tormenta: soy un cielo», las dos franjas del cielo se rozan y los Seis dejan de pelear. Cada Guardián y Lumen dicen una frase nueva después.
 5. **Después de elegir.** Cada Guardián (Moltres, Entei, Articuno, Suicune, Zapdos, Raikou) dice una frase distinta según la elección antes de chocar, y las facciones y Lumen comentan lo que hizo el Eco. Un siglo de silencio no se deshace con una frase: «lo que no se dijo desde el Día Partido se dice ahora de golpe». Sigue la tormenta del Día Partido (#163).
 
+## 4l. Capítulo 12 — «Eldara Respira» (1/4: los Ecos Perdidos)
+
+**Los Ecos Perdidos (opcional).** Seis cofres ocultos en las esquinas de los altares de los santuarios de los capítulos 4 a 9 (tras la prueba de cada uno): Santuario del Alba, Caldera de Entei, Cumbre de Escarcha, Santuario de la Aurora, Cumbre de la Tormenta y Santuario del Rayo. Cada uno recoge lo que un Guardián no llegó a decir, y al abrirlo se lee su eco (por ejemplo, Moltres: «te oía, Entei; cada amanecer te oía bajo la tierra, y cada amanecer fingí que era el viento») y se marca `eco_<Guardián>`. Dan un Revivir y 6 materiales de su elemento. No se abren hasta acabar el Acto II. Con los seis Ecos y habiendo mediado o escuchado se abre el final oculto, «La Séptima Voz».
+
 ## 5. Guía de estilo para los textos
 
 - Dialogo en **segunda persona** cuando se dirigen al protagonista; narrador en **tercera**, tiempo presente.

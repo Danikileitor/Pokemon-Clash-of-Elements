@@ -3,8 +3,9 @@ import { playScript } from '@/game/dialogue';
 import { pressSwitch, solveGroup, usePuzzle } from '@/game/puzzle';
 import { sfx } from '@/game/sfx';
 import { useGame } from '@/game/store';
-import { setFlag } from '@/game/story';
+import { setFlag, useStory } from '@/game/story';
 import { t, type TextKey } from '@/i18n';
+import { ECO_SCRIPTS } from '@/story/chapter12';
 import { say, type Script, type Text } from '@/story/types';
 import type { ChestDef, SwitchDef } from '@/world/objects';
 import type { ZoneDef } from '@/world/zones';
@@ -29,6 +30,12 @@ export async function useChest(def: ChestDef): Promise<void> {
     const items = await openChest(saveId, def.id);
     setOpened([...usePuzzle.getState().opened, def.id]);
     sfx.cue('chest');
+    // Un Eco Perdido: el servidor ya marcó su bandera al abrir el cofre; aquí solo se refleja en la partida abierta
+    if (def.flag) {
+      useStory.getState().setAll({ ...useStory.getState().flags, [def.flag]: true });
+      const echo = ECO_SCRIPTS[def.flag];
+      if (echo) await playScript(echo);
+    }
     const list = items.map((i) => `${t(`item.${i.item}` as TextKey)} ×${i.qty}`).join(', ');
     await playScript(narrate('chest.found', { items: list }));
   } catch (e) {

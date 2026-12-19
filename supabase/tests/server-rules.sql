@@ -1108,3 +1108,40 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 32. Los Ecos Perdidos: cofres que marcan su bandera, cerrados antes de act2_done, una sola vez y solo en su zona.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; items jsonb; n integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set zone_id = 'santuario_alba', story_flags = '{"prologue_done":true,"chapter1_done":true,"chapter2_done":true,"chapter3_done":true,"chapter4_done":true}'::jsonb where id = mine;
+  delete from public.save_chests where save_id = mine and chest_id like 'eco_%';
+  set local role authenticated;
+  begin perform public.open_chest(mine, 'eco_moltres_cofre'); r := r || E'Eco sin act2_done PERMITIDO (BAD)\n'; exception when others then r := r || E'Eco sin act2_done: rechazado ok\n'; end;
+  reset role;
+  select count(*) into n from public.save_chests where save_id = mine and chest_id = 'eco_moltres_cofre';
+  r := r || 'cofre tras el rechazo sigue cerrado (0 esperado): ' || n || E'\n';
+  update public.saves set story_flags = story_flags || '{"chapter5_done":true,"chapter6_done":true,"chapter7_done":true,"chapter8_done":true,"chapter9_done":true,"ruinas_arrived":true,"silencio_duel_done":true,"act2_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  items := public.open_chest(mine, 'eco_moltres_cofre');
+  reset role;
+  r := r || 'Eco abierto: ' || items::text || E'\n';
+  r := r || 'bandera eco_moltres marcada (true): ' || coalesce((select story_flags ->> 'eco_moltres' from public.saves where id = mine), 'null') || E'\n';
+  set local role authenticated;
+  begin perform public.open_chest(mine, 'eco_moltres_cofre'); r := r || E'abrir dos veces PERMITIDO (BAD)\n'; exception when others then r := r || E'abrir dos veces: rechazado ok\n'; end;
+  begin perform public.open_chest(mine, 'eco_entei_cofre'); r := r || E'Eco de otra zona PERMITIDO (BAD)\n'; exception when others then r := r || E'Eco de otra zona: rechazado ok\n'; end;
+  reset role;
+  update public.saves set story_flags = story_flags || '{"eco_entei":true,"eco_articuno":true,"eco_suicune":true,"eco_zapdos":true,"eco_raikou":true,"grieta_arrived":true,"choice_listen":true,"choque_fuego_done":true,"choque_hielo_done":true,"choque_rayo_done":true,"choque_tormenta_done":true,"chapter11_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_story_flag(mine, 'ending_seventh');
+  r := r || E'final oculto con los seis Ecos y escuchar: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

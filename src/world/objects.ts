@@ -15,6 +15,8 @@ interface Base {
 /** Un cofre: se abre una sola vez por partida; el servidor decide qué da (tabla `chests`). */
 export interface ChestDef extends Base {
   kind: 'chest';
+  /** Bandera de historia que marca al abrirse (un Eco Perdido). Debe coincidir con `chests.sets_flag` en el servidor. */
+  flag?: string;
 }
 
 /** Un interruptor: al activarlo cuenta para su grupo. Si el grupo es ordenado, hay que activarlos en orden. */
