@@ -270,6 +270,10 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Texto de reintento:** tras perder un duelo, el rival recuerda el reintento solo durante la sesión; al recargar la página vuelve a presentarse una vez.
 - **Garra:** su tienda tiene el mismo surtido en todos los lugares; separar el surtido por tienda sería un cambio de servidor aparte.
 - **Climas:** solo algunas zonas tienen clima base; las demás (y las del Acto I) siguen despejadas.
-- **Brasas del Eco:** solo cuentan para la historia y los accesos, sin bonus de combate. Los Guardianes no se reclutan.
+- **Brasas del Eco:** solo cuentan para la historia y los accesos, sin bonus de combate. Los Guardianes no se reclutan durante la historia; tras el final sí, con su Prueba de Confianza (ver `docs/act3.md`).
 - **Pendiente de ver con sprites y retratos reales:** todos los recorridos del Acto II se probaron con sprites falsos.
-- **Acto III:** «El Choque» y «Eldara Respira» (capítulos 11 y 12) están descritos en `docs/story.md`, pero aún no tienen zonas, banderas ni guion.
+- **Acto III:** hecho (capítulos 11 y 12 y el postjuego); su estado final está en `docs/act3.md` §7.
+
+## 7. Estado final del Acto III
+
+**Revisión de la v0.79.1.** Con el Acto III el juego tiene **20 zonas**, **25 duelos**, **21 cofres** y **102 banderas**. Comprobado en la base de datos: los cuatro finales (imponer, mediar, escuchar y el oculto) son alcanzables cada uno por su camino (97 banderas en cada recorrido, ninguna falta: `game_complete`, `lumen_evolved`, `trust_moltres` y `recruited_raikou` incluidas); ninguna zona, cofre ni duelo nombra una bandera, zona o especie inexistente; y los avisos de seguridad de Supabase son los de siempre (más `recruit_guardian`, que es una función de jugador a propósito).

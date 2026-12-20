@@ -103,4 +103,18 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 7. Capítulo 12: los finales y los créditos (hecho en v0.77.0: paso de guion `credits`, cuatro disparadores `grieta-final-*` en el cráter, `src/story/credits.ts`).
 8. Capítulo 12: Eldara respira (hecho en v0.78.0: `src/story/postgame.ts`, evolución de Lumen según el final, bandera `lumen_evolved`, frase nueva para cada personaje).
 9. Postjuego: reclutar Guardianes (hecho en v0.79.0: duelos `trust_<g>`, función `recruit_guardian`, `src/story/trust.ts`, popup de liberar en el mundo).
-10. Acto III: revisión final.
+10. Acto III: revisión final (hecha en v0.79.1: ver §7).
+
+## 7. Estado final y decisiones abiertas
+
+**Revisión de la v0.79.1.** El Acto III está completo: capítulo 11 (llegada, elección, tres duelos dobles y la tormenta del Día Partido con las ayudas de los Guardianes), capítulo 12 (Ecos Perdidos, cuatro finales con créditos, Lumen evolucionado y frase nueva para todos) y el postjuego (Pruebas de Confianza y reclutar a los seis Guardianes). Comprobado en la base de datos y en las pruebas: cada final es alcanzable y excluye a los demás, las banderas del cliente y del servidor coinciden (la lista de pendientes quedó vacía) y todo se rechaza si se intenta saltar.
+
+**Decisiones abiertas y mejoras para después**
+
+- **Eternatus:** la tormenta del Día Partido usa a Eternatus (nivel 52) por ser una calamidad que cae del cielo; su tipo (veneno y dragón) no encaja con «fuego, hielo y rayo». Se puede cambiar de especie en la tabla `duels` sin tocar el cliente.
+- **Niveles y números:** los niveles del Choque (40, 43, 46 y 52), de las Pruebas de Confianza (50) y las ayudas de los Guardianes (`aidDefs.ts`) son estimaciones; solo se afinan jugando.
+- **Créditos:** duran unos 70 segundos (`styles.css`, animación `credits-roll`); se puede continuar tras un instante.
+- **Ecos Perdidos:** no hay ninguna pista de que existan; si resulta difícil encontrarlos, se puede añadir una en el mapa o en un diálogo.
+- **Guardianes reclutados:** entran en nivel 50 sin objeto equipado.
+- **Frases tras el final:** los personajes secundarios dicen una sola frase igual para los cuatro finales.
+- **Pendiente de ver con sprites y retratos reales:** todos los recorridos del Acto III se probaron con sprites falsos, incluidas las cuatro formas de Lumen y los combates de jefe en pantalla.
