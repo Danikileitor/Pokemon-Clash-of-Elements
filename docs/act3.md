@@ -88,6 +88,7 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 | `game_complete` | `chapter11_done` y un final (`requires_any`) | Fin del juego; abre el postjuego. |
 | `lumen_evolved` | `game_complete` | Lumen ha evolucionado (v0.78.0). |
 | `trust_<guardián>` | `game_complete` | Prueba de Confianza superada (6 banderas). |
+| `recruited_<guardián>` | `trust_<guardián>` | El Guardián ya se ha unido al equipo (la marca el servidor al reclutar; v0.79.0). |
 
 ## 6. Tareas
 
@@ -101,5 +102,5 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 6. Capítulo 12: los Ecos Perdidos (opcional).
 7. Capítulo 12: los finales y los créditos (hecho en v0.77.0: paso de guion `credits`, cuatro disparadores `grieta-final-*` en el cráter, `src/story/credits.ts`).
 8. Capítulo 12: Eldara respira (hecho en v0.78.0: `src/story/postgame.ts`, evolución de Lumen según el final, bandera `lumen_evolved`, frase nueva para cada personaje).
-9. Postjuego: reclutar Guardianes (servidor y pruebas de confianza).
+9. Postjuego: reclutar Guardianes (hecho en v0.79.0: duelos `trust_<g>`, función `recruit_guardian`, `src/story/trust.ts`, popup de liberar en el mundo).
 10. Acto III: revisión final.

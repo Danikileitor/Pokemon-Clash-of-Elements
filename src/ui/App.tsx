@@ -19,6 +19,7 @@ import { UsernameScreen } from '@/ui/UsernameScreen';
 import { QuizScreen } from '@/ui/QuizScreen';
 import { BattleScreen } from '@/ui/battle/BattleScreen';
 import { TeamMenu } from '@/ui/TeamMenu';
+import { GuardianRecruit } from '@/ui/GuardianRecruit';
 import { MusicButton } from '@/ui/MusicButton';
 import { LanguageSelector } from '@/ui/LanguageSelector';
 import { useT } from '@/i18n';
@@ -114,6 +115,7 @@ function Screens() {
       {screen === 'world' && <ZoneFade />}
       {screen === 'world' && touch && !teamOpen && !shopOpen && !mapOpen && !talking && <TouchControls />}
       {screen === 'world' && <ShopScreen />}
+      {screen === 'world' && <GuardianRecruit />}
       {screen === 'world' && <WorldMapScreen />}
       <DialogueBox />
     </>

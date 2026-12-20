@@ -1215,3 +1215,50 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 35. Reclutar a un Guardián: solo tras game_complete, con su prueba ganada (save_duels), una vez, con el equipo
+--     completo hay que liberar a alguien y el Guardián queda como Pokémon de la historia (no se puede liberar).
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; total integer; rel uuid; res jsonb; lv integer; locked boolean; sp integer;
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = '{"prologue_done":true}'::jsonb where id = mine;
+  delete from public.save_duels where save_id = mine and duel_id like 'trust_%';
+  select count(*) into total from public.party_members where save_id = mine;
+  select id into rel from public.party_members where save_id = mine and not is_starter and not story_locked order by slot desc limit 1;
+  set local role authenticated;
+  begin perform public.recruit_guardian(mine, 'moltres'); r := r || E'sin game_complete PERMITIDO (BAD)\n'; exception when others then r := r || E'sin game_complete: rechazado ok\n'; end;
+  reset role;
+  update public.saves set story_flags = '{"prologue_done":true,"game_complete":true}'::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.recruit_guardian(mine, 'moltres'); r := r || E'sin ganar la prueba PERMITIDO (BAD)\n'; exception when others then r := r || E'sin ganar la prueba: rechazado ok\n'; end;
+  begin perform public.recruit_guardian(mine, 'mew'); r := r || E'guardián inventado PERMITIDO (BAD)\n'; exception when others then r := r || E'guardián inventado: rechazado ok\n'; end;
+  reset role;
+  insert into public.save_duels (save_id, duel_id) values (mine, 'trust_moltres');
+  set local role authenticated;
+  if total >= 8 then
+    begin perform public.recruit_guardian(mine, 'moltres'); r := r || E'equipo lleno sin liberar PERMITIDO (BAD)\n'; exception when others then r := r || E'equipo lleno sin liberar: rechazado ok\n'; end;
+    res := public.recruit_guardian(mine, 'moltres', rel);
+  else
+    begin perform public.recruit_guardian(mine, 'moltres', rel); r := r || E'liberar con hueco libre PERMITIDO (BAD)\n'; exception when others then r := r || E'liberar con hueco libre: rechazado ok\n'; end;
+    res := public.recruit_guardian(mine, 'moltres');
+  end if;
+  reset role;
+  select level, story_locked, species_id into lv, locked, sp from public.party_members where id = (res ->> 'id')::uuid;
+  r := r || 'Moltres unido: especie=' || sp || ', nivel=' || lv || ', story_locked=' || locked || E'\n';
+  set local role authenticated;
+  begin perform public.recruit_guardian(mine, 'moltres'); r := r || E'reclutar dos veces PERMITIDO (BAD)\n'; exception when others then r := r || E'reclutar dos veces: rechazado ok\n'; end;
+  begin perform public.release_party_member((res ->> 'id')::uuid); r := r || E'liberar al Guardián PERMITIDO (BAD)\n'; exception when others then r := r || E'liberar al Guardián: rechazado ok\n'; end;
+  begin perform public.recruit_guardian(mine, 'entei'); r := r || E'otro Guardián sin su prueba PERMITIDO (BAD)\n'; exception when others then r := r || E'otro Guardián sin su prueba: rechazado ok\n'; end;
+  set local role anon;
+  begin perform public.recruit_guardian(mine, 'raikou'); r := r || E'anon PERMITIDO (BAD)\n'; exception when others then r := r || E'anon: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

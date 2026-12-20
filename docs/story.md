@@ -287,6 +287,16 @@ Tras el final, el mundo cambia (`src/story/postgame.ts`):
 - **Todos los personajes del mundo** tienen una frase nueva al hablarles tras el final. Los del reparto principal (Aska, Ardan, Boreal, Cierzo, Nimbo, Brasa, Lumen, El Silencio y los seis Guardianes) dicen una frase distinta por cada final; el resto (mercaderes, curanderas, vigías, guardianes de santuario) dicen una sola, de tono feliz. Curar y comerciar siguen funcionando igual.
 - Los Guardianes seguirán con estas frases hasta que el postjuego (#160) les añada la Prueba de Confianza.
 
+## 4o. Postjuego — La Prueba de Confianza (reclutar a los Guardianes)
+
+Tras `game_complete`, cada Guardián, en su santuario, se ofrece a caminar contigo si demuestras que lo oyes mientras luchas (`src/story/trust.ts`):
+
+1. **Primera vez:** el Guardián propone su **Prueba de Confianza** y te reta: un duelo de jefe de nivel 50 (`trust_<guardián>`), con reintento ilimitado. Perder no marca nada y él te anima; solo ganar marca `trust_<guardián>`.
+2. **Prueba superada:** al hablarle de nuevo, pide unirse. Con hueco en el equipo entra directo; con el equipo completo sale el popup de liberar (los Pokémon de la historia y el inicial, con el retrato oscurecido). Si lo cierras sin liberar a nadie, el Guardián espera.
+3. **Unido:** entra en nivel 50, como Pokémon de la historia (`story_locked`: no se puede liberar), y ya no está en su santuario ni en La Grieta. Cada Guardián tiene su motivo: Moltres, el amanecer largo; Entei, «bajo palabra»; Articuno, decir siempre lo que ve; Suicune, dejar mensajes por el camino; Zapdos, esperar la respuesta; Raikou, no responder más bajo tierra.
+
+El servidor (`recruit_guardian`) exige `game_complete`, haber ganado el duelo de la prueba y no haberlo reclutado ya.
+
 ## 5. Guía de estilo para los textos
 
 - Dialogo en **segunda persona** cuando se dirigen al protagonista; narrador en **tercera**, tiempo presente.

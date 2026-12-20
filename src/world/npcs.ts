@@ -70,6 +70,8 @@ import {
   chosen, pairTalk, TORMENTA_FIRST, TORMENTA_INTRO, TORMENTA_LOST, TORMENTA_RETRY, TORMENTA_WON,
 } from '@/story/chapter11';
 import { ENDING_IMPOSE, ENDING_LISTEN, ENDING_MEDIATE, ENDING_SEVENTH } from '@/story/chapter12';
+import type { GuardianId } from '@/battle/aidDefs';
+import { TRUST } from '@/story/trust';
 import { endingOf, LUMEN_EVOLVES, LUMEN_FORM, lumenSpecies, postScript } from '@/story/postgame';
 import {
   CENTELLA_CHALLENGE,
@@ -227,6 +229,8 @@ export interface NpcDef {
   opensShop?: boolean;
   /** Si es un curandero: al terminar de hablar cura a todo el equipo y dice lo que corresponda. */
   heals?: HealScripts;
+  /** Si al terminar de hablar pide unirse al equipo (un Guardián que ha superado su Prueba de Confianza). */
+  recruit?: (flags: Flags) => GuardianId | null;
   /** Si al terminar de hablar reta a un duelo (solo si devuelve un duelo para el estado actual de la historia). */
   duel?: (flags: Flags) => DuelDef | null;
 }
@@ -790,11 +794,46 @@ export const allEcos = (f: Flags): boolean =>
  * Solo cambia lo que dicen y la especie de Lumen: curar, comerciar y el resto siguen igual.
  */
 export const withPostgame = (defs: NpcDef[]): NpcDef[] =>
-  defs.map((d) => ({
-    ...d,
-    talk: (f) => postScript(d.id, f) ?? d.talk(f),
-    ...(d.id.startsWith('lumen') ? { speciesFor: lumenSpecies, forms: Object.values(LUMEN_FORM) } : {}),
-  }));
+  defs.map((d) => {
+    const g = TRUST_NPC[d.id];
+    const away = AWAY_WHEN_RECRUITED[d.id];
+    return {
+      ...d,
+      // Un Guardián que se ha unido a tu equipo ya no está esperando en su santuario ni en La Grieta
+      ...(away ? { when: (f: Flags) => d.when(f) && !f[`recruited_${away}`] } : {}),
+      talk: (f) => (g ? trustTalk(g, f) : null) ?? postScript(d.id, f) ?? d.talk(f),
+      ...(d.id.startsWith('lumen') ? { speciesFor: lumenSpecies, forms: Object.values(LUMEN_FORM) } : {}),
+      // Postjuego: cada Guardián de su santuario propone su Prueba de Confianza y, superada, se une al equipo
+      ...(g
+        ? {
+            duel: (f: Flags) => (f.game_complete ? trustDuel(g, f) : d.duel?.(f) ?? null),
+            recruit: (f: Flags) => (f.game_complete && f[`trust_${g}`] && !f[`recruited_${g}`] ? g : null),
+          }
+        : {}),
+    };
+  });
+
+/** Dónde está cada Guardián (santuario y La Grieta): al unirse a tu equipo desaparece de ambos sitios. */
+const AWAY_WHEN_RECRUITED: Record<string, GuardianId> = {
+  moltres: 'moltres', entei: 'entei', articuno: 'articuno', suicune: 'suicune', zapdos: 'zapdos', raikou: 'raikou',
+  'moltres-grieta': 'moltres', 'entei-grieta': 'entei', 'articuno-grieta': 'articuno',
+  'suicune-grieta': 'suicune', 'zapdos-grieta': 'zapdos', 'raikou-grieta': 'raikou',
+};
+
+/** Los Guardianes de sus santuarios (los de La Grieta solo conversan). */
+const TRUST_NPC: Record<string, GuardianId> = { moltres: 'moltres', entei: 'entei', articuno: 'articuno', suicune: 'suicune', zapdos: 'zapdos', raikou: 'raikou' };
+
+/** Su Prueba de Confianza, mientras no la hayas superado. */
+const trustDuel = (g: GuardianId, f: Flags): DuelDef | null =>
+  f[`trust_${g}`] ? null : { id: `trust_${g}`, onWin: TRUST[g].won, onLose: TRUST[g].lost, retry: TRUST[g].retry };
+
+/** Qué dice un Guardián tras el final: la prueba, la oferta de unirse o, si ya se unió, su frase de siempre (null). */
+const trustTalk = (g: GuardianId, f: Flags): Script | null => {
+  if (!f.game_complete) return null;
+  if (!f[`trust_${g}`]) return TRUST[g].intro;
+  if (!f[`recruited_${g}`]) return TRUST[g].offer;
+  return null;
+};
 
 export const GRIETA_TRIGGERS: TriggerDef[] = [
   // Nada más entrar: el cielo partido, los Seis y las dos facciones

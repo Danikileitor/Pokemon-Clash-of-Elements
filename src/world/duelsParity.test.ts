@@ -13,7 +13,11 @@ const serverDuels = new Map(
     .map((m) => [m[1], JSON.parse(m[2]) as { species_id: number; level: number; boss?: boolean }[]] as const),
 );
 /** Duelos que lanza el juego: `{ id: 'x', onWin: ..., onLose: ... }`. */
-const codeDuels = [...npcs.matchAll(/\{\s*id:\s*'([a-z0-9_]+)',\s*onWin:/g)].map((m) => m[1]);
+const codeDuels = [
+  ...[...npcs.matchAll(/\{\s*id:\s*'([a-z0-9_]+)',\s*onWin:/g)].map((m) => m[1]),
+  // La Prueba de Confianza de cada Guardián: `id: `trust_${g}``
+  ...(/id:\s*`trust_\$\{g\}`/.test(npcs) ? ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou'].map((g) => `trust_${g}`) : []),
+];
 
 describe('duelos guionizados', () => {
   it('todos los duelos del juego existen en el servidor', () => {

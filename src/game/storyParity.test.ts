@@ -33,9 +33,9 @@ function flagLists(column: 'excludes' | 'requires_any') {
  * Banderas del Acto III que el servidor ya conoce pero que el guion todavía no usa. Cada capítulo las va quitando de aquí
  * al escribir su guion; la revisión final del Acto III exige que esta lista esté vacía.
  */
-const ACT3_PENDING = new Set([
-  'trust_moltres', 'trust_entei', 'trust_articuno', 'trust_suicune', 'trust_zapdos', 'trust_raikou',
-]);
+const ACT3_PENDING = new Set<string>([]);
+
+const GUARDIANS = ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -54,6 +54,8 @@ function codeFlags() {
     for (const m of text.matchAll(/\b(?:f|flags)\.([a-z]+_[a-z0-9_]+)\b/g)) found.add(m[1]);
     // La bandera de una prueba de interactuables: `puzzles: { grupo: { flag: 'x' } }`
     for (const m of text.matchAll(/\bflag:\s*'([a-z0-9_]+)'/g)) found.add(m[1]);
+    // Banderas por Guardián escritas con plantilla: `trust_${g}` y `recruited_${g}`
+    for (const m of text.matchAll(/`((?:trust|recruited)_)\$\{[a-zA-Z]+\}`/g)) for (const g of GUARDIANS) found.add(m[1] + g);
     // `ember('moltres')` marca la bandera `ember_moltres`
     for (const m of text.matchAll(/\bember\('([a-z]+)'\)/g)) found.add(`ember_${m[1]}`);
   }

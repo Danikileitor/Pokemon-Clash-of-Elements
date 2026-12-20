@@ -8,6 +8,7 @@ import { tileAt, tileToWorld, type WorldMapData } from '@/world/map';
 import { usePuzzle } from '@/game/puzzle';
 import type { ZoneDef } from '@/world/zones';
 import { traveling, travel } from '@/game/travel';
+import { startGuardianRecruit } from '@/game/guardianRecruit';
 import { healTeam } from '@/game/heal';
 import { hasLostDuel, startDuel } from '@/game/duel';
 import { useGame } from '@/game/store';
@@ -194,6 +195,8 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
           if (def.heals) void healTeam(def.heals);
           const duel = def.duel?.(useStory.getState().flags);
           if (duel) void startDuel(duel);
+          const guardian = def.recruit?.(useStory.getState().flags);
+          if (guardian) void startGuardianRecruit(guardian);
         });
         return;
       }

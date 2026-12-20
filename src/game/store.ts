@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import type { GuardianId } from '@/battle/aidDefs';
 import type { Combatant } from '@/battle/engine';
 import type { Script, Text } from '@/story/types';
 import type { ZoneId } from '@/world/zones';
@@ -41,6 +42,9 @@ interface GameState {
   money: number;
   setMoney: (money: number) => void;
   /** Tienda abierta en el mapa (el mundo se pausa). */
+  /** Guardián que quiere unirse con el equipo lleno: se muestra el popup para elegir a quién liberar. */
+  guardianPick: GuardianId | null;
+  setGuardianPick: (g: GuardianId | null) => void;
   shopOpen: boolean;
   setShopOpen: (open: boolean) => void;
   /** Menú de equipo abierto en el mapa (el mundo se pausa). */
@@ -75,6 +79,8 @@ export const useGame = create<GameState>((set) => ({
   ticket: null,
   money: 0,
   setMoney: (money) => set({ money }),
+  guardianPick: null,
+  setGuardianPick: (guardianPick) => set({ guardianPick }),
   shopOpen: false,
   setShopOpen: (shopOpen) => set({ shopOpen }),
   teamOpen: false,
