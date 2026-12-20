@@ -98,7 +98,7 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 5. Capítulo 11: los tres duelos dobles.
 5b. Capítulo 11: la tormenta del Día Partido (combate final con ayudas) y el cierre (nuevo).
 6. Capítulo 12: los Ecos Perdidos (opcional).
-7. Capítulo 12: los finales y los créditos.
+7. Capítulo 12: los finales y los créditos (hecho en v0.77.0: paso de guion `credits`, cuatro disparadores `grieta-final-*` en el cráter, `src/story/credits.ts`).
 8. Capítulo 12: Eldara respira (diálogos nuevos y Lumen).
 9. Postjuego: reclutar Guardianes (servidor y pruebas de confianza).
 10. Acto III: revisión final.

@@ -69,6 +69,7 @@ import {
   CIERZO_GRIETA, ENTEI_PRE, GRIETA_ARRIVAL, GRIETA_CHOICE, LUMEN_GRIETA, MOLTRES_PRE, NIMBO_GRIETA, PAIRS, RAIKOU_PRE, SUICUNE_PRE, ZAPDOS_PRE,
   chosen, pairTalk, TORMENTA_FIRST, TORMENTA_INTRO, TORMENTA_LOST, TORMENTA_RETRY, TORMENTA_WON,
 } from '@/story/chapter11';
+import { ENDING_IMPOSE, ENDING_LISTEN, ENDING_MEDIATE, ENDING_SEVENTH } from '@/story/chapter12';
 import {
   CENTELLA_CHALLENGE,
   CENTELLA_HINT,
@@ -775,11 +776,29 @@ export const GRIETA_NPCS: NpcDef[] = [
   grietaNpc('brasa-grieta', 58, 31, 22, 4, () => BRASA_GRIETA), // Growlithe
 ];
 
+/** Los seis Ecos Perdidos recogidos: abren el final secreto. */
+export const allEcos = (f: Flags): boolean =>
+  ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou'].every((g) => !!f[`eco_${g}`]);
+
 export const GRIETA_TRIGGERS: TriggerDef[] = [
   // Nada más entrar: el cielo partido, los Seis y las dos facciones
   { id: 'grieta-llegada', tx0: 1, tx1: 4, tz0: 12, tz1: 14, when: (f) => !f.grieta_arrived, script: GRIETA_ARRIVAL },
   // Al pisar el cráter (por cualquier camino hacia las escaleras): la elección que fija el final
   { id: 'grieta-eleccion', tx0: 12, tx1: 23, tz0: 9, tz1: 18, when: (f) => !!f.grieta_arrived && !f.choice_impose && !f.choice_mediate && !f.choice_listen, script: GRIETA_CHOICE },
+  // Tras vencer a la tormenta, al pisar el cráter: el final que corresponde a lo que has hecho (solo uno se cumple)
+  ...(
+    [
+      ['impose', ENDING_IMPOSE, (f: Flags) => !!f.choice_impose],
+      ['mediate', ENDING_MEDIATE, (f: Flags) => !!f.choice_mediate && !allEcos(f)],
+      ['listen', ENDING_LISTEN, (f: Flags) => !!f.choice_listen && !allEcos(f)],
+      ['seventh', ENDING_SEVENTH, (f: Flags) => (!!f.choice_mediate || !!f.choice_listen) && allEcos(f)],
+    ] as const
+  ).map(([id, script, ok]): TriggerDef => ({
+    id: `grieta-final-${id}`,
+    tx0: 12, tx1: 23, tz0: 9, tz1: 18,
+    when: (f) => !!f.chapter11_done && !f.game_complete && ok(f),
+    script,
+  })),
 ];
 
 export const RUINAS_NPCS: NpcDef[] = [

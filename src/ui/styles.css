@@ -877,6 +877,20 @@ button.danger { background: #a33a42; border-color: #a33a42; color: #fff; }
 .ember-card__name { margin: 0.3rem 0 0; font-size: clamp(1.6rem, 4vw, 2.2rem); color: var(--ember); }
 .ember-card__guardian { margin: 0.2rem 0 1rem; opacity: 0.8; }
 .ember-card__blurb { margin: 0; line-height: 1.6; }
+/* Créditos: el texto sube por la pantalla y se puede continuar tras un instante */
+.dialogue--credits { inset: 0; left: 0; bottom: 0; transform: none; width: auto; border: 0; border-radius: 0; box-shadow: none; z-index: 45; overflow: hidden; background: radial-gradient(circle at 50% 40%, #1a2347 0%, #05070f 80%); animation: dialogue-fade 1s ease-out; }
+.credits__roll { position: absolute; top: 0; left: 50%; width: min(34rem, calc(100% - 2rem)); transform: translate(-50%, 100vh); text-align: center; animation: credits-roll 70s linear forwards; padding-bottom: 20vh; }
+.credits__title { margin: 0 0 1.5rem; font-size: clamp(1.8rem, 5vw, 2.6rem); color: #ffcb05; }
+.credits__ending { margin: 0 0 0.6rem; font-size: 1.2rem; color: #9fd4ff; }
+.credits__epilogue { margin: 0 0 3rem; line-height: 1.7; }
+.credits__section { margin: 0 0 2.2rem; }
+.credits__section h4 { margin: 0 0 0.4rem; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; }
+.credits__section p { margin: 0.15rem 0; }
+.credits__thanks { margin: 3rem 0 0; font-size: 1.3rem; color: #ffcb05; }
+.credits__continue { position: absolute; right: 1.2rem; bottom: 1.2rem; z-index: 1; }
+.credits__continue:disabled { opacity: 0.35; }
+@keyframes credits-roll { to { transform: translate(-50%, -100%); } }
+@media (prefers-reduced-motion: reduce) { .credits__roll { position: static; transform: none; margin: 0 auto; animation: none; padding: 2rem 0 5rem; } .dialogue--credits { overflow-y: auto; } }
 @keyframes ember-pulse { 50% { transform: scale(1.1); box-shadow: 0 0 2.6rem 0.9rem color-mix(in srgb, var(--ember) 80%, transparent); } }
 .embers { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.4rem; }
 .ember { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.5rem; border: 1px solid #3a4468; border-radius: 10px; background: #111a33; font-size: 0.8rem; opacity: 0.55; }

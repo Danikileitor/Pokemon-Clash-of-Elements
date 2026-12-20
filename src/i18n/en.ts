@@ -369,6 +369,7 @@ export const en: Record<TextKey, string> = {
   'weather.hail': "Hail",
   'weather.snow': "Snow",
   'ember.received': "You obtained an Ember of the Echo",
+  'credits.continue': "Continue",
   'team.embers': "Embers of the Echo",
   'team.emberLocked': "You do not have it yet",
   'weather.hint': "Weather: {name}. {n} rounds left.",

@@ -376,6 +376,7 @@ export const es = {
   'weather.hail': "Granizo",
   'weather.snow': "Nieve",
   'ember.received': "Has conseguido una Brasa del Eco",
+  'credits.continue': "Continuar",
   'team.embers': "Brasas del Eco",
   'team.emberLocked': "Aún no la tienes",
   'weather.hint': "Clima: {name}. Quedan {n} rondas.",

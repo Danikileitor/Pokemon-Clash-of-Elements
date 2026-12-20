@@ -21,10 +21,16 @@ export type Step =
   /** Marca una bandera de la historia (se guarda en la partida). */
   | { kind: 'flag'; flag: string }
   /** Entrega una Brasa del Eco: muestra su carta y marca la bandera `ember_<id>` al llegar a ella. */
-  | { kind: 'ember'; id: EmberId };
+  | { kind: 'ember'; id: EmberId }
+  /** Los créditos del juego, con el epílogo del final que ha tomado el jugador. */
+  | { kind: 'credits'; ending: EndingId };
+
+/** Los cuatro finales del juego (la bandera del servidor es `ending_<id>`). */
+export type EndingId = 'impose' | 'mediate' | 'listen' | 'seventh';
 
 export type Script = Step[];
 
 export const say = (who: SpeakerId, text: Text, emotion?: string): Step => ({ kind: 'say', who, text, emotion });
 export const flag = (name: string): Step => ({ kind: 'flag', flag: name });
 export const ember = (id: EmberId): Step => ({ kind: 'ember', id });
+export const credits = (ending: EndingId): Step => ({ kind: 'credits', ending });

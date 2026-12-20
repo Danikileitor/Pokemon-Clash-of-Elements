@@ -266,6 +266,19 @@ Se abre al acabar el Acto II (`act2_done`): salida este de las Ruinas, Camino de
 
 **Los Ecos Perdidos (opcional).** Seis cofres ocultos en las esquinas de los altares de los santuarios de los capítulos 4 a 9 (tras la prueba de cada uno): Santuario del Alba, Caldera de Entei, Cumbre de Escarcha, Santuario de la Aurora, Cumbre de la Tormenta y Santuario del Rayo. Cada uno recoge lo que un Guardián no llegó a decir, y al abrirlo se lee su eco (por ejemplo, Moltres: «te oía, Entei; cada amanecer te oía bajo la tierra, y cada amanecer fingí que era el viento») y se marca `eco_<Guardián>`. Dan un Revivir y 6 materiales de su elemento. No se abren hasta acabar el Acto II. Con los seis Ecos y habiendo mediado o escuchado se abre el final oculto, «La Séptima Voz».
 
+## 4m. Capítulo 12 — «Eldara Respira» (2/4: los finales y los créditos)
+
+Tras vencer a la tormenta (`chapter11_done`), al pisar el cráter de La Grieta se dispara **uno solo** de cuatro finales, según la elección del capítulo 11 y los Ecos Perdidos recogidos:
+
+| Final | Condición | Bandera |
+| --- | --- | --- |
+| **La Armonía impuesta** | `choice_impose` (con o sin Ecos). | `ending_impose` |
+| **La Armonía tendida** | `choice_mediate` sin los seis Ecos. | `ending_mediate` |
+| **La Armonía escuchada** | `choice_listen` sin los seis Ecos. | `ending_listen` |
+| **La Séptima Voz** (oculto) | Los seis Ecos y `choice_mediate` o `choice_listen`. | `ending_seventh` |
+
+Cada escena marca su bandera y `game_complete` **antes** de la primera línea (cerrar la partida a mitad no la repite), cierra el cielo, da una frase a cada Guardián y a Lumen según el tono del final, y termina en los **créditos**. El tono: «impuesta» es una calma ordenada con un resquicio de duda; «tendida» es luminosa y habladora; «escuchada» es sosegada y sin vencedores; «La Séptima Voz» es la memoria de lo que se calló, ya sin dolor. Los créditos (`src/story/credits.ts`) llevan el epílogo del final tomado, la autoría de la historia, SpriteCollab, PokéAPI, la tecnología y el aviso de proyecto de fans sin ánimo de lucro.
+
 ## 5. Guía de estilo para los textos
 
 - Dialogo en **segunda persona** cuando se dirigen al protagonista; narrador en **tercera**, tiempo presente.

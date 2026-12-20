@@ -9,6 +9,9 @@ import * as ch7 from './chapter7';
 import * as ch8 from './chapter8';
 import * as ch9 from './chapter9';
 import * as ch10 from './chapter10';
+import * as ch11 from './chapter11';
+import * as ch12 from './chapter12';
+import * as credits from './credits';
 
 /** Recorre cualquier valor y devuelve todas las cadenas que contiene. */
 function strings(value: unknown, out: string[] = []): string[] {
@@ -20,7 +23,7 @@ function strings(value: unknown, out: string[] = []): string[] {
 
 describe('textos de la historia', () => {
   it('el único marcador que se sustituye es {hero}: cualquier otro se vería tal cual en pantalla', () => {
-    const all = { ...ch1, ...ch2, ...ch3, ...ch4, ...ch5, ...ch6, ...ch7, ...ch8, ...ch9, ...ch10 };
+    const all = { ...ch1, ...ch2, ...ch3, ...ch4, ...ch5, ...ch6, ...ch7, ...ch8, ...ch9, ...ch10, ...ch11, ...ch12, ...credits };
     const bad: string[] = [];
     for (const [name, script] of Object.entries(all)) {
       for (const s of strings(script)) {

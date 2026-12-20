@@ -8,6 +8,7 @@ import { Portrait } from '@/ui/Portrait';
 import { sfx } from '@/game/sfx';
 import { KeyText, plainKeys } from '@/ui/KeyText';
 import { EMBER_BY_ID } from '@/story/embers';
+import { CREDITS_SECTIONS, CREDITS_THANKS, CREDITS_TITLE, EPILOGUE } from '@/story/credits';
 
 /** Velocidad de la máquina de escribir (caracteres por segundo). */
 const CPS = 42;
@@ -64,9 +65,18 @@ export function DialogueBox() {
     else next();
   };
 
-  // La carta de una Brasa suena al aparecer
+  // La carta de una Brasa suena al aparecer, y los créditos con su acorde
   useEffect(() => {
-    if (step?.kind === 'ember') sfx.cue('ember');
+    if (step?.kind === 'ember' || step?.kind === 'credits') sfx.cue('ember');
+  }, [step]);
+
+  // Los créditos no se saltan por accidente: la pulsación que cerró la escena anterior no cuenta
+  const [creditsReady, setCreditsReady] = useState(false);
+  useEffect(() => {
+    setCreditsReady(false);
+    if (step?.kind !== 'credits') return;
+    const id = window.setTimeout(() => setCreditsReady(true), 1500);
+    return () => window.clearTimeout(id);
   }, [step]);
 
   // Teclado
@@ -84,6 +94,7 @@ export function DialogueBox() {
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
         e.preventDefault();
         e.stopPropagation();
+        if (step.kind === 'credits' && !creditsReady) return;
         advanceOrFinish();
       }
     };
@@ -104,6 +115,29 @@ export function DialogueBox() {
             </button>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (step.kind === 'credits') {
+    const epilogue = EPILOGUE[step.ending];
+    return (
+      <div className="dialogue dialogue--credits" role="dialog">
+        <div className="credits__roll">
+          <h2 className="credits__title">{CREDITS_TITLE[lang]}</h2>
+          <h3 className="credits__ending">{epilogue.title[lang]}</h3>
+          <p className="credits__epilogue">{epilogue.text[lang].replaceAll('{hero}', hero)}</p>
+          {CREDITS_SECTIONS.map((s, i) => (
+            <section key={i} className="credits__section">
+              <h4>{s.heading[lang]}</h4>
+              {s.lines.map((l, j) => <p key={j}>{l[lang]}</p>)}
+            </section>
+          ))}
+          <p className="credits__thanks">{CREDITS_THANKS[lang]}</p>
+        </div>
+        <button className="credits__continue" disabled={!creditsReady} onClick={advanceOrFinish}>
+          {t('credits.continue')} <kbd className="key">E</kbd>
+        </button>
       </div>
     );
   }

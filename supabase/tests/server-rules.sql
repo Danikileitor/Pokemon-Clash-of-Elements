@@ -1145,3 +1145,46 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 33. Los finales: game_complete solo tras un final, un solo final, el oculto exige los seis Ecos y mediar o escuchar.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid;
+  base text := '"prologue_done":true,"chapter1_done":true,"chapter2_done":true,"chapter3_done":true,"chapter4_done":true,"chapter5_done":true,"chapter6_done":true,"chapter7_done":true,"chapter8_done":true,"chapter9_done":true,"ruinas_arrived":true,"silencio_duel_done":true,"act2_done":true,"grieta_arrived":true,"choque_fuego_done":true,"choque_hielo_done":true,"choque_rayo_done":true,"choque_tormenta_done":true,"chapter11_done":true';
+  ecos text := '"eco_moltres":true,"eco_entei":true,"eco_articuno":true,"eco_suicune":true,"eco_zapdos":true,"eco_raikou":true';
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  -- Escuchar, sin Ecos
+  reset role;
+  update public.saves set story_flags = ('{' || base || ',"choice_listen":true}')::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'game_complete'); r := r || E'game_complete sin final PERMITIDO (BAD)\n'; exception when others then r := r || E'game_complete sin final: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'ending_impose'); r := r || E'final de otra elección PERMITIDO (BAD)\n'; exception when others then r := r || E'final de otra elección: rechazado ok\n'; end;
+  begin perform public.set_story_flag(mine, 'ending_seventh'); r := r || E'final oculto sin Ecos PERMITIDO (BAD)\n'; exception when others then r := r || E'final oculto sin Ecos: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'ending_listen');
+  begin perform public.set_story_flag(mine, 'ending_mediate'); r := r || E'segundo final PERMITIDO (BAD)\n'; exception when others then r := r || E'segundo final: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'game_complete');
+  r := r || E'escuchar → ending_listen → game_complete: ok\n';
+  -- Imponer con los seis Ecos: el final oculto sigue vetado
+  reset role;
+  update public.saves set story_flags = ('{' || base || ',' || ecos || ',"choice_impose":true}')::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'ending_seventh'); r := r || E'oculto tras imponer PERMITIDO (BAD)\n'; exception when others then r := r || E'oculto tras imponer: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'ending_impose');
+  r := r || E'imponer con los seis Ecos → ending_impose: ok\n';
+  -- Mediar con los seis Ecos: el oculto sí
+  reset role;
+  update public.saves set story_flags = ('{' || base || ',' || ecos || ',"choice_mediate":true}')::jsonb where id = mine;
+  set local role authenticated;
+  perform public.set_story_flag(mine, 'ending_seventh');
+  begin perform public.set_story_flag(mine, 'ending_mediate'); r := r || E'normal tras el oculto PERMITIDO (BAD)\n'; exception when others then r := r || E'normal tras el oculto: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'game_complete');
+  r := r || E'mediar con los seis Ecos → ending_seventh → game_complete: ok\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
