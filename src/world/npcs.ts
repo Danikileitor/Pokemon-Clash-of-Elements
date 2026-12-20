@@ -70,6 +70,7 @@ import {
   chosen, pairTalk, TORMENTA_FIRST, TORMENTA_INTRO, TORMENTA_LOST, TORMENTA_RETRY, TORMENTA_WON,
 } from '@/story/chapter11';
 import { ENDING_IMPOSE, ENDING_LISTEN, ENDING_MEDIATE, ENDING_SEVENTH } from '@/story/chapter12';
+import { endingOf, LUMEN_EVOLVES, LUMEN_FORM, lumenSpecies, postScript } from '@/story/postgame';
 import {
   CENTELLA_CHALLENGE,
   CENTELLA_HINT,
@@ -209,6 +210,10 @@ export type Flags = Record<string, boolean>;
 export interface NpcDef {
   id: string;
   speciesId: number;
+  /** Si su especie cambia con la historia (Lumen evoluciona), la especie que le toca con estas banderas. */
+  speciesFor?: (flags: Flags) => number;
+  /** Todas las especies que puede llegar a tener, para precargar sus sprites antes de que salgan. */
+  forms?: number[];
   /** Casilla del mapa. */
   tx: number;
   tz: number;
@@ -780,11 +785,29 @@ export const GRIETA_NPCS: NpcDef[] = [
 export const allEcos = (f: Flags): boolean =>
   ['moltres', 'entei', 'articuno', 'suicune', 'zapdos', 'raikou'].every((g) => !!f[`eco_${g}`]);
 
+/**
+ * Tras el final el mundo cambia: todos tienen una frase nueva según el final alcanzado y Lumen evoluciona.
+ * Solo cambia lo que dicen y la especie de Lumen: curar, comerciar y el resto siguen igual.
+ */
+export const withPostgame = (defs: NpcDef[]): NpcDef[] =>
+  defs.map((d) => ({
+    ...d,
+    talk: (f) => postScript(d.id, f) ?? d.talk(f),
+    ...(d.id.startsWith('lumen') ? { speciesFor: lumenSpecies, forms: Object.values(LUMEN_FORM) } : {}),
+  }));
+
 export const GRIETA_TRIGGERS: TriggerDef[] = [
   // Nada más entrar: el cielo partido, los Seis y las dos facciones
   { id: 'grieta-llegada', tx0: 1, tx1: 4, tz0: 12, tz1: 14, when: (f) => !f.grieta_arrived, script: GRIETA_ARRIVAL },
   // Al pisar el cráter (por cualquier camino hacia las escaleras): la elección que fija el final
   { id: 'grieta-eleccion', tx0: 12, tx1: 23, tz0: 9, tz1: 18, when: (f) => !!f.grieta_arrived && !f.choice_impose && !f.choice_mediate && !f.choice_listen, script: GRIETA_CHOICE },
+  // Tras los créditos, al volver a pisar el cráter: Lumen evoluciona según el final
+  ...(['impose', 'mediate', 'listen', 'seventh'] as const).map((id): TriggerDef => ({
+    id: `grieta-lumen-${id}`,
+    tx0: 12, tx1: 23, tz0: 9, tz1: 18,
+    when: (f) => !!f.game_complete && !f.lumen_evolved && endingOf(f) === id,
+    script: LUMEN_EVOLVES[id],
+  })),
   // Tras vencer a la tormenta, al pisar el cráter: el final que corresponde a lo que has hecho (solo uno se cumple)
   ...(
     [

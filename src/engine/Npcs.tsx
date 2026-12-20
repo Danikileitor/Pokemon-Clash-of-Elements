@@ -45,7 +45,7 @@ export function Npcs({ map, defs }: { map: WorldMapData; defs: NpcDef[] }) {
   return (
     <>
       {present.map((n) => (
-        <SpriteBillboard key={n.def.id} dexId={n.def.speciesId} actor={n.actor} />
+        <SpriteBillboard key={n.def.id} dexId={n.def.speciesFor?.(flags) ?? n.def.speciesId} actor={n.actor} />
       ))}
     </>
   );

@@ -1188,3 +1188,30 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 34. Lumen evoluciona tras el final: lumen_evolved solo con game_complete.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid;
+  base text := '"prologue_done":true,"chapter1_done":true,"chapter2_done":true,"chapter3_done":true,"chapter4_done":true,"chapter5_done":true,"chapter6_done":true,"chapter7_done":true,"chapter8_done":true,"chapter9_done":true,"ruinas_arrived":true,"silencio_duel_done":true,"act2_done":true,"grieta_arrived":true,"choque_fuego_done":true,"choque_hielo_done":true,"choque_rayo_done":true,"choque_tormenta_done":true,"chapter11_done":true,"choice_mediate":true,"ending_mediate":true';
+begin
+  select id into mine from public.saves where user_id = uid order by updated_at desc limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  reset role;
+  update public.saves set story_flags = ('{' || base || '}')::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'lumen_evolved'); r := r || E'lumen_evolved sin game_complete PERMITIDO (BAD)\n'; exception when others then r := r || E'lumen_evolved sin game_complete: rechazado ok\n'; end;
+  perform public.set_story_flag(mine, 'game_complete');
+  perform public.set_story_flag(mine, 'lumen_evolved');
+  r := r || E'game_complete → lumen_evolved: ok\n';
+  reset role;
+  update public.saves set story_flags = '{"prologue_done":true}'::jsonb where id = mine;
+  set local role authenticated;
+  begin perform public.set_story_flag(mine, 'lumen_evolved'); r := r || E'lumen_evolved al principio PERMITIDO (BAD)\n'; exception when others then r := r || E'lumen_evolved al principio: rechazado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

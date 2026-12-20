@@ -279,6 +279,14 @@ Tras vencer a la tormenta (`chapter11_done`), al pisar el cráter de La Grieta s
 
 Cada escena marca su bandera y `game_complete` **antes** de la primera línea (cerrar la partida a mitad no la repite), cierra el cielo, da una frase a cada Guardián y a Lumen según el tono del final, y termina en los **créditos**. El tono: «impuesta» es una calma ordenada con un resquicio de duda; «tendida» es luminosa y habladora; «escuchada» es sosegada y sin vencedores; «La Séptima Voz» es la memoria de lo que se calló, ya sin dolor. Los créditos (`src/story/credits.ts`) llevan el epílogo del final tomado, la autoría de la historia, SpriteCollab, PokéAPI, la tecnología y el aviso de proyecto de fans sin ánimo de lucro.
 
+## 4n. Capítulo 12 — «Eldara Respira» (3/4: el mundo tras el final)
+
+Tras el final, el mundo cambia (`src/story/postgame.ts`):
+
+- **Lumen evoluciona** la primera vez que se pisa el cráter tras los créditos, o se le habla, lo que ocurra antes. La escena marca `lumen_evolved` (solo posible con `game_complete`, servidor) y su sprite y su retrato pasan a la nueva especie: **Umbreon** si se impuso (sombra y secretos guardados), **Sylveon** si se medió (dos cintas de luz, alba y noche enlazadas), **Leafeon** si se escuchó (hojas tiernas, «ahora oigo crecer las cosas») y **Espeon** en «La Séptima Voz» (una gema en la frente, la voz cantando dentro).
+- **Todos los personajes del mundo** tienen una frase nueva al hablarles tras el final. Los del reparto principal (Aska, Ardan, Boreal, Cierzo, Nimbo, Brasa, Lumen, El Silencio y los seis Guardianes) dicen una frase distinta por cada final; el resto (mercaderes, curanderas, vigías, guardianes de santuario) dicen una sola, de tono feliz. Curar y comerciar siguen funcionando igual.
+- Los Guardianes seguirán con estas frases hasta que el postjuego (#160) les añada la Prueba de Confianza.
+
 ## 5. Guía de estilo para los textos
 
 - Dialogo en **segunda persona** cuando se dirigen al protagonista; narrador en **tercera**, tiempo presente.

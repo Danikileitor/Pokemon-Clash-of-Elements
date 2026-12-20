@@ -8,6 +8,8 @@ import { Portrait } from '@/ui/Portrait';
 import { sfx } from '@/game/sfx';
 import { KeyText, plainKeys } from '@/ui/KeyText';
 import { EMBER_BY_ID } from '@/story/embers';
+import { lumenSpecies } from '@/story/postgame';
+import { useStory } from '@/game/story';
 import { CREDITS_SECTIONS, CREDITS_THANKS, CREDITS_TITLE, EPILOGUE } from '@/story/credits';
 
 /** Velocidad de la máquina de escribir (caracteres por segundo). */
@@ -28,6 +30,7 @@ export function DialogueBox() {
   const t = useT();
   const hero = useGame((s) => s.heroName) ?? '…';
   const starterId = useGame((s) => s.starterId);
+  const flags = useStory((s) => s.flags);
 
   const step = runner?.current ?? null;
   const raw = step?.kind === 'say' ? storyText(step.text, lang, hero) : '';
@@ -159,7 +162,7 @@ export function DialogueBox() {
   }
 
   const speaker = CAST[step.who];
-  const speciesId = step.who === 'hero' ? starterId : speaker.speciesId;
+  const speciesId = step.who === 'hero' ? starterId : step.who === 'lumen' ? lumenSpecies(flags) : speaker.speciesId;
   const name = step.who === 'hero' ? hero : speaker.name?.[lang] ?? null;
 
   if (step.who === 'narrator') {

@@ -28,7 +28,7 @@ export function WorldLoader() {
       } catch {
         // sin el líder se usa el inicial, que es lo que ya hay en el store
       }
-      const ids = [lead ?? state.starterId, ...ZONES[zoneId].npcs.map((n) => n.speciesId)].filter(
+      const ids = [lead ?? state.starterId, ...ZONES[zoneId].npcs.flatMap((n) => [n.speciesId, ...(n.forms ?? [])])].filter(
         (id): id is number => id != null,
       );
       await preloadSprites(ids);

@@ -10,7 +10,7 @@ import { L, say, type Script, type Text } from '@/story/types';
 import type { Weather } from '@/battle/weather';
 import type { ObjectDef, PuzzleDef } from '@/world/objects';
 import { ALBA, ALDEA, CALDERA, CAMINO, CAMINO_GRIETA, CENIZA, CUMBRE_ESCARCHA, CUMBRE_TORMENTA, ESCARCHA, GRIETA, LLANURA, RUINAS, MEADOW, ORILLA, SANTUARIO_ALBA, SANTUARIO_AURORA, SANTUARIO_RAYO, TRUENO, SENDERO, VIGIAS, type WorldMapData } from '@/world/map';
-import { ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CAMINO_GRIETA_NPCS, GRIETA_NPCS, GRIETA_TRIGGERS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, RUINAS_NPCS, RUINAS_TRIGGERS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
+import { withPostgame, ALBA_NPCS, ALDEA_NPCS, CALDERA_NPCS, CAMINO_GRIETA_NPCS, GRIETA_NPCS, GRIETA_TRIGGERS, CALDERA_TRIGGERS, CENIZA_NPCS, CUMBRE_NPCS, CUMBRE_TRIGGERS, ESCARCHA_NPCS, SANTUARIO_ALBA_NPCS, SANTUARIO_ALBA_TRIGGERS, ALDEA_TRIGGERS, MEADOW_NPCS, MEADOW_TRIGGERS, CUMBRE_TORMENTA_NPCS, CUMBRE_TORMENTA_TRIGGERS, LLANURA_NPCS, ORILLA_NPCS, RUINAS_NPCS, RUINAS_TRIGGERS, SANTUARIO_RAYO_NPCS, SANTUARIO_RAYO_TRIGGERS, TRUENO_NPCS, SANTUARIO_AURORA_NPCS, SANTUARIO_AURORA_TRIGGERS, VIGIAS_NPCS, VIGIAS_TRIGGERS, type Flags, type NpcDef, type TriggerDef } from '@/world/npcs';
 
 export type ZoneId = 'meadow' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'alba' | 'santuario_alba' | 'ceniza' | 'caldera' | 'escarcha' | 'cumbre_escarcha' | 'orilla' | 'santuario_aurora' | 'trueno' | 'cumbre_tormenta' | 'llanura' | 'santuario_rayo' | 'ruinas' | 'camino_grieta' | 'grieta';
 
@@ -85,7 +85,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     camp: { flag: 'met_savia', arrive: { tx: 16, tz: 10, direction: LEFT } },
     name: L('Prado Albor', 'Dawn Meadow'),
     map: MEADOW,
-    npcs: MEADOW_NPCS,
+    npcs: withPostgame(MEADOW_NPCS),
     triggers: MEADOW_TRIGGERS,
     exits: [
       {
@@ -170,7 +170,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     camp: { flag: 'met_ambar', arrive: { tx: 10, tz: 17, direction: LEFT } },
     name: L('Aldea de Ceniza', 'Ashen Village'),
     map: ALDEA,
-    npcs: ALDEA_NPCS,
+    npcs: withPostgame(ALDEA_NPCS),
     triggers: ALDEA_TRIGGERS,
     exits: [
       {
@@ -259,7 +259,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     camp: { flag: 'met_cefira', arrive: { tx: 11, tz: 10, direction: UP } },
     name: L('Paso de los Vigías', 'Watchers’ Pass'),
     map: VIGIAS,
-    npcs: VIGIAS_NPCS,
+    npcs: withPostgame(VIGIAS_NPCS),
     triggers: VIGIAS_TRIGGERS,
     exits: [
       {
@@ -305,7 +305,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Risco del Alba', 'Dawn Cliff'),
     weather: 'sun',
     map: ALBA,
-    npcs: ALBA_NPCS,
+    npcs: withPostgame(ALBA_NPCS),
     triggers: [],
     exits: [
       {
@@ -336,7 +336,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Santuario del Alba', 'Sanctuary of the Dawn'),
     weather: 'sun',
     map: SANTUARIO_ALBA,
-    npcs: SANTUARIO_ALBA_NPCS,
+    npcs: withPostgame(SANTUARIO_ALBA_NPCS),
     triggers: SANTUARIO_ALBA_TRIGGERS,
     exits: [
       {
@@ -369,7 +369,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Ruta de la Ceniza', 'Ash Road'),
     weather: 'sand',
     map: CENIZA,
-    npcs: CENIZA_NPCS,
+    npcs: withPostgame(CENIZA_NPCS),
     triggers: [],
     exits: [
       {
@@ -412,7 +412,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Caldera de Entei', 'Entei\'s Caldera'),
     weather: 'sun',
     map: CALDERA,
-    npcs: CALDERA_NPCS,
+    npcs: withPostgame(CALDERA_NPCS),
     triggers: CALDERA_TRIGGERS,
     exits: [
       {
@@ -443,7 +443,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Senda de Escarcha', 'Frost Trail'),
     weather: 'hail',
     map: ESCARCHA,
-    npcs: ESCARCHA_NPCS,
+    npcs: withPostgame(ESCARCHA_NPCS),
     triggers: [],
     exits: [
       {
@@ -474,7 +474,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Cumbre de Escarcha', 'Frost Summit'),
     weather: 'snow',
     map: CUMBRE_ESCARCHA,
-    npcs: CUMBRE_NPCS,
+    npcs: withPostgame(CUMBRE_NPCS),
     triggers: CUMBRE_TRIGGERS,
     exits: [
       {
@@ -504,7 +504,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     camp: { flag: 'met_marea', arrive: { tx: 15, tz: 13, direction: UP } },
     weather: 'rain',
     map: ORILLA,
-    npcs: ORILLA_NPCS,
+    npcs: withPostgame(ORILLA_NPCS),
     triggers: [],
     exits: [
       {
@@ -534,7 +534,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     opensWith: 'chapter6_done',
     name: L('Santuario de la Aurora', 'Dawn Sanctuary'),
     map: SANTUARIO_AURORA,
-    npcs: SANTUARIO_AURORA_NPCS,
+    npcs: withPostgame(SANTUARIO_AURORA_NPCS),
     triggers: SANTUARIO_AURORA_TRIGGERS,
     exits: [
       {
@@ -571,7 +571,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     camp: { flag: 'met_faro', arrive: { tx: 11, tz: 15, direction: UP } },
     weather: 'rain',
     map: TRUENO,
-    npcs: TRUENO_NPCS,
+    npcs: withPostgame(TRUENO_NPCS),
     triggers: [],
     exits: [
       {
@@ -602,7 +602,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Cumbre de la Tormenta', 'Storm Summit'),
     weather: 'rain',
     map: CUMBRE_TORMENTA,
-    npcs: CUMBRE_TORMENTA_NPCS,
+    npcs: withPostgame(CUMBRE_TORMENTA_NPCS),
     triggers: CUMBRE_TORMENTA_TRIGGERS,
     exits: [
       {
@@ -635,7 +635,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     camp: { flag: 'met_pelusa', arrive: { tx: 14, tz: 14, direction: UP } },
     weather: 'sand',
     map: LLANURA,
-    npcs: LLANURA_NPCS,
+    npcs: withPostgame(LLANURA_NPCS),
     triggers: [],
     exits: [
       {
@@ -666,7 +666,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Santuario del Rayo', 'Bolt Sanctuary'),
     weather: 'rain',
     map: SANTUARIO_RAYO,
-    npcs: SANTUARIO_RAYO_NPCS,
+    npcs: withPostgame(SANTUARIO_RAYO_NPCS),
     triggers: SANTUARIO_RAYO_TRIGGERS,
     exits: [
       {
@@ -696,7 +696,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     opensWith: 'chapter9_done',
     name: L('Ruinas de la Torre Ceniza', 'Ruins of Ash Tower'),
     map: RUINAS,
-    npcs: RUINAS_NPCS,
+    npcs: withPostgame(RUINAS_NPCS),
     triggers: RUINAS_TRIGGERS,
     exits: [
       {
@@ -730,7 +730,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     name: L('Camino de la Grieta', 'Rift Road'),
     camp: { flag: 'met_calma', arrive: { tx: 8, tz: 8, direction: UP } },
     map: CAMINO_GRIETA,
-    npcs: CAMINO_GRIETA_NPCS,
+    npcs: withPostgame(CAMINO_GRIETA_NPCS),
     triggers: [],
     exits: [
       {
@@ -760,7 +760,7 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
     opensWith: 'act2_done',
     name: L('La Grieta del Día Partido', 'The Rift of the Sundered Day'),
     map: GRIETA,
-    npcs: GRIETA_NPCS,
+    npcs: withPostgame(GRIETA_NPCS),
     triggers: GRIETA_TRIGGERS,
     exits: [
       {
