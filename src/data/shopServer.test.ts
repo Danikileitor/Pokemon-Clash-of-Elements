@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUY_PRICES, RECIPES } from '@/battle/shop';
+import { BUY_PRICES, RECIPES, SHOP_STOCK, buy, stockFor } from '@/battle/shop';
 
 const rpc = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
@@ -14,6 +14,30 @@ describe('tienda: servidor y cliente coinciden', () => {
     const block = SQL.slice(SQL.indexOf('insert into public.shop_items'), SQL.indexOf('create table public.recipes'));
     const server = Object.fromEntries([...block.matchAll(/\('([a-z-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
     expect(server).toEqual(BUY_PRICES);
+  });
+
+  it('mismo surtido por tienda', () => {
+    const stock = readFileSync('supabase/migrations/20261227010000_shop_stock.sql', 'utf8');
+    const block = stock.slice(stock.indexOf('insert into public.shop_stock'), stock.indexOf('create or replace function'));
+    const server: Record<string, string[]> = {};
+    for (const m of block.matchAll(/\('([a-z_]+)', '([a-z-]+)'\)/g)) (server[m[1]] ??= []).push(m[2]);
+    expect(server).toEqual(SHOP_STOCK);
+  });
+
+  it('todo lo que se compra está a la venta en alguna tienda, y solo objetos con precio', () => {
+    const sold = new Set(Object.values(SHOP_STOCK).flat());
+    expect([...sold].sort()).toEqual(Object.keys(BUY_PRICES).sort());
+  });
+
+  it('cada tienda de Garra de un NPC tiene surtido, y fuera de ellas no se compra', () => {
+    const npcs = readFileSync('src/world/npcs.ts', 'utf8');
+    const zones = [...npcs.matchAll(/id: 'garra-([a-z]+)'/g)].map((m) => (m[1] === 'prado' ? 'meadow' : m[1]));
+    expect(zones.length).toBe(5);
+    for (const z of zones) expect(stockFor(z).length, z).toBeGreaterThan(0);
+    expect(stockFor('ceniza')).toEqual([]);
+    expect(buy({ bag: {}, money: 9999 }, 'potion', 1, 'ceniza')).toBeNull();
+    expect(buy({ bag: {}, money: 9999 }, 'leftovers', 1, 'meadow')).toBeNull();
+    expect(buy({ bag: {}, money: 9999 }, 'potion', 1, 'meadow')).not.toBeNull();
   });
 
   it('mismas recetas', () => {

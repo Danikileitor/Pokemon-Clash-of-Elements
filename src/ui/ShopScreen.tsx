@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useGame } from '@/game/store';
 import { loadBag, type Bag } from '@/data/battleData';
 import { shopBuy, shopCraft, shopSell, type ShopResult } from '@/data/shopServer';
-import { BUY_PRICES, RECIPES, buy, buyPrice, canCraft, craft, sell, sellPrice, type Recipe, type Wallet } from '@/battle/shop';
+import { RECIPES, buy, stockFor, buyPrice, canCraft, craft, sell, sellPrice, type Recipe, type Wallet } from '@/battle/shop';
 import { useT, type TextKey } from '@/i18n';
 
 type Tab = 'buy' | 'sell' | 'craft';
@@ -16,6 +16,7 @@ export function ShopScreen() {
   const open = useGame((s) => s.shopOpen);
   const setOpen = useGame((s) => s.setShopOpen);
   const saveId = useGame((s) => s.saveId);
+  const zoneId = useGame((s) => s.zoneId);
   const money = useGame((s) => s.money);
   const setMoney = useGame((s) => s.setMoney);
 
@@ -96,7 +97,7 @@ export function ShopScreen() {
 
         {wallet && tab === 'buy' && (
           <ul className="shop__list">
-            {Object.keys(BUY_PRICES).map((id) => {
+            {stockFor(zoneId).map((id) => {
               const price = buyPrice(id) ?? 0;
               return (
               <li key={id}>
@@ -104,7 +105,7 @@ export function ShopScreen() {
                   <b>{t(name(id))}</b> <small>{t('shop.have', { n: bag?.[id] ?? 0 })}</small>
                   <small>{t(desc(id))}</small>
                 </div>
-                <button type="button" disabled={busy || money < price} onClick={() => void apply(buy(wallet, id), (sid) => shopBuy(sid, id))}>
+                <button type="button" disabled={busy || money < price} onClick={() => void apply(buy(wallet, id, 1, zoneId), (sid) => shopBuy(sid, id))}>
                   {t('shop.buyBtn')} · {t('shop.price', { n: price })}
                 </button>
               </li>

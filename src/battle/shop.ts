@@ -29,6 +29,21 @@ export const BUY_PRICES: Record<string, number> = {
   'link-cable': 600,
 };
 
+/**
+ * Surtido de cada tienda de Garra, por zona. Cada una vende solo lo suyo y la del Trueno es la más surtida. El servidor
+ * lo comprueba con la zona de la partida (`shop_stock`); una prueba vigila que ambos coincidan.
+ */
+export const SHOP_STOCK: Record<string, string[]> = {
+  meadow: ['potion', 'antidote', 'oran-berry'],
+  vigias: ['potion', 'super-potion', 'antidote', 'full-heal', 'oran-berry'],
+  alba: ['super-potion', 'full-heal', 'revive', 'fire-stone', 'sun-stone'],
+  escarcha: ['super-potion', 'full-heal', 'revive', 'ice-stone', 'water-stone', 'moon-stone', 'dawn-stone'],
+  trueno: ['super-potion', 'full-heal', 'revive', 'oran-berry', 'leftovers', 'thunder-stone', 'leaf-stone', 'shiny-stone', 'dusk-stone', 'link-cable'],
+};
+
+/** Lo que vende la tienda de una zona (vacío si no hay). */
+export const stockFor = (zoneId: string): string[] => SHOP_STOCK[zoneId] ?? [];
+
 /** Lo que paga el mercader por cada material. */
 export const MATERIAL_SELL_PRICE = 8; // valor por defecto
 /** Los objetos se venden a la mitad de lo que cuestan. */
@@ -77,8 +92,9 @@ export interface Wallet {
 const have = (bag: Bag, id: string) => bag[id] ?? 0;
 
 /** Compra `n` unidades; null si no hay dinero suficiente o no está a la venta. */
-export function buy(w: Wallet, itemId: string, n = 1): Wallet | null {
+export function buy(w: Wallet, itemId: string, n = 1, zoneId?: string): Wallet | null {
   const price = buyPrice(itemId);
+  if (zoneId !== undefined && !stockFor(zoneId).includes(itemId)) return null;
   if (price === null || n < 1 || w.money < price * n) return null;
   return { money: w.money - price * n, bag: { ...w.bag, [itemId]: have(w.bag, itemId) + n } };
 }

@@ -1262,3 +1262,38 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 36. Surtido de Garra por tienda: cada zona vende solo lo suyo, vender vale en cualquier sitio, y todo el surtido se
+-- puede comprar en su tienda. Esperado: prado compra poción ok, revive y piedra de fuego rechazados; alba compra piedra
+-- de fuego ok y poción rechazada; ceniza (sin tienda) rechaza; vender fuera de tienda ok; compras de todo el surtido 30.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid;
+  pairs text[][] := (select array_agg(array[zone_id, item_id]) from public.shop_stock);
+  i integer;
+begin
+  select id into mine from public.saves where user_id = uid;
+  update public.saves set money = 100000, zone_id = 'meadow' where id = mine;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.shop_buy(mine, 'potion', 1); r := r || E'prado compra poción: ok\n';
+  begin perform public.shop_buy(mine, 'revive', 1); r := r || E'prado compra revive: PERMITIDO (BAD)\n'; exception when others then r := r || E'prado compra revive: rechazado ok\n'; end;
+  begin perform public.shop_buy(mine, 'fire-stone', 1); r := r || E'prado compra piedra fuego: PERMITIDO (BAD)\n'; exception when others then r := r || E'prado compra piedra fuego: rechazado ok\n'; end;
+  reset role; update public.saves set zone_id = 'alba' where id = mine; set local role authenticated;
+  perform public.shop_buy(mine, 'fire-stone', 1); r := r || E'alba compra piedra fuego: ok\n';
+  begin perform public.shop_buy(mine, 'potion', 1); r := r || E'alba compra poción: PERMITIDO (BAD)\n'; exception when others then r := r || E'alba compra poción: rechazado ok\n'; end;
+  reset role; update public.saves set zone_id = 'ceniza' where id = mine; set local role authenticated;
+  begin perform public.shop_buy(mine, 'potion', 1); r := r || E'ceniza compra poción: PERMITIDO (BAD)\n'; exception when others then r := r || E'ceniza compra poción: rechazado ok\n'; end;
+  perform public.shop_sell(mine, 'potion', 1); r := r || E'vender fuera de tienda: ok\n';
+  for i in 1 .. array_length(pairs, 1) loop
+    reset role; update public.saves set zone_id = pairs[i][1] where id = mine; set local role authenticated;
+    perform public.shop_buy(mine, pairs[i][2], 1);
+  end loop;
+  r := r || 'compras de todo el surtido: ' || array_length(pairs, 1) || E' (30)\n';
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

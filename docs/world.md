@@ -71,7 +71,7 @@ Cada santuario es una escena en tres tiempos, con la misma estructura para que e
 2. **Prueba:** un pequeño rompecabezas con los interactuables (interruptores, puertas, cofres) y un **duelo** con el guardián.
 3. **Guardián:** diálogo con el Guardián, combate de jefe y entrega de la **Brasa del Eco**.
 
-Además, cada **ruta** tiene un campamento con **curandera** y, en los capítulos 4, 6 y 8, a **Garra** con su tienda.
+Además, cada **ruta** tiene un campamento con **curandera** y, en los capítulos 4, 6 y 8, a **Garra** con su tienda. Desde la v0.79.2 cada tienda de Garra tiene su propio surtido (§5t).
 
 | Cap. | Prueba (interactuables) |
 | --- | --- |
@@ -253,6 +253,13 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Servidor:** `chests.sets_flag`: al abrirse, `open_chest` marca la bandera primero (exige `act2_done`; si no se puede, el cofre queda cerrado). Contenido de cada uno: 1 Revivir y 6 materiales del elemento. Migración `20261224010000_eco_chests.sql`; bloque 32 de `supabase/tests/server-rules.sql`.
 - **Cliente:** `useChest` refleja la bandera en la partida abierta, lee el eco (`ECO_SCRIPTS` en `src/story/chapter12.ts`) y luego muestra lo encontrado.
 
+## 5t. Surtido de Garra por tienda
+
+- **Qué cambia:** antes todas las tiendas vendían lo mismo; ahora cada una vende solo lo suyo y el servidor lo comprueba con la zona de la partida (`shop_stock`; `shop_buy` rechaza lo que la tienda no tiene). Vender y fabricar valen en cualquier tienda.
+- **Surtido:** Prado Albor (poción, antídoto, baya aranja), Paso de los Vigías (+ superpoción y cura total), Risco del Alba (superpoción, cura total, revivir, piedras fuego y sol), Senda de Escarcha (superpoción, cura total, revivir, piedras hielo, agua, lunar y alba) y Senda del Trueno (la más surtida: también Restos, piedras trueno, hoja, brillante y noche, y cable de enlace).
+- **Cliente:** `SHOP_STOCK` y `stockFor(zona)` en `src/battle/shop.ts`; la pantalla de la tienda lista solo el surtido de la zona. Una prueba comprueba que coincide con la migración, que cada objeto con precio se vende en alguna tienda y que las cinco Garra tienen surtido.
+- **Para una tienda nueva:** añadir su zona en `SHOP_STOCK` y en una migración con `insert into public.shop_stock`.
+
 ## 6. Estado final del Acto II y decisiones abiertas
 
 **Revisión de la v0.68.1.** El Acto II está completo: diez capítulos (4 al 10), **18 zonas**, **15 duelos** (7 de ellos de jefe: los seis Guardianes y la manifestación de El Silencio), **13 cofres** y **68 banderas**. Comprobado en la base de datos:
@@ -268,7 +275,7 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Distancia:** el mapa del mundo con viaje rápido a los campamentos con curandera ya existe (§5e) y cada capítulo añadió el suyo.
 - **Jefes:** los movimientos de los Guardianes y de El Silencio están fijados en el servidor y se pueden cambiar sin tocar el cliente.
 - **Texto de reintento:** tras perder un duelo, el rival recuerda el reintento solo durante la sesión; al recargar la página vuelve a presentarse una vez.
-- **Garra:** su tienda tiene el mismo surtido en todos los lugares; separar el surtido por tienda sería un cambio de servidor aparte.
+- **Garra:** cada tienda tiene su propio surtido (§5t).
 - **Climas:** solo algunas zonas tienen clima base; las demás (y las del Acto I) siguen despejadas.
 - **Brasas del Eco:** solo cuentan para la historia y los accesos, sin bonus de combate. Los Guardianes no se reclutan durante la historia; tras el final sí, con su Prueba de Confianza (ver `docs/act3.md`).
 - **Pendiente de ver con sprites y retratos reales:** todos los recorridos del Acto II se probaron con sprites falsos.
