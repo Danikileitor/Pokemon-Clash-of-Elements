@@ -112,6 +112,7 @@ export function QuizScreen() {
             <button key={i} onClick={() => answer(i)}>{optionText(q, i, lang)}</button>
           ))}
         </div>
+        <button className="secondary" onClick={() => setScreen('title')}>{t('quiz.cancel')}</button>
       </main>
     );
   }
@@ -128,6 +129,7 @@ export function QuizScreen() {
             {saving ? t('common.saving') : t('quiz.accept')}
           </button>
           <button className="secondary" disabled={saving} onClick={() => setPhase('pick')}>{t('quiz.pickOther')}</button>
+          <button className="secondary" disabled={saving} onClick={() => setScreen('title')}>{t('quiz.cancel')}</button>
         </div>
         {saveError && <p className="quiz__msg quiz__msg--error" role="alert">{saveError}</p>}
       </main>

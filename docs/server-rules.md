@@ -58,6 +58,14 @@ ejecuta contra la base de datos real y no deja nada guardado. Cualquier línea c
 Desde la v0.42.0 el jugador ya **no puede escribir en `saves`, `party_members` ni `save_items`**: solo leer lo suyo. Lo demás son funciones:
 
 - `create_game(inicial)`: valida el inicial (`starter_candidates`), usa el nombre del perfil, máximo 10 partidas por usuario.
+- `open_save(partida)`: marca la partida como jugada ahora (`saves.last_played_at`); solo la propia. «Continuar» abre la de fecha más reciente. La fecha no se puede escribir a mano. Las partidas nuevas empiezan con la fecha de su creación.
+
+### Varias partidas en el cliente
+
+- **Portada:** con sesión, tres botones. **Continuar** abre la última partida jugada, **Cargar partida** lleva a la lista (hasta 10, la última jugada primero, con el inicial, su nivel, el capítulo, la zona, las esquirlas y cuándo se jugó) y **Nueva partida** lleva al cuestionario sin crear nada hasta que se acepta un Pokémon. Sin sesión, un único botón de iniciar sesión.
+- **Seguridad ante fallos:** si no se pueden consultar las partidas, los tres botones quedan desactivados con un «Reintentar» (así no se crea una partida duplicada). Con 10 partidas, «Nueva partida» avisa del máximo; aún no se pueden borrar desde el juego.
+- **Estado limpio:** entrar a una partida (`src/game/flow.ts`: `continueGame`, `loadGame`, `startNewGame`) llama antes a `resetSession`, que borra historia, equipo abierto, tienda, mapa, posición y duelo de la partida anterior.
+- **Capítulo mostrado:** sale de las banderas (`src/game/progress.ts`): el siguiente al último `chapterN_done`, o «Historia completada» con `game_complete`.
 - `set_story_flag(partida, bandera)`: solo banderas que existen (`story_flag_defs`) y con sus requisitos cumplidos. Cada
   bandera puede llevar tres listas: `requires` (hacen falta todas), `requires_any` (hace falta al menos una) y `excludes`
   (si alguna de esas ya está puesta, se rechaza: caminos que se cierran entre sí, como la elección del capítulo 11 y los

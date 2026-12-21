@@ -1344,3 +1344,40 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 38. Varias partidas: open_save marca la partida como jugada ahora, solo la propia, y la fecha no se escribe a mano.
+-- Esperado: ninguna partida sin fecha, open_save sube la mía (true), una ajena se rechaza, escribir la fecha a mano
+-- afecta a 0 filas, la ajena no cambia (true) y un anónimo se deniega.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; other uuid;
+  before_t timestamptz; after_t timestamptz; other_t timestamptz; after_other timestamptz;
+  n integer;
+begin
+  select id into mine from public.saves where user_id = uid;
+  select id into other from public.saves where user_id <> uid limit 1;
+  select count(*) into n from public.saves where last_played_at is null; r := r || 'partidas sin fecha (0): ' || n || E'\n';
+  select last_played_at into before_t from public.saves where id = mine;
+  select last_played_at into other_t from public.saves where id = other;
+  update public.saves set last_played_at = now() - interval '2 days' where id = mine;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.open_save(mine);
+  reset role;
+  select last_played_at into after_t from public.saves where id = mine;
+  r := r || 'open_save sube la fecha de la mía (esperado true): ' || (after_t > now() - interval '1 minute') || E'\n';
+  set local role authenticated;
+  begin perform public.open_save(other); r := r || E'open_save de una ajena: PERMITIDO (BAD)\n'; exception when others then r := r || E'open_save de una ajena: rechazado ok\n'; end;
+  begin update public.saves set last_played_at = now() where id = mine; get diagnostics n = row_count; r := r || 'escribir la fecha a mano (filas, 0 esperado): ' || n || E'\n'; exception when others then r := r || E'escribir la fecha a mano: denegado ok\n'; end;
+  reset role;
+  select last_played_at into after_other from public.saves where id = other;
+  r := r || 'la ajena no cambió (esperado true): ' || (after_other = other_t) || E'\n';
+  set local role anon;
+  begin perform public.open_save(mine); r := r || E'anon PERMITIDO (BAD)\n'; exception when others then r := r || E'anon: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

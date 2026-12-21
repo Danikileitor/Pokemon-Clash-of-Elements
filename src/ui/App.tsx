@@ -3,8 +3,8 @@ import { Component, Fragment, lazy, Suspense, useEffect, useMemo, type ReactNode
 import { useGame } from '@/game/store';
 import { useDialogue } from '@/game/dialogue';
 import { takePendingPlay, useAuth } from '@/game/auth';
-import { enterGame } from '@/game/flow';
 import { TitleScreen } from '@/ui/TitleScreen';
+import { LoadScreen } from '@/ui/LoadScreen';
 import { NicknameScreen } from '@/ui/NicknameScreen';
 import { DialogueBox } from '@/ui/DialogueBox';
 import { StoryDirector } from '@/ui/StoryDirector';
@@ -80,10 +80,10 @@ function Screens() {
 
   useEffect(() => {
     if (status === 'ready') {
-      // Tras iniciar sesión en la pantalla de acceso, o al volver de Google, se entra al juego.
+      // Tras iniciar sesión en la pantalla de acceso, o al volver de Google, se vuelve a la portada (con sus tres botones).
       const pending = takePendingPlay();
-      if (screen === 'auth' || pending) void enterGame();
-    } else if (status === 'signedOut' && (screen === 'quiz' || screen === 'nickname' || screen === 'world' || screen === 'battle')) {
+      if (screen === 'auth' || pending) setScreen('title');
+    } else if (status === 'signedOut' && (screen === 'load' || screen === 'quiz' || screen === 'nickname' || screen === 'world' || screen === 'battle')) {
       setScreen('title'); // se cerró la sesión
     }
     // Solo reacciona a cambios de sesión; `screen` se lee en ese momento a propósito.
@@ -95,6 +95,7 @@ function Screens() {
   if (screen === 'auth') return <AuthScreen />;
   // Quiz y mundo solo con sesión completa.
   if (status !== 'ready' || screen === 'title') return <TitleScreen />;
+  if (screen === 'load') return <LoadScreen />;
   if (screen === 'quiz') return <QuizScreen />;
   if (screen === 'nickname') return <NicknameScreen />;
 

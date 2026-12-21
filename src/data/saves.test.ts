@@ -29,7 +29,7 @@ vi.mock('@/lib/supabase', () => {
   };
 });
 
-import { createNewGame, loadLatestSave, saveZone } from './saves';
+import { MAX_SAVES, createNewGame, loadLatestSave, openSave, saveZone } from './saves';
 
 beforeEach(() => {
   calls.length = 0;
@@ -80,5 +80,18 @@ describe('escrituras: solo por funciones del servidor', () => {
     await saveZone('s1', 'sendero');
     expect(rpcCalls).toEqual([{ fn: 'set_zone', args: { p_save: 's1', p_zone: 'sendero' } }]);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('varias partidas', () => {
+  it('el máximo coincide con el del servidor (create_game)', () => {
+    expect(MAX_SAVES).toBe(10);
+  });
+
+  it('openSave llama a open_save con la partida y propaga el error del servidor', async () => {
+    await openSave('s9');
+    expect(rpcCalls.at(-1)).toEqual({ fn: 'open_save', args: { p_save: 's9' } });
+    rpcError = { message: 'No es tu partida' };
+    await expect(openSave('s9')).rejects.toThrow('No es tu partida');
   });
 });

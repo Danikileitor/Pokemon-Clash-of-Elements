@@ -1028,3 +1028,23 @@ button.danger { background: #a33a42; border-color: #a33a42; color: #fff; }
 .aid-banner--raikou { --aid: #c9a3ff; }
 @keyframes aid-in { from { opacity: 0; transform: translate(-50%, -16px) scale(0.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .aid-banner { animation: none; } }
+
+/* Portada con tres botones y pantalla de cargar partida */
+.title__menu { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; width: min(18rem, 86vw); margin-top: 1.5rem; }
+.title__menu button { margin-top: 0; }
+.title__menu button:disabled { opacity: 0.45; cursor: not-allowed; }
+.title__menu button.link { align-self: center; }
+.load { min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2rem 1rem; background: #0b1226; color: #e8ecff; }
+.load h2 { margin: 0; }
+.load__count, .load__empty { margin: 0; opacity: 0.7; }
+.load__list { list-style: none; margin: 0; padding: 0; width: min(36rem, 100%); display: grid; gap: 0.6rem; }
+.load__card { position: relative; display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.6rem 0.9rem; text-align: left; font: inherit; color: inherit; background: #121a33; border: 2px solid #26305a; border-radius: 12px; cursor: pointer; }
+.load__card:hover:not(:disabled), .load__card:focus-visible { border-color: #ffb347; outline: none; }
+.load__card:disabled { opacity: 0.6; cursor: wait; }
+.load__portrait { flex: none; border-radius: 8px; background: #0b1226; image-rendering: pixelated; }
+.load__main { display: grid; gap: 0.15rem; min-width: 0; }
+.load__main b { font-size: 1.05rem; }
+.load__main small { opacity: 0.65; }
+.load__badge { position: absolute; top: 0.4rem; right: 0.6rem; font-size: 0.7rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: #ffb347; color: #1b1b1b; }
+.load__back { margin-top: 0.5rem; padding: 0.6rem 1.6rem; font: inherit; border: 0; border-radius: 8px; background: #26305a; color: inherit; cursor: pointer; }
+.load__back:disabled { opacity: 0.5; cursor: not-allowed; }

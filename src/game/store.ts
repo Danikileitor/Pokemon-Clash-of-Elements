@@ -5,7 +5,7 @@ import type { Combatant } from '@/battle/engine';
 import type { Script, Text } from '@/story/types';
 import type { ZoneId } from '@/world/zones';
 
-export type Screen = 'title' | 'auth' | 'quiz' | 'nickname' | 'world' | 'battle';
+export type Screen = 'title' | 'auth' | 'load' | 'quiz' | 'nickname' | 'world' | 'battle';
 
 /** Un duelo en curso: qué dicen al acabar y, si es de jefe, su presentación. */
 export interface DuelRun {
