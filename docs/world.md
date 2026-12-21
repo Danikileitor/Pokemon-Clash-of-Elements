@@ -258,7 +258,8 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Qué cambia:** antes todas las tiendas vendían lo mismo; ahora cada una vende solo lo suyo y el servidor lo comprueba con la zona de la partida (`shop_stock`; `shop_buy` rechaza lo que la tienda no tiene). Vender y fabricar valen en cualquier tienda.
 - **Surtido:** Prado Albor (poción, antídoto, baya aranja), Paso de los Vigías (+ superpoción y cura total), Risco del Alba (superpoción, cura total, revivir, piedras fuego y sol), Senda de Escarcha (superpoción, cura total, revivir, piedras hielo, agua, lunar y alba) y Senda del Trueno (la más surtida: también Restos, piedras trueno, hoja, brillante y noche, y cable de enlace).
 - **Cliente:** `SHOP_STOCK` y `stockFor(zona)` en `src/battle/shop.ts`; la pantalla de la tienda lista solo el surtido de la zona. Una prueba comprueba que coincide con la migración, que cada objeto con precio se vende en alguna tienda y que las cinco Garra tienen surtido.
-- **Para una tienda nueva:** añadir su zona en `SHOP_STOCK` y en una migración con `insert into public.shop_stock`.
+- **Para una tienda nueva:** añadir su zona en `DEFAULT_SHOP_STOCK` (y su nombre en `SHOP_NAMES`) y en una migración con `insert into public.shop_stock`.
+- **Editable por un administrador (v0.80.0):** el panel (Ajustes → Tienda de Garra) cambia el surtido y los precios base sin tocar el código; el cliente los carga al entrar y `SHOP_STOCK` / `BUY_PRICES` son lo que está en uso, mientras que `DEFAULT_*` son los de siempre. Ver `docs/admin.md`.
 
 ## 6. Estado final del Acto II y decisiones abiertas
 

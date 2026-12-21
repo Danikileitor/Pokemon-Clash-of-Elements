@@ -1297,3 +1297,50 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 37. Tienda de Garra editable: cualquiera lee surtido y precios, solo un administrador los cambia, y el servidor aplica
+-- el cambio en la siguiente compra. Esperado: anon lee 30 filas de surtido y 18 de precios y no puede borrar; un
+-- jugador normal no cambia nada (0 filas, inserción denegada); el administrador cambia un precio (1 fila), no puede
+-- poner 0 ni renombrar, la poción a 100 gasta 100, añade revivir al Prado y se compra, quita el antídoto y se rechaza,
+-- y un objeto inexistente se rechaza.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  other_uid uuid := (select user_id from public.saves where user_id <> uid limit 1);
+  mine uuid;
+  n integer;
+  m1 integer; m2 integer;
+begin
+  select id into mine from public.saves where user_id = uid;
+  update public.saves set money = 100000, zone_id = 'meadow' where id = mine;
+  set local role anon;
+  select count(*) into n from public.shop_stock; r := r || 'anon lee surtido: ' || n || E' (30)\n';
+  select count(*) into n from public.shop_items; r := r || 'anon lee precios: ' || n || E' (18)\n';
+  begin delete from public.shop_stock where zone_id = 'meadow'; r := r || E'anon borra surtido: PERMITIDO (BAD)\n'; exception when others then r := r || E'anon borra surtido: denegado ok\n'; end;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', other_uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  update public.shop_items set base_price = 1 where item_id = 'potion'; get diagnostics n = row_count; r := r || 'jugador cambia precio (filas, 0 esperado): ' || n || E'\n';
+  begin insert into public.shop_stock values ('meadow', 'revive'); r := r || E'jugador añade surtido: PERMITIDO (BAD)\n'; exception when others then r := r || E'jugador añade surtido: denegado ok\n'; end;
+  delete from public.shop_stock where zone_id = 'meadow'; get diagnostics n = row_count; r := r || 'jugador quita surtido (filas, 0 esperado): ' || n || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  update public.shop_items set base_price = 100 where item_id = 'potion'; get diagnostics n = row_count; r := r || 'admin cambia precio (filas, 1 esperado): ' || n || E'\n';
+  begin update public.shop_items set base_price = 0 where item_id = 'potion'; r := r || E'precio 0: PERMITIDO (BAD)\n'; exception when others then r := r || E'precio 0: rechazado ok\n'; end;
+  begin update public.shop_items set item_id = 'otra' where item_id = 'potion'; r := r || E'renombrar objeto: PERMITIDO (BAD)\n'; exception when others then r := r || E'renombrar objeto: denegado ok\n'; end;
+  select money into m1 from public.saves where id = mine;
+  perform public.shop_buy(mine, 'potion', 1);
+  select money into m2 from public.saves where id = mine;
+  r := r || 'poción a 100 (gasta 100 esperado): ' || (m1 - m2) || E'\n';
+  insert into public.shop_stock values ('meadow', 'revive');
+  perform public.shop_buy(mine, 'revive', 1); r := r || E'admin añade revivir al Prado y se compra: ok\n';
+  delete from public.shop_stock where zone_id = 'meadow' and item_id = 'antidote';
+  begin perform public.shop_buy(mine, 'antidote', 1); r := r || E'antídoto quitado, se compra: PERMITIDO (BAD)\n'; exception when others then r := r || E'antídoto quitado: rechazado ok\n'; end;
+  begin insert into public.shop_stock values ('meadow', 'master-ball'); r := r || E'objeto inexistente en surtido: PERMITIDO (BAD)\n'; exception when others then r := r || E'objeto inexistente en surtido: rechazado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

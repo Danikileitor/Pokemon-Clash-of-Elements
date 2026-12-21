@@ -6,8 +6,8 @@ import { getSetting } from '@/game/settings';
 
 export type Bag = Record<string, number>;
 
-/** Precio de compra de los objetos a la venta. */
-export const BUY_PRICES: Record<string, number> = {
+/** Precio base de compra de los objetos a la venta (los de siempre; un administrador puede cambiarlos). */
+export const DEFAULT_BUY_PRICES: Readonly<Record<string, number>> = {
   potion: 30,
   'super-potion': 80,
   antidote: 25,
@@ -29,11 +29,14 @@ export const BUY_PRICES: Record<string, number> = {
   'link-cable': 600,
 };
 
+/** Precios en uso: los de siempre salvo los que un administrador haya cambiado (`applyShopConfig`). */
+export const BUY_PRICES: Record<string, number> = { ...DEFAULT_BUY_PRICES };
+
 /**
- * Surtido de cada tienda de Garra, por zona. Cada una vende solo lo suyo y la del Trueno es la más surtida. El servidor
+ * Surtido de cada tienda de Garra, por zona (el de siempre; un administrador puede cambiarlo). Cada una vende solo lo suyo y la del Trueno es la más surtida. El servidor
  * lo comprueba con la zona de la partida (`shop_stock`); una prueba vigila que ambos coincidan.
  */
-export const SHOP_STOCK: Record<string, string[]> = {
+export const DEFAULT_SHOP_STOCK: Readonly<Record<string, readonly string[]>> = {
   meadow: ['potion', 'antidote', 'oran-berry'],
   vigias: ['potion', 'super-potion', 'antidote', 'full-heal', 'oran-berry'],
   alba: ['super-potion', 'full-heal', 'revive', 'fire-stone', 'sun-stone'],
@@ -41,8 +44,47 @@ export const SHOP_STOCK: Record<string, string[]> = {
   trueno: ['super-potion', 'full-heal', 'revive', 'oran-berry', 'leftovers', 'thunder-stone', 'leaf-stone', 'shiny-stone', 'dusk-stone', 'link-cable'],
 };
 
+/** Surtido en uso: el de siempre salvo lo que un administrador haya cambiado (`applyShopConfig`). */
+export const SHOP_STOCK: Record<string, string[]> = Object.fromEntries(Object.entries(DEFAULT_SHOP_STOCK).map(([z, ids]) => [z, [...ids]]));
+
+/** Nombre de cada tienda (la zona donde está Garra), para el panel de administrador. */
+export const SHOP_NAMES: Readonly<Record<string, { es: string; en: string }>> = {
+  meadow: { es: 'Prado Albor', en: 'Dawn Meadow' },
+  vigias: { es: 'Paso de los Vigías', en: 'Watchers’ Pass' },
+  alba: { es: 'Risco del Alba', en: 'Dawn Cliff' },
+  escarcha: { es: 'Senda de Escarcha', en: 'Frost Trail' },
+  trueno: { es: 'Senda del Trueno', en: 'Thunder Trail' },
+};
+
 /** Lo que vende la tienda de una zona (vacío si no hay). */
 export const stockFor = (zoneId: string): string[] => SHOP_STOCK[zoneId] ?? [];
+
+/**
+ * Aplica lo que hay en la base de datos (precios y surtido). Solo se toman objetos con precio conocido y tiendas que
+ * existen; lo que no llegue se queda como estaba. Si la carga falla, el juego sigue con lo de siempre.
+ */
+export function applyShopConfig(config: { prices?: Record<string, number>; stock?: Record<string, string[]> }): void {
+  if (config.prices) {
+    for (const [id, price] of Object.entries(config.prices)) {
+      if (id in DEFAULT_BUY_PRICES && Number.isFinite(price) && price >= 1) BUY_PRICES[id] = Math.round(price);
+    }
+  }
+  if (config.stock) {
+    for (const zone of Object.keys(DEFAULT_SHOP_STOCK)) {
+      const ids = config.stock[zone] ?? [];
+      SHOP_STOCK[zone] = [...new Set(ids)].filter((id) => id in DEFAULT_BUY_PRICES).sort((a, b) => order(a) - order(b));
+    }
+  }
+}
+
+/** Vuelve a los precios y el surtido de siempre (para las pruebas). */
+export function resetShopConfig(): void {
+  for (const id of Object.keys(BUY_PRICES)) BUY_PRICES[id] = DEFAULT_BUY_PRICES[id]!;
+  for (const zone of Object.keys(DEFAULT_SHOP_STOCK)) SHOP_STOCK[zone] = [...DEFAULT_SHOP_STOCK[zone]!];
+}
+
+const ITEM_ORDER = Object.keys(DEFAULT_BUY_PRICES);
+const order = (id: string) => ITEM_ORDER.indexOf(id);
 
 /** Lo que paga el mercader por cada material. */
 export const MATERIAL_SELL_PRICE = 8; // valor por defecto

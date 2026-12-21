@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUY_PRICES, RECIPES, SHOP_STOCK, buy, stockFor } from '@/battle/shop';
+import { BUY_PRICES, DEFAULT_BUY_PRICES, DEFAULT_SHOP_STOCK, RECIPES, SHOP_STOCK, buy, resetShopConfig, stockFor } from '@/battle/shop';
 
 const rpc = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
@@ -13,7 +13,7 @@ describe('tienda: servidor y cliente coinciden', () => {
   it('mismos precios base', () => {
     const block = SQL.slice(SQL.indexOf('insert into public.shop_items'), SQL.indexOf('create table public.recipes'));
     const server = Object.fromEntries([...block.matchAll(/\('([a-z-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
-    expect(server).toEqual(BUY_PRICES);
+    expect(server).toEqual(DEFAULT_BUY_PRICES);
   });
 
   it('mismo surtido por tienda', () => {
@@ -21,12 +21,18 @@ describe('tienda: servidor y cliente coinciden', () => {
     const block = stock.slice(stock.indexOf('insert into public.shop_stock'), stock.indexOf('create or replace function'));
     const server: Record<string, string[]> = {};
     for (const m of block.matchAll(/\('([a-z_]+)', '([a-z-]+)'\)/g)) (server[m[1]] ??= []).push(m[2]);
-    expect(server).toEqual(SHOP_STOCK);
+    expect(server).toEqual(DEFAULT_SHOP_STOCK);
   });
 
   it('todo lo que se compra está a la venta en alguna tienda, y solo objetos con precio', () => {
-    const sold = new Set(Object.values(SHOP_STOCK).flat());
-    expect([...sold].sort()).toEqual(Object.keys(BUY_PRICES).sort());
+    const sold = new Set(Object.values(DEFAULT_SHOP_STOCK).flat());
+    expect([...sold].sort()).toEqual(Object.keys(DEFAULT_BUY_PRICES).sort());
+  });
+
+  it('al empezar, lo que está en uso es lo de siempre', () => {
+    resetShopConfig();
+    expect(BUY_PRICES).toEqual(DEFAULT_BUY_PRICES);
+    expect(SHOP_STOCK).toEqual(DEFAULT_SHOP_STOCK);
   });
 
   it('cada tienda de Garra de un NPC tiene surtido, y fuera de ellas no se compra', () => {

@@ -39,6 +39,16 @@ Conviene repetirlo tras cambiar políticas.
   y niveles salvajes por zona). Se validan (rango y tipo), se pueden restablecer al valor por defecto y los jugadores
   las reciben al entrar al juego. La lista está en `src/game/settings.ts`: para añadir una variable se añade su
   definición y se lee con `getSetting('clave')`.
+  - **Índice fijo:** a la izquierda (arriba, en una barra horizontal, en pantallas estrechas) siempre a la vista; marca
+    la sección que se está leyendo y salta a cualquiera con un clic. Tiene un grupo por cada grupo de ajustes, cada
+    zona dentro de «Zonas» y cada tienda dentro de «Tienda de Garra». Código: `SettingsIndex.tsx` y `settingsIndex.ts`
+    (la parte pura, con pruebas).
+  - **Tienda de Garra:** qué vende cada una de las cinco tiendas (casillas de marcar, se guardan al instante) y el
+    precio base de cada objeto (entero de 1 a 100000, con «Restablecer» al de siempre). Escribe en `shop_stock` y
+    `shop_items` (solo un administrador puede; los demás las leen) y anota `shop.stock.add`, `shop.stock.remove` y
+    `shop.price` en el registro. El servidor aplica el cambio en la siguiente compra; el cliente carga la tienda al
+    entrar (`loadShopConfig`). Solo se editan objetos que ya existen en `shop_items`; añadir un objeto nuevo a la
+    tienda sigue pidiendo una migración.
 - **Partidas**: todas las partidas, con búsqueda por usuario, jugador, inicial o zona. El detalle permite editar el
   nombre, las esquirlas, la zona, las banderas de la historia, cada miembro del equipo (nivel, experiencia, PS, estado,
   objeto, amistad, marcas de inicial e historia), añadir o quitar Pokémon, la mochila y borrar la partida (hay que

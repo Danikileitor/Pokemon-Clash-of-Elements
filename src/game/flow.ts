@@ -1,4 +1,5 @@
 import { loadGameSettings } from '@/data/admin';
+import { loadShopConfig } from '@/data/shopConfig';
 import { useGame } from '@/game/store';
 import { loadLatestSave, loadMoney } from '@/data/saves';
 import { loadHeroName } from '@/data/party';
@@ -17,6 +18,7 @@ export async function enterGame() {
   game.setNotice(null);
   try {
     await loadGameSettings(); // ajustes del juego (si fallan, los de por defecto)
+    await loadShopConfig(); // precios y surtido de las tiendas (si fallan, los de siempre)
     const save = await loadLatestSave();
     if (save?.starterSpeciesId) {
       game.setSaveId(save.id);
