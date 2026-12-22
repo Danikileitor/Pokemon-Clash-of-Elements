@@ -15,7 +15,7 @@ import { Render } from '@playcanvas/react/components';
 import { useApp, useAppEvent } from '@playcanvas/react/hooks';
 import { loadSpriteAnim, type SpriteAnim } from '@/lib/sprites';
 import type { Actor } from '@/game/movement';
-import { getYaw, viewDirection } from '@/game/cameraOrbit';
+import { facingYaw, getYaw, viewDirection } from '@/game/cameraOrbit';
 
 interface Props {
   /** Número de la Pokédex nacional. */
@@ -179,7 +179,10 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
     if (root && camera) {
       // La raíz gira solo sobre Y (el sprite se mantiene vertical).
       const f = camera.forward;
-      root.setEulerAngles(0, (Math.atan2(-f.x, -f.z) * 180) / Math.PI, 0);
+      const yaw = facingYaw(f.x, f.z);
+      root.setEulerAngles(0, yaw, 0);
+      // La sombra es una elipse más ancha que larga: gira con la cámara para verse siempre con el lado ancho en horizontal
+      if (shadow) shadow.setEulerAngles(0, yaw, 0);
     }
   };
 
@@ -301,7 +304,7 @@ function Shadow({ entityRef, width }: { entityRef: React.RefObject<PcEntity | nu
   const scale = useMemo<[number, number, number]>(() => [width, 0.02, width * 0.55], [width]);
 
   return (
-    <Entity ref={entityRef} position={ORIGIN} scale={scale}>
+    <Entity ref={entityRef} name="shadow" position={ORIGIN} scale={scale}>
       <Render type="sphere" material={material} castShadows={false} receiveShadows={false} />
     </Entity>
   );

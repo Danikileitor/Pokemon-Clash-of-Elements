@@ -3,6 +3,7 @@ import {
   DRAG_THRESHOLD,
   YAW_SENSITIVITY,
   attachCameraOrbit,
+  facingYaw,
   getYaw,
   getYawTarget,
   orbitOffset,
@@ -110,6 +111,16 @@ describe('viewDirection: la fila de la hoja de sprites según la cámara', () =>
   it('un giro de 45° desplaza la fila un paso', () => {
     expect(viewDirection(0, Math.PI / 4)).toBe(7);
     expect(viewDirection(2, Math.PI / 4)).toBe(1);
+  });
+});
+
+describe('facingYaw: sprite y sombra de cara a la cámara', () => {
+  it('con la cámara de siempre (mira hacia -z) es 0 y sigue a la cámara al orbitar', () => {
+    near(facingYaw(0, -1), 0);
+    for (const yaw of [-2.5, -1.2, 0.4, 1.57, 3]) {
+      // la cámara orbitada `yaw` mira hacia (-sin, -cos): el giro que se pide es ese mismo ángulo
+      near((facingYaw(-Math.sin(yaw), -Math.cos(yaw)) * Math.PI) / 180, yaw);
+    }
   });
 });
 

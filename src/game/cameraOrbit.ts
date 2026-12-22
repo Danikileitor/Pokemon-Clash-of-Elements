@@ -82,6 +82,15 @@ export function rotateInput(input: MoveInput, yaw: number): MoveInput {
   return { x: input.x * c + input.z * s, z: -input.x * s + input.z * c };
 }
 
+/**
+ * El giro (grados, sobre Y) que hay que dar a algo plano en el suelo o vertical para que quede de cara a la cámara,
+ * a partir de hacia dónde mira esta (`fx`, `fz`). Lo usan el sprite y su sombra: la sombra es una elipse más ancha que
+ * larga y, si no girase con la cámara, parecería rotar con el mundo.
+ */
+export function facingYaw(fx: number, fz: number): number {
+  return (Math.atan2(-fx, -fz) * 180) / Math.PI;
+}
+
 /** Desplazamiento de la cámara respecto al jugador, girado alrededor de él. */
 export function orbitOffset(offset: { x: number; y: number; z: number }, yaw: number): { x: number; y: number; z: number } {
   const c = Math.cos(yaw);
