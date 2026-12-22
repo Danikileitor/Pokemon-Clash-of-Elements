@@ -15,6 +15,7 @@ import { Render } from '@playcanvas/react/components';
 import { useApp, useAppEvent } from '@playcanvas/react/hooks';
 import { loadSpriteAnim, type SpriteAnim } from '@/lib/sprites';
 import type { Actor } from '@/game/movement';
+import { getYaw, viewDirection } from '@/game/cameraOrbit';
 
 interface Props {
   /** Número de la Pokédex nacional. */
@@ -206,7 +207,9 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
     if (hopRef.current) hopRef.current.enabled = mode === 'hop';
 
     if (anim && material) {
-      let changed = s.lastDir !== actor.direction;
+      // La fila de la hoja depende de cómo se ve desde la cámara (que puede estar girada), no solo de hacia dónde mira
+      const dir = viewDirection(actor.direction, getYaw());
+      let changed = s.lastDir !== dir;
       s.ticks += dt * 60;
       while (s.ticks >= anim.durations[s.index]) {
         s.ticks -= anim.durations[s.index];
@@ -214,10 +217,10 @@ export function SpriteBillboard({ dexId, actor, pxPerUnit = 32, cameraName = 'Ma
         changed = true;
       }
       if (changed) {
-        s.lastDir = actor.direction;
-        applyFrame(anim, material, s.index, actor.direction);
+        s.lastDir = dir;
+        applyFrame(anim, material, s.index, dir);
         // El punto de apoyo cambia con cada frame y dirección (al andar el Pokémon sube y baja)
-        const row = anim.directions === 1 ? 0 : Math.min(Math.max(actor.direction, 0), anim.directions - 1);
+        const row = anim.directions === 1 ? 0 : Math.min(Math.max(dir, 0), anim.directions - 1);
         const [ox, oy] = planeOffset(anim, row, s.index, pxPerUnit);
         (mode === 'hop' ? hopRef : mode === 'walk' ? walkRef : idleRef).current?.setLocalPosition(ox, oy, 0);
       }

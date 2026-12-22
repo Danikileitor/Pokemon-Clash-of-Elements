@@ -261,6 +261,16 @@ Las pruebas de los santuarios se montan con piezas que se declaran en la zona (`
 - **Para una tienda nueva:** añadir su zona en `DEFAULT_SHOP_STOCK` (y su nombre en `SHOP_NAMES`) y en una migración con `insert into public.shop_stock`.
 - **Editable por un administrador (v0.80.0):** el panel (Ajustes → Tienda de Garra) cambia el surtido y los precios base sin tocar el código; el cliente los carga al entrar y `SHOP_STOCK` / `BUY_PRICES` son lo que está en uso, mientras que `DEFAULT_*` son los de siempre. Ver `docs/admin.md`.
 
+## 5u. Cámara del mundo: giro con el botón derecho
+
+- **Cómo se usa:** en el mundo, arrastrar con el **botón derecho del ratón** hace orbitar la cámara alrededor del jugador (solo en horizontal; la inclinación y la distancia no cambian). Arrastrar a la derecha acerca la escena a la derecha, como si se agarrase el mundo. Un **clic derecho sin arrastrar** (menos de 4 píxeles) la recoloca en su posición de siempre por el camino más corto. Al empezar otra partida la cámara parte recta.
+- **Sin menú del navegador:** mientras se está en el mundo o en un combate, el clic derecho no abre el menú contextual del navegador. Sí se abre en los campos de texto (para poder pegar) y en el resto de pantallas de la web (portada, acceso, legales, panel de administrador).
+- **Cuándo no gira:** con un diálogo, el menú de equipo, la tienda, el mapa o un viaje en curso; ni con el botón izquierdo o el central. Tampoco empieza un arrastre un clic que no sea sobre el mundo (botones y paneles quedan fuera). Los controles táctiles no lo usan.
+- **Movimiento relativo a la cámara:** «arriba» es siempre alejarse de la cámara, esté como esté girada, y la diagonal va a la misma velocidad. Para ello `stepActor` recibe la dirección pedida girada (`rotateInput`) y reparte la dirección del personaje en las ocho filas por ángulo (`directionToward`), no por signos.
+- **Sprites:** la dirección de un personaje sigue siendo la del mundo (a quién mira, hacia dónde anda); lo que cambia es la fila de la hoja que se dibuja (`viewDirection`): quien camina hacia la cámara se ve de frente y quien se aleja, de espaldas, sea cual sea el giro. Vale también para los personajes del mapa. Los sprites ya se orientaban hacia la cámara con su vector de dirección, así que no necesitaban más cambios.
+- **Cómo funciona:** `src/game/cameraOrbit.ts` guarda el ángulo (objetivo y actual, suavizado), las funciones puras (`rotateInput`, `orbitOffset`, `viewDirection`) y el escuchador del ratón (`attachCameraOrbit`). `Player.tsx` mueve la cámara a un punto de enfoque que alcanza al jugador con suavizado y la coloca a la misma distancia, girada. Pruebas en `src/game/cameraOrbit.test.ts` (29: giro, desplazamiento, filas, estado, movimiento y todos los casos del ratón).
+- **Sin verificar:** con sprites reales (en la prueba del navegador eran cápsulas) ni con un ratón de verdad; sí con ratón simulado: giro de -68,7° tras arrastrar 200 px, distancia horizontal constante de 7, clic derecho que recoloca y cámara quieta con el menú abierto.
+
 ## 6. Estado final del Acto II y decisiones abiertas
 
 **Revisión de la v0.68.1.** El Acto II está completo: diez capítulos (4 al 10), **18 zonas**, **15 duelos** (7 de ellos de jefe: los seis Guardianes y la manifestación de El Silencio), **13 cofres** y **68 banderas**. Comprobado en la base de datos:

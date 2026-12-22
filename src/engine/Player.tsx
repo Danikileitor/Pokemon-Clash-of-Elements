@@ -3,6 +3,7 @@ import { Entity as PcEntity } from 'playcanvas';
 import { useApp, useAppEvent } from '@playcanvas/react/hooks';
 import { SpriteBillboard } from '@/engine/SpriteBillboard';
 import { attachKeyboard, readMoveInput } from '@/game/input';
+import { attachCameraOrbit, getYaw, orbitOffset, resetCameraNow, rotateInput, stepOrbit } from '@/game/cameraOrbit';
 import { directionToward, stepActor, type Actor } from '@/game/movement';
 import { tileAt, tileToWorld, type WorldMapData } from '@/world/map';
 import { usePuzzle } from '@/game/puzzle';
@@ -24,6 +25,8 @@ import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
 
 /** Cámara respecto al jugador (mira un poco hacia abajo, estilo RPG). */
 const CAMERA_OFFSET = { x: 0, y: 5.5, z: 7 };
+/** Inclinación de la cámara (grados): mira hacia abajo. Debe coincidir con la inicial de GameScene. */
+const CAMERA_PITCH = -35;
 /** Dirección en la que mira el jugador al aparecer: hacia la cámara. */
 const FACING_DOWN = 0;
 /** Cuánto sigue la cámara al jugador (mayor = más pegada). */
@@ -64,6 +67,7 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
     moving: false,
   });
   const cameraReady = useRef(false);
+  const focus = useRef({ x: 0, z: 0 });
   const grass = useRef({ steps: resume?.grassSteps ?? graceSteps(), lastX: actor.current.x, lastZ: actor.current.z });
 
   // Si cambia la zona, aparece en la casilla de llegada que dejó el viaje (o en la de salida del mapa).
@@ -85,6 +89,21 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
   }, [zone]);
 
   useEffect(() => attachKeyboard(), []);
+
+  // Clic derecho: gira la cámara (y no sale el menú del navegador). Al empezar en el mundo, la cámara parte recta.
+  useEffect(() => {
+    resetCameraNow();
+    return attachCameraOrbit({
+      canOrbit: () => {
+        const g = useGame.getState();
+        return g.screen === 'world' && !g.teamOpen && !g.shopOpen && !g.mapOpen && !dialogueActive() && !traveling();
+      },
+      blockMenu: () => {
+        const screen = useGame.getState().screen;
+        return screen === 'world' || screen === 'battle';
+      },
+    });
+  }, []);
 
   // Tecla E: hablar con quien esté cerca (se atiende en el siguiente frame)
   const wantsTalk = useRef(false);
@@ -129,7 +148,9 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
     // Un frame largo (pestaña en segundo plano) no debe atravesar paredes.
     const step = Math.min(dt, 0.05);
     const prev = { x: actor.current.x, z: actor.current.z };
-    stepActor(map, actor.current, readMoveInput(), step);
+    stepOrbit(step);
+    // «Arriba» es alejarse de la cámara, esté como esté girada
+    stepActor(map, actor.current, rotateInput(readMoveInput(), getYaw()), step);
 
     // Los personajes son sólidos: se desliza por un eje si el otro choca.
     const hitsNpc = (x: number, z: number) => activeNpcs.current.some((n) => Math.hypot(n.actor.x - x, n.actor.z - z) < NPC_RADIUS);
@@ -251,18 +272,22 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
 
     const camera = app.root.findByName(cameraName) as PcEntity | null;
     if (!camera) return;
-    const tx = actor.current.x + CAMERA_OFFSET.x;
-    const ty = CAMERA_OFFSET.y;
-    const tz = actor.current.z + CAMERA_OFFSET.z;
+    // La cámara sigue a un punto de enfoque que alcanza al jugador con suavizado (independiente de la tasa de refresco) y
+    // gira alrededor de él: así el giro es exacto y no se arrastra detrás del jugador.
+    const f = focus.current;
     if (!cameraReady.current) {
-      camera.setPosition(tx, ty, tz);
+      f.x = actor.current.x;
+      f.z = actor.current.z;
       cameraReady.current = true;
-      return;
+    } else {
+      const k = 1 - Math.exp(-CAMERA_STIFFNESS * step);
+      f.x += (actor.current.x - f.x) * k;
+      f.z += (actor.current.z - f.z) * k;
     }
-    // Suavizado independiente de la tasa de refresco.
-    const k = 1 - Math.exp(-CAMERA_STIFFNESS * step);
-    const p = camera.getPosition();
-    camera.setPosition(p.x + (tx - p.x) * k, p.y + (ty - p.y) * k, p.z + (tz - p.z) * k);
+    const yaw = getYaw();
+    const off = orbitOffset(CAMERA_OFFSET, yaw);
+    camera.setPosition(f.x + off.x, off.y, f.z + off.z);
+    camera.setEulerAngles(CAMERA_PITCH, (yaw * 180) / Math.PI, 0);
   });
 
   return <SpriteBillboard dexId={dexId} actor={actor.current} cameraName={cameraName} />;

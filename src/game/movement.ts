@@ -85,7 +85,8 @@ export function stepActor(map: WorldMapData, actor: Actor, input: MoveInput, dt:
     return;
   }
   actor.moving = true;
-  actor.direction = directionFromVector(input.x, input.z, actor.direction);
+  // Con la cámara girada la dirección ya no está alineada con los ejes: se reparte en las ocho direcciones por ángulo
+  actor.direction = directionToward(input.x, input.z, actor.direction);
 
   // Diagonal a la misma velocidad que en línea recta.
   const step = WALK_SPEED * dt;
