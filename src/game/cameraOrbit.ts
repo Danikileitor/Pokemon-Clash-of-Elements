@@ -17,7 +17,29 @@ export const YAW_STIFFNESS = 14;
 const TAU = Math.PI * 2;
 const STEP = Math.PI / 4;
 
+/** Giro a tope del joystick táctil de la cámara (radianes por segundo: unos 140°/s). */
+export const STICK_TURN_SPEED = 2.4;
+/** Fracción central del joystick en la que no gira. */
+export const STICK_DEAD_ZONE = 0.28;
+
 const orbit = { current: 0, target: 0 };
+/** Cuánto gira ahora el joystick táctil (-1 a 1; la zona muerta ya está descontada). */
+const stick = { x: 0 };
+
+/**
+ * Joystick de la cámara: cuánto girar (-1 a 1) según lo desplazado que está el pulgar en horizontal (`dx` píxeles, con
+ * el borde del joystick a `radius`). La zona central no gira y a partir de ahí el giro crece poco a poco hasta el tope.
+ */
+export function stickTurn(dx: number, radius: number, dead = STICK_DEAD_ZONE): number {
+  const f = Math.max(-1, Math.min(1, dx / radius));
+  if (Math.abs(f) < dead) return 0;
+  return (Math.sign(f) * (Math.abs(f) - dead)) / (1 - dead);
+}
+
+/** El joystick táctil de la cámara empuja hacia un lado (a la derecha, como arrastrar a la derecha con el ratón). */
+export function setCameraStick(x: number): void {
+  stick.x = Math.max(-1, Math.min(1, x));
+}
 
 /** Ángulo actual de la cámara en radianes (0 = la de siempre, mirando hacia -z). */
 export const getYaw = (): number => orbit.current;
@@ -37,10 +59,13 @@ export function resetCamera(): void {
 export function resetCameraNow(): void {
   orbit.current = 0;
   orbit.target = 0;
+  stick.x = 0;
 }
 
 /** Acerca el ángulo actual al pedido (independiente de la tasa de refresco). */
 export function stepOrbit(dt: number): void {
+  // Con el pulgar a la derecha el giro es el mismo que arrastrando a la derecha con el ratón (el ángulo baja)
+  if (stick.x !== 0) orbit.target -= stick.x * STICK_TURN_SPEED * dt;
   const k = 1 - Math.exp(-YAW_STIFFNESS * dt);
   orbit.current += (orbit.target - orbit.current) * k;
   if (Math.abs(orbit.target - orbit.current) < 1e-4) orbit.current = orbit.target;

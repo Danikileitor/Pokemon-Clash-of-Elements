@@ -332,6 +332,8 @@ export const es = {
   'team.evoItems': "Objetos de evolución",
   'touch.talk': 'Hablar',
   'touch.jump': 'Saltar',
+  'touch.move': 'Joystick de movimiento',
+  'touch.camera': 'Joystick de la cámara',
   'world.open': "Abrir",
   'world.press': "Activar",
   'touch.open': "Abrir",

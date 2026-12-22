@@ -325,6 +325,8 @@ export const en: Record<TextKey, string> = {
   'team.evoItems': "Evolution items",
   'touch.talk': 'Talk',
   'touch.jump': 'Jump',
+  'touch.move': 'Movement joystick',
+  'touch.camera': 'Camera joystick',
   'world.open': "Open",
   'world.press': "Activate",
   'touch.open': "Open",

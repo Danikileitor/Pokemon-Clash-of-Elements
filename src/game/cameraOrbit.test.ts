@@ -10,7 +10,11 @@ import {
   resetCameraNow,
   rotateCamera,
   rotateInput,
+  setCameraStick,
   stepOrbit,
+  stickTurn,
+  STICK_DEAD_ZONE,
+  STICK_TURN_SPEED,
   viewDirection,
 } from './cameraOrbit';
 import { directionToward, stepActor, type Actor } from './movement';
@@ -132,6 +136,63 @@ describe('estado del giro', () => {
     resetCameraNow();
     expect(getYaw()).toBe(0);
     expect(getYawTarget()).toBe(0);
+  });
+});
+
+describe('joystick táctil de la cámara', () => {
+  it('stickTurn: la zona central no gira, a partir de ahí crece hasta el tope (-1 a 1)', () => {
+    expect(stickTurn(0, 60)).toBe(0);
+    expect(stickTurn(60 * STICK_DEAD_ZONE * 0.9, 60)).toBe(0);
+    expect(stickTurn(60, 60)).toBe(1);
+    expect(stickTurn(-60, 60)).toBe(-1);
+    expect(stickTurn(500, 60)).toBe(1); // pulgar fuera de la base
+    const mid = stickTurn(60 * 0.64, 60);
+    expect(mid).toBeGreaterThan(0.4);
+    expect(mid).toBeLessThan(0.6);
+    expect(stickTurn(30, 60)).toBeGreaterThan(stickTurn(25, 60)); // más empuje, más giro
+  });
+
+  it('stickTurn: funciona con cualquier radio (el joystick es más pequeño en pantallas bajas)', () => {
+    near(stickTurn(50, 50), 1);
+    near(stickTurn(30, 60), stickTurn(25, 50));
+  });
+
+  it('a la derecha gira igual que arrastrar a la derecha con el ratón (el ángulo baja) y a la izquierda al revés', () => {
+    setCameraStick(1);
+    stepOrbit(0.1);
+    expect(getYawTarget()).toBeCloseTo(-STICK_TURN_SPEED * 0.1, 9);
+    setCameraStick(-1);
+    stepOrbit(0.2);
+    expect(getYawTarget()).toBeCloseTo(-STICK_TURN_SPEED * 0.1 + STICK_TURN_SPEED * 0.2, 9);
+  });
+
+  it('la velocidad es proporcional al empuje y no depende de la tasa de refresco', () => {
+    setCameraStick(0.5);
+    for (let i = 0; i < 60; i++) stepOrbit(1 / 60);
+    const slow = getYawTarget();
+    resetCameraNow();
+    setCameraStick(0.5);
+    for (let i = 0; i < 30; i++) stepOrbit(1 / 30);
+    near(getYawTarget(), slow);
+    near(slow, -0.5 * STICK_TURN_SPEED);
+  });
+
+  it('soltarlo (0) deja de girar, y el valor se recorta a -1..1', () => {
+    setCameraStick(0);
+    stepOrbit(1);
+    expect(getYawTarget()).toBe(0);
+    setCameraStick(7);
+    stepOrbit(1);
+    expect(getYawTarget()).toBeCloseTo(-STICK_TURN_SPEED, 9);
+  });
+
+  it('un toque corto recoloca (resetCamera) y resetCameraNow suelta el joystick', () => {
+    setCameraStick(1);
+    stepOrbit(0.5);
+    resetCameraNow();
+    stepOrbit(1);
+    expect(getYawTarget()).toBe(0);
+    expect(getYaw()).toBe(0);
   });
 });
 
