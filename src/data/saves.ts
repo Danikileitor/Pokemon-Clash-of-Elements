@@ -92,6 +92,12 @@ export async function openSave(saveId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/** Borra una partida con todo lo suyo (equipo, mochila, cofres y duelos). El servidor solo borra las propias. */
+export async function deleteSave(saveId: string): Promise<void> {
+  const { error } = await client().rpc('delete_save', { p_save: saveId });
+  if (error) throw new Error(error.message);
+}
+
 /** Crea la partida en el servidor: valida el inicial, usa el nombre del perfil y mete al inicial en el primer hueco del equipo. */
 export async function createNewGame(starter: StarterCandidate): Promise<SaveData> {
   const { data, error } = await client().rpc('create_game', { p_starter: starter.id });

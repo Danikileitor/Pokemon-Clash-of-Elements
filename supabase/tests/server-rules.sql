@@ -1381,3 +1381,51 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 39. Borrar partidas: delete_save borra la partida propia con todo lo suyo, nunca una ajena, y no toca las métricas.
+-- Esperado: creo una partida de prueba con equipo, mochila y cofre, la borro (0 partidas, 0 miembros, 0 objetos, 0 cofres),
+-- la mía de siempre sigue (true), una ajena se rechaza y sigue existiendo, borrar directamente afecta a 0 filas,
+-- las métricas siguen y un anónimo se deniega.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  uid uuid := (select id from public.profiles where lower(username) = 'danikileitor');
+  mine uuid; other uuid; tmp uuid;
+  starter integer;
+  n integer; m_before bigint; m_after bigint;
+begin
+  select id into mine from public.saves where user_id = uid order by created_at limit 1;
+  select id into other from public.saves where user_id <> uid limit 1;
+  select starter_species_id into starter from public.saves where id = mine;
+  select coalesce(sum(value), 0) into m_before from public.player_metrics where user_id = uid;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  tmp := (public.create_game(starter) ->> 'id')::uuid;
+  reset role;
+  insert into public.save_items (save_id, item_id, quantity) values (tmp, 'potion', 3);
+  insert into public.save_chests (save_id, chest_id) select tmp, id from public.chests limit 1;
+  select count(*) into n from public.party_members where save_id = tmp; r := r || 'partida de prueba: miembros (1 esperado): ' || n || E'\n';
+  set local role authenticated;
+  perform public.delete_save(tmp);
+  reset role;
+  select count(*) into n from public.saves where id = tmp; r := r || 'partida borrada (0): ' || n || E'\n';
+  select count(*) into n from public.party_members where save_id = tmp; r := r || 'su equipo (0): ' || n || E'\n';
+  select count(*) into n from public.save_items where save_id = tmp; r := r || 'su mochila (0): ' || n || E'\n';
+  select count(*) into n from public.save_chests where save_id = tmp; r := r || 'sus cofres (0): ' || n || E'\n';
+  r := r || 'mi partida de siempre sigue (esperado true): ' || exists (select 1 from public.saves where id = mine) || E'\n';
+  set local role authenticated;
+  begin perform public.delete_save(other); r := r || E'borrar una ajena: PERMITIDO (BAD)\n'; exception when others then r := r || E'borrar una ajena: rechazado ok\n'; end;
+  begin delete from public.saves where id = mine; get diagnostics n = row_count; r := r || 'borrar directamente (filas, 0 esperado): ' || n || E'\n'; exception when others then r := r || E'borrar directamente: denegado ok\n'; end;
+  reset role;
+  r := r || 'la ajena sigue (esperado true): ' || exists (select 1 from public.saves where id = other) || E'\n';
+  r := r || 'la mía sigue tras intentar borrar directo (esperado true): ' || exists (select 1 from public.saves where id = mine) || E'\n';
+  select coalesce(sum(value), 0) into m_after from public.player_metrics where user_id = uid;
+  r := r || 'métricas intactas (esperado true): ' || (m_after >= m_before) || E'\n';
+  set local role anon;
+  begin perform public.delete_save(mine); r := r || E'anon PERMITIDO (BAD)\n'; exception when others then r := r || E'anon: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;

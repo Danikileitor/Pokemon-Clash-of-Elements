@@ -17,10 +17,16 @@ export const es = {
   'title.new': 'Nueva partida',
   'title.retry': 'Reintentar',
   'title.noSaves': 'Todavía no tienes ninguna partida. Empieza una nueva.',
-  'title.saveLimit': 'Ya tienes {n} partidas, el máximo. Todavía no se pueden borrar desde el juego.',
+  'title.saveLimit': 'Ya tienes {n} partidas, el máximo. Borra alguna desde «Cargar partida» para poder crear otra.',
   'load.title': 'Cargar partida',
   'load.count': '{n} de {max} partidas',
   'load.latest': 'La última',
+  'load.delete': 'Borrar la partida de {name}',
+  'load.deleteTitle': '¿Borrar esta partida?',
+  'load.deleteBody': 'La partida de «{name}» ({stage}) se borrará para siempre, con su equipo, su mochila y todo su progreso. No se puede deshacer.',
+  'load.deleteConfirm': 'Borrar para siempre',
+  'load.deleteCancel': 'Cancelar',
+  'load.deleting': 'Borrando…',
   'load.level': 'Nv. {n}',
   'load.money': '{n} esquirlas',
   'load.played': 'jugada {when}',
@@ -232,6 +238,7 @@ export const es = {
 
   // Avisos y errores del juego
   'err.loadSave': 'No se pudo cargar tu partida: {error}',
+  'err.deleteSave': 'No se pudo borrar la partida: {error}',
   'err.encounter': 'No se pudo iniciar el combate: {error}',
 
   // Equipo

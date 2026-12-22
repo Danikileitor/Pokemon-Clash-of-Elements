@@ -63,7 +63,15 @@ Desde la v0.42.0 el jugador ya **no puede escribir en `saves`, `party_members` n
 ### Varias partidas en el cliente
 
 - **Portada:** con sesión, tres botones. **Continuar** abre la última partida jugada, **Cargar partida** lleva a la lista (hasta 10, la última jugada primero, con el inicial, su nivel, el capítulo, la zona, las esquirlas y cuándo se jugó) y **Nueva partida** lleva al cuestionario sin crear nada hasta que se acepta un Pokémon. Sin sesión, un único botón de iniciar sesión.
-- **Seguridad ante fallos:** si no se pueden consultar las partidas, los tres botones quedan desactivados con un «Reintentar» (así no se crea una partida duplicada). Con 10 partidas, «Nueva partida» avisa del máximo; aún no se pueden borrar desde el juego.
+- **Seguridad ante fallos:** si no se pueden consultar las partidas, los tres botones quedan desactivados con un «Reintentar» (así no se crea una partida duplicada). Con 10 partidas, «Nueva partida» avisa del máximo y manda a «Cargar partida» para borrar alguna.
+- **Borrar partidas:** cada partida de «Cargar partida» lleva a su derecha una papelera. Pide confirmación en un diálogo
+  (con el nombre y el capítulo de esa partida; Esc o «Cancelar» lo cierran sin borrar nada) y llama a `delete_save(partida)`.
+  Los jugadores solo pueden **leer** sus partidas, así que no hay borrado directo: la función comprueba que la partida es
+  de quien llama (`assert_save_owner`) y la elimina; equipo, mochila, cofres abiertos, duelos y entradas de combate se van
+  con ella (todas sus claves foráneas son `ON DELETE CASCADE`). Las métricas son del jugador, no de la partida, y no se
+  tocan. Un anónimo no puede llamarla. Comprobado en la base de datos en el bloque 39 de `supabase/tests/server-rules.sql`.
+  Si falla, el aviso sale en la lista y la partida no se quita. Otra pestaña que siga jugando esa partida fallará en su
+  siguiente llamada al servidor (la partida ya no existe).
 - **Estado limpio:** entrar a una partida (`src/game/flow.ts`: `continueGame`, `loadGame`, `startNewGame`) llama antes a `resetSession`, que borra historia, equipo abierto, tienda, mapa, posición y duelo de la partida anterior.
 - **Capítulo mostrado:** sale de las banderas (`src/game/progress.ts`): el siguiente al último `chapterN_done`, o «Historia completada» con `game_complete`.
 - `set_story_flag(partida, bandera)`: solo banderas que existen (`story_flag_defs`) y con sus requisitos cumplidos. Cada

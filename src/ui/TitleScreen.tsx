@@ -61,9 +61,9 @@ export function TitleScreen() {
       <h2 className="title__subtitle">Clash of Elements</h2>
       {ready ? (
         <div className="title__menu">
-          <button onClick={() => go(continueGame)} disabled={busy || !hasSaves}>{t('title.continue')}</button>
-          <button onClick={() => setScreen('load')} disabled={busy || !hasSaves}>{t('title.load')}</button>
-          <button onClick={() => go(startNewGame)} disabled={busy || !loaded}>{t('title.new')}</button>
+          <button className="title__btn--continue" onClick={() => go(continueGame)} disabled={busy || !hasSaves}>{t('title.continue')}</button>
+          <button className="title__btn--load" onClick={() => setScreen('load')} disabled={busy || !hasSaves}>{t('title.load')}</button>
+          <button className="title__btn--new" onClick={() => go(startNewGame)} disabled={busy || !loaded}>{t('title.new')}</button>
           {failed && <button className="link" onClick={() => setAttempt((n) => n + 1)}>{t('title.retry')}</button>}
         </div>
       ) : (

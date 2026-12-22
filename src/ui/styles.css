@@ -1034,6 +1034,13 @@ button.danger { background: #a33a42; border-color: #a33a42; color: #fff; }
 .title__menu button { margin-top: 0; }
 .title__menu button:disabled { opacity: 0.45; cursor: not-allowed; }
 .title__menu button.link { align-self: center; }
+/* Cada botón de la portada con su color: Continuar (verde), Cargar partida (azul), Nueva partida (dorado, el de siempre) */
+.title__menu button.title__btn--continue { background: #7ddc8c; }
+.title__menu button.title__btn--continue:hover:not(:disabled) { background: #98e6a4; }
+.title__menu button.title__btn--load { background: #6db3ff; }
+.title__menu button.title__btn--load:hover:not(:disabled) { background: #8cc4ff; }
+.title__menu button.title__btn--new { background: #ffb347; }
+.title__menu button.title__btn--new:hover:not(:disabled) { background: #ffc46b; }
 .load { min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2rem 1rem; background: #0b1226; color: #e8ecff; }
 .load h2 { margin: 0; }
 .load__count, .load__empty { margin: 0; opacity: 0.7; }
@@ -1041,6 +1048,20 @@ button.danger { background: #a33a42; border-color: #a33a42; color: #fff; }
 .load__card { position: relative; display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.6rem 0.9rem; text-align: left; font: inherit; color: inherit; background: #121a33; border: 2px solid #26305a; border-radius: 12px; cursor: pointer; }
 .load__card:hover:not(:disabled), .load__card:focus-visible { border-color: #ffb347; outline: none; }
 .load__card:disabled { opacity: 0.6; cursor: wait; }
+/* Cada partida: la tarjeta que se abre y, a su derecha, la papelera que la borra (con confirmación) */
+.load__row { display: flex; align-items: stretch; gap: 0.5rem; }
+.load__row .load__card { flex: 1; min-width: 0; width: auto; }
+.load__trash { flex: none; display: grid; place-items: center; width: 3rem; padding: 0; color: #ff9aa2; background: #121a33; border: 2px solid #26305a; border-radius: 12px; cursor: pointer; }
+.load__trash:hover:not(:disabled), .load__trash:focus-visible { color: #fff; background: #a33a42; border-color: #a33a42; outline: none; }
+.load__trash:disabled { opacity: 0.4; cursor: not-allowed; }
+.load__overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(5, 8, 20, 0.78); }
+.load__confirm { width: min(26rem, 100%); box-sizing: border-box; padding: 1.2rem 1.3rem; background: #121a33; border: 2px solid #a33a42; border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+.load__confirm h3 { margin: 0 0 0.5rem; }
+.load__confirm p { margin: 0 0 1rem; line-height: 1.5; opacity: 0.9; }
+.load__confirm-actions { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; }
+.load__confirm-actions button { padding: 0.55rem 1.2rem; font: inherit; border: 0; border-radius: 8px; cursor: pointer; }
+.load__confirm-actions button:disabled { opacity: 0.6; cursor: wait; }
+.load__confirm-cancel { background: #26305a; color: inherit; }
 .load__portrait { flex: none; border-radius: 8px; background: #0b1226; image-rendering: pixelated; }
 .load__main { display: grid; gap: 0.15rem; min-width: 0; }
 .load__main b { font-size: 1.05rem; }
