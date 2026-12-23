@@ -1,13 +1,9 @@
 import { create } from 'zustand';
+import { fallbackTrack, trackFile, type TrackId } from '@/game/musicCatalog';
 import { CHANNELS, DEFAULT_CHANNEL, DEFAULT_MASTER, clamp01, mixGain, parseLevel, type Channel } from '@/game/volumeMix';
 
-export type Track = 'menu' | 'meadow' | 'battle';
-
-const FILES: Record<Track, string> = {
-  menu: 'audio/music/menu.ogg',
-  meadow: 'audio/music/meadow.ogg',
-  battle: 'audio/music/battle.ogg',
-};
+// Qué pista suena en cada sitio está en `musicCatalog.ts`; aquí solo se reproducen, con sus fundidos.
+export type Track = TrackId;
 
 const FADE_MS = 900;
 const STORAGE_KEY = 'coe.music';
@@ -106,19 +102,59 @@ function applyMusicVolume() {
 const elements = new Map<Track, HTMLAudioElement>();
 const fades = new Map<HTMLAudioElement, number>();
 let wanted: Track | null = null;
+/** Pistas cuyo archivo falta o no se pudo reproducir: se pide directamente la de respaldo. */
+const missing = new Set<Track>();
+/** Cuántas pistas se guardan a la vez (la que suena, la que se apaga y alguna reciente); las demás se sueltan. */
+const KEEP = 4;
 /** Los navegadores no dejan sonar nada hasta que el usuario interactúa con la página. */
 let unlocked = false;
 
 function element(track: Track): HTMLAudioElement {
   let el = elements.get(track);
   if (!el) {
-    el = new Audio(import.meta.env.BASE_URL + FILES[track]);
+    el = new Audio(import.meta.env.BASE_URL + trackFile(track));
     el.loop = true;
     el.preload = 'auto';
     el.volume = 0;
+    // Si el archivo falta (o se sustituye por uno roto), suena la pista de siempre más parecida y no se vuelve a pedir.
+    // (Soltar una pista también dispara «error» por quedarse sin `src`: solo cuenta mientras el elemento siga en uso.)
+    el.addEventListener('error', () => {
+      if (elements.get(track) === el) onMissing(track);
+    });
     elements.set(track, el);
   }
   return el;
+}
+
+/** Suelta una pista: deja de descargarla y libera su memoria. */
+function release(track: Track) {
+  const el = elements.get(track);
+  if (!el) return;
+  const fade = fades.get(el);
+  if (fade) cancelAnimationFrame(fade);
+  fades.delete(el);
+  el.pause();
+  el.removeAttribute('src');
+  el.load();
+  elements.delete(track);
+}
+
+function onMissing(track: Track) {
+  missing.add(track);
+  release(track);
+  if (wanted === track) {
+    wanted = fallbackTrack(track);
+    if (wanted === track) wanted = null; // ni la de siempre se puede reproducir: silencio
+    sync();
+  }
+}
+
+/** Tras cambiar de pista se sueltan las más antiguas que no suenan (Map conserva el orden de creación). */
+function trim() {
+  for (const [track, el] of elements) {
+    if (elements.size <= KEEP) break;
+    if (track !== wanted && el.paused && !fades.has(el)) release(track);
+  }
 }
 
 function fadeTo(el: HTMLAudioElement, target: number, then?: () => void) {
@@ -151,8 +187,10 @@ function sync() {
   if (el.paused) {
     el.play().then(
       () => fadeTo(el, musicGain()),
-      () => {
-        unlocked = false; // el navegador aún no lo permite: se reintenta en la siguiente interacción
+      (e: unknown) => {
+        // Solo el bloqueo de reproducción automática pide esperar a la siguiente interacción; un archivo que falta
+        // (NotSupportedError) lo gestiona el evento «error» del elemento, que pasa a la pista de respaldo.
+        if ((e as DOMException | undefined)?.name === 'NotAllowedError') unlocked = false;
       },
     );
   } else {
@@ -161,11 +199,19 @@ function sync() {
 }
 
 /** Pide que suene esta pista (con fundido si había otra). */
-export function playTrack(track: Track) {
+export function playTrack(requested: Track) {
+  const track = missing.has(requested) ? fallbackTrack(requested) : requested;
   if (wanted === track) return;
   wanted = track;
+  // Se coloca al final del orden de uso (Map conserva el de inserción) para que `trim` suelte antes las más viejas.
+  const previous = elements.get(track);
+  if (previous) {
+    elements.delete(track);
+    elements.set(track, previous);
+  }
   element(track); // empieza a descargarla ya
   sync();
+  setTimeout(trim, FADE_MS + 100);
 }
 
 /** Escucha la primera interacción del jugador para poder empezar a sonar. Devuelve cómo dejar de escuchar. */

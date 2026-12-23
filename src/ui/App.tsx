@@ -24,6 +24,7 @@ import { MusicButton } from '@/ui/MusicButton';
 import { LanguageSelector } from '@/ui/LanguageSelector';
 import { useT } from '@/i18n';
 import { attachMusic, playTrack } from '@/game/music';
+import { trackFor } from '@/game/musicCatalog';
 import { startPlayTracking } from '@/game/playClock';
 import { trackPlay } from '@/data/metrics';
 
@@ -66,17 +67,18 @@ function Screens() {
   const touch = useMemo(wantsTouchControls, []);
   const setScreen = useGame((s) => s.setScreen);
   const status = useAuth((s) => s.status);
+  const zoneId = useGame((s) => s.zoneId);
+  const duelId = useGame((s) => s.duel?.id ?? null);
   const t = useT();
 
-  // Música: la de menú en portada, acceso y cuestionario; la del prado en el mundo.
+  // Música: la de menú fuera del juego; en el mundo la de la zona; en combate la del duelo o, si es normal, la de la zona.
   useEffect(() => attachMusic(), []);
   // Estadística de tiempo de juego: solo mientras se está en el mundo o en un combate con la sesión iniciada.
   const playing = status === 'ready' && (screen === 'world' || screen === 'battle');
   useEffect(() => (playing ? startPlayTracking(trackPlay) : undefined), [playing]);
   useEffect(() => {
-    const inGame = status === 'ready';
-    playTrack(inGame && screen === 'battle' ? 'battle' : inGame && screen === 'world' ? 'meadow' : 'menu');
-  }, [screen, status]);
+    playTrack(trackFor({ inGame: status === 'ready', screen, zoneId, duelId }));
+  }, [screen, status, zoneId, duelId]);
 
   useEffect(() => {
     if (status === 'ready') {

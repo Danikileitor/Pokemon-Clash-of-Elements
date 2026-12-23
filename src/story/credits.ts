@@ -58,6 +58,12 @@ export const CREDITS_SECTIONS: CreditsSection[] = [
     ],
   },
   {
+    heading: L('Música', 'Music'),
+    lines: [
+      L('Pistas de zonas, santuarios y combates: compuestas por Claude, de Anthropic, mediante síntesis por código', 'Zone, sanctuary and battle tracks: composed by Claude, from Anthropic, through code synthesis'),
+    ],
+  },
+  {
     heading: L('Datos y sonido', 'Data and sound'),
     lines: [L('Datos y gritos de los Pokémon: PokéAPI', 'Pokémon data and cries: PokéAPI')],
   },
