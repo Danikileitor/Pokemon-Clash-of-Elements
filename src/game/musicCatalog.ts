@@ -1,21 +1,22 @@
 import type { ZoneId } from '@/world/zones';
 
 /**
- * Qué suena en cada sitio. Cada pista es un archivo `public/audio/music/<id>.ogg`; sustituir una pista es sustituir su
- * archivo (mismo nombre). Las tres de siempre (`menu`, `meadow` y `battle`) siguen siendo las del hogar y las de los
- * menús; el resto son nuevas y se componen con `tools/music/compose.py`.
+ * Qué suena en cada sitio. Las pistas compuestas con `tools/music/compose.py` están en
+ * `public/audio/music/generated/<id>.ogg`; sustituir una es sustituir su archivo (mismo nombre). Las tres de siempre
+ * (`menu`, `meadow` y `battle`) siguen en `public/audio/music/`: `menu` suena en los menús y `meadow` y `battle` ya solo
+ * sirven de respaldo si falta alguna pista compuesta.
  */
 export type TrackId = string;
 
 /** Tipo de zona: da la música de andar por ella y la del combate normal. */
-export type ZoneGroup = 'home' | 'fire' | 'ice' | 'water' | 'thunder' | 'ruins';
+export type ZoneGroup = 'prado' | 'sendero' | 'aldea' | 'camino' | 'vigias' | 'fire' | 'ice' | 'water' | 'thunder' | 'ruins';
 
 export const ZONE_GROUP: Record<ZoneId, ZoneGroup> = {
-  meadow: 'home',
-  sendero: 'home',
-  aldea: 'home',
-  camino: 'home',
-  vigias: 'home',
+  meadow: 'prado',
+  sendero: 'sendero',
+  aldea: 'aldea',
+  camino: 'camino',
+  vigias: 'vigias',
   alba: 'fire',
   santuario_alba: 'fire',
   ceniza: 'fire',
@@ -33,9 +34,13 @@ export const ZONE_GROUP: Record<ZoneId, ZoneGroup> = {
   grieta: 'ruins',
 };
 
-/** Música de andar por cada tipo de zona (el hogar conserva `meadow`). */
+/** Música de andar por cada tipo de zona. */
 export const WORLD_TRACK: Record<ZoneGroup, TrackId> = {
-  home: 'meadow',
+  prado: 'world-prado',
+  sendero: 'world-sendero',
+  aldea: 'world-aldea',
+  camino: 'world-camino',
+  vigias: 'world-vigias',
   fire: 'world-fire',
   ice: 'world-ice',
   water: 'world-water',
@@ -53,9 +58,13 @@ export const SANCTUARY_TRACK: Partial<Record<ZoneId, TrackId>> = {
   santuario_rayo: 'sanctuary-rayo',
 };
 
-/** Música del combate normal (salvajes) en cada tipo de zona (el hogar conserva `battle`). */
+/** Música del combate normal (salvajes) en cada tipo de zona. */
 export const BATTLE_TRACK: Record<ZoneGroup, TrackId> = {
-  home: 'battle',
+  prado: 'battle-prado',
+  sendero: 'battle-sendero',
+  aldea: 'battle-aldea',
+  camino: 'battle-camino',
+  vigias: 'battle-vigias',
   fire: 'battle-fire',
   ice: 'battle-ice',
   water: 'battle-water',
@@ -102,12 +111,16 @@ export function fallbackTrack(id: TrackId): TrackId {
   return id.startsWith('battle-') || id.startsWith('duel-') ? 'battle' : 'meadow';
 }
 
+/** Las pistas de siempre, que no genera el compositor y viven fuera de `generated/`. */
+export const ORIGINAL_TRACKS: readonly TrackId[] = ['menu', 'meadow', 'battle'];
+
 /** Ruta del archivo de una pista, relativa a la raíz de la web. */
-export const trackFile = (id: TrackId): string => `audio/music/${id}.ogg`;
+export const trackFile = (id: TrackId): string =>
+  ORIGINAL_TRACKS.includes(id) ? `audio/music/${id}.ogg` : `audio/music/generated/${id}.ogg`;
 
 /** Todas las pistas que el juego puede pedir (para comprobar que cada una tiene su archivo). */
 export function allTracks(): TrackId[] {
-  const ids = new Set<TrackId>(['menu', 'meadow', 'battle']);
+  const ids = new Set<TrackId>(ORIGINAL_TRACKS);
   for (const t of Object.values(WORLD_TRACK)) ids.add(t);
   for (const t of Object.values(SANCTUARY_TRACK)) ids.add(t!);
   for (const t of Object.values(BATTLE_TRACK)) ids.add(t);

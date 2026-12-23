@@ -93,21 +93,22 @@ Ambos se pueden repetir sin problema (usan upsert). Primero las especies, despu�
 
 ## Música
 
-Las pistas están en `public/audio/music/` (44 archivos, unos 27 MB). Qué suena en cada sitio lo decide
+Las pistas están en `public/audio/music/` (`menu.ogg`, `meadow.ogg` y `battle.ogg`, las de siempre) y las compuestas
+con código en `public/audio/music/generated/` (51 archivos, unos 26 MB). Qué suena en cada sitio lo decide
 `src/game/musicCatalog.ts`:
 
-- **Portada, acceso y cuestionario:** `menu.ogg`. **Mundo:** la pista de la zona, por elemento (`meadow.ogg` para
-  Prado, Sendero, Aldea, Camino y Paso; `world-fire`, `world-ice`, `world-water`, `world-thunder` y `world-ruins`
-  para el resto) y, en los seis santuarios, una propia (`sanctuary-alba`, `-caldera`, `-escarcha`, `-aurora`,
-  `-tormenta`, `-rayo`).
-- **Combate normal:** `battle.ogg` en las zonas de casa y `battle-fire|ice|water|thunder|ruins` según el elemento
-  de la zona. **Duelos de la historia:** cada uno suena con su pista, `duel-<id>.ogg` (el id con guiones: 25 duelos,
-  de `duel-lumen` a `duel-trust-raikou`).
+- **Portada, acceso y cuestionario:** `menu.ogg`. **Mundo:** la pista de la zona. Las cinco de casa tienen cada una la
+  suya (`world-prado`, `-sendero`, `-aldea`, `-camino`, `-vigias`); el resto, por elemento (`world-fire`, `-ice`,
+  `-water`, `-thunder`, `-ruins`), y los seis santuarios una propia (`sanctuary-alba`, `-caldera`, `-escarcha`,
+  `-aurora`, `-tormenta`, `-rayo`).
+- **Combate normal:** `battle-prado|sendero|aldea|camino|vigias` en las zonas de casa y `battle-fire|ice|water|thunder|ruins`
+  según el elemento de la zona. **Duelos de la historia:** cada uno suena con su pista, `duel-<id>.ogg` (el id con
+  guiones: 25 duelos, de `duel-lumen` a `duel-trust-raikou`).
 - **Cambiar una pista:** basta sustituir su `.ogg` por otro con el mismo nombre. Si un archivo falta o no se puede
-  reproducir, suena la pista de siempre más parecida (`battle` para combates y duelos, `meadow` para el resto) y no se
-  vuelve a pedir. Una prueba comprueba que cada pista del catálogo tiene su archivo y que no sobra ninguno.
+  reproducir, suena `battle` (combates y duelos) o `meadow` (el resto), que ya solo sirven de respaldo, y no se vuelve a
+  pedir. Una prueba comprueba que cada pista del catálogo tiene su archivo y que no sobra ninguno.
 - **Carga:** cada pista se descarga cuando se pide y el navegador conserva solo las cuatro últimas.
-- **Compositor:** las 41 pistas nuevas salen de `tools/music/` (síntesis con Python, numpy y scipy, y ffmpeg para
+- **Compositor:** las 51 pistas de `generated/` salen de `tools/music/` (síntesis con Python, numpy y scipy, y ffmpeg para
   codificar). `python3 tools/music/compose.py [pista…]` las regenera y `python3 tools/music/verify.py` comprueba
   duración, volumen (unos −15 LUFS), picos, silencios y corte del bucle. Cada receta está en `tools/music/tracks.py`.
 
@@ -285,6 +286,7 @@ segundo, el tercero vuelve a 0.
 | 0.52.0 | Interactuables del mundo para las pruebas de los santuarios: cofres con contenido decidido por el servidor (apertura única, solo en su zona), interruptores ordenados, verjas y tramos que se abren al resolver la prueba, casillas de lava y de hielo resbaladizo, avisos «E · Abrir» y «E · Activar» y sonidos propios |
 | 0.53.0 | Mapa del mundo (botón «Mapa» o tecla M) con las zonas descubiertas y viaje rápido a los campamentos con curandera ya conocida; Esc cierra el mapa sin abrir el menú de equipo |
 | 0.54.0 | Capítulo 4 (1/2): el Risco del Alba y el Santuario del Alba, con salida oeste desde la Aldea de Ceniza, salvajes de fuego y voladores, curandera Heliana, Garra, dos cofres y la prueba de los cuatro braseros (aún sin guion ni Moltres) |
+| 0.86.0 | Música propia en las cinco zonas de casa (Prado, Sendero, Aldea, Camino y Paso): cada una tiene su música de mundo y de combate, y `meadow.ogg` y `battle.ogg` pasan a ser solo respaldo. Todas las pistas compuestas se mueven a `public/audio/music/generated/` y las rutas, el compositor, las pruebas y la documentación se ajustan |
 | 0.85.0 | Música por zona y por combate: pistas por elemento, una propia en cada santuario, variantes de combate normal por elemento y música propia en cada uno de los 25 duelos de la historia. Compuestas con código (`tools/music/`), con pista de respaldo si falta un archivo y carga bajo demanda. Al probarlo se corrigió que un archivo ausente dejaba la música muda |
 | 0.84.1 | La sombra de los Pokémon y personajes gira con la cámara: es una elipse más ancha que larga y, al orbitar, parecía rotar con el mundo; ahora siempre se ve con el lado ancho en horizontal. Prueba de `facingYaw` en `cameraOrbit.test.ts` |
 | 0.84.0 | Controles táctiles: segundo joystick a la derecha que gira la cámara (analógico, con zona muerta; un toque corto la recoloca) y los botones Hablar y Saltar encima de él; en pantallas bajas todo se reduce para no pisarse. Pruebas del giro analógico en `cameraOrbit.test.ts` |

@@ -1,4 +1,4 @@
-"""Comprobaciones técnicas de las pistas de `public/audio/music/`: duración, volumen, picos, silencios y corte del bucle.
+"""Comprobaciones técnicas de las pistas de `public/audio/music/generated/`: duración, volumen, picos, silencios y corte del bucle.
 
 `python3 tools/music/verify.py` — sale con error si alguna pista se sale de los márgenes. No juzga la calidad musical (eso hay que oírlo).
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'audio' / 'music'
+OUT = Path(__file__).resolve().parents[2] / 'public' / 'audio' / 'music' / 'generated'
 SR = 32000
 
 
@@ -56,11 +56,8 @@ def check(p: Path) -> list[str]:
     return bad
 
 
-ORIGINALES = {'menu', 'meadow', 'battle'}  # anteriores a este compositor: se muestran pero no se exigen
-
-
 def main(names: list[str]) -> int:
-    files = [OUT / f'{n}.ogg' for n in names] if names else sorted(p for p in OUT.glob('*.ogg') if p.stem not in ORIGINALES)
+    files = [OUT / f'{n}.ogg' for n in names] if names else sorted(OUT.glob('*.ogg'))
     fails = 0
     for p in files:
         if check(p): fails += 1

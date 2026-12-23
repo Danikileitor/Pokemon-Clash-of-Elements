@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@/world/zones';
 import {
-  DUEL_IDS, ZONE_GROUP, allTracks, battleTrack, duelTrack, fallbackTrack, trackFile, trackFor, worldTrack,
+  DUEL_IDS, ORIGINAL_TRACKS, ZONE_GROUP, allTracks, battleTrack, duelTrack, fallbackTrack, trackFile, trackFor, worldTrack,
 } from './musicCatalog';
 
 const MUSIC_DIR = 'public/audio/music';
+const GENERATED_DIR = 'public/audio/music/generated';
 const sql = readdirSync('supabase/migrations').sort().map((f) => readFileSync(join('supabase/migrations', f), 'utf8')).join('\n');
 const serverDuels = [...sql.matchAll(/insert into public\.duels[^;]*;/g)]
   .flatMap((b) => [...b[0].matchAll(/\('([a-z0-9_]+)',\s*'\[/g)])
@@ -36,16 +37,33 @@ describe('catálogo de música', () => {
     const sanct = ['santuario_alba', 'caldera', 'cumbre_escarcha', 'santuario_aurora', 'cumbre_tormenta', 'santuario_rayo'] as const;
     const tracks = sanct.map((z) => worldTrack(z));
     expect(new Set(tracks).size).toBe(sanct.length);
-    expect(worldTrack('meadow')).toBe('meadow');
+    expect(worldTrack('meadow')).toBe('world-prado');
+  });
+
+  it('cada zona de casa tiene su música de mundo y de combate, distinta de las demás', () => {
+    const home = ['meadow', 'sendero', 'aldea', 'camino', 'vigias'] as const;
+    const world = home.map((z) => worldTrack(z));
+    const battle = home.map((z) => battleTrack(z, null));
+    expect(new Set(world).size).toBe(home.length);
+    expect(new Set(battle).size).toBe(home.length);
+    for (const t of [...world, ...battle]) expect(ORIGINAL_TRACKS.includes(t), `${t} es una de las de siempre`).toBe(false);
+  });
+
+  it('las pistas de siempre viven fuera de generated y el resto dentro', () => {
+    expect(trackFile('menu')).toBe('audio/music/menu.ogg');
+    expect(trackFile('meadow')).toBe('audio/music/meadow.ogg');
+    expect(trackFile('battle')).toBe('audio/music/battle.ogg');
+    expect(trackFile('world-fire')).toBe('audio/music/generated/world-fire.ogg');
+    expect(trackFile('duel-trust-raikou')).toBe('audio/music/generated/duel-trust-raikou.ogg');
   });
 
   it('trackFor elige según pantalla, zona y duelo', () => {
     const base = { inGame: true, screen: 'world', zoneId: 'meadow' as const, duelId: null };
     expect(trackFor({ ...base, inGame: false })).toBe('menu');
     expect(trackFor({ ...base, screen: 'title' })).toBe('menu');
-    expect(trackFor(base)).toBe('meadow');
+    expect(trackFor(base)).toBe('world-prado');
     expect(trackFor({ ...base, zoneId: 'caldera' })).toBe('sanctuary-caldera');
-    expect(trackFor({ ...base, screen: 'battle' })).toBe('battle');
+    expect(trackFor({ ...base, screen: 'battle' })).toBe('battle-prado');
     expect(trackFor({ ...base, screen: 'battle', zoneId: 'trueno' })).toBe('battle-thunder');
     expect(trackFor({ ...base, screen: 'battle', zoneId: 'trueno', duelId: 'zapdos' })).toBe('duel-zapdos');
     expect(trackFor({ ...base, screen: 'battle', duelId: 'choque_fuego' })).toBe('duel-choque-fuego');
@@ -72,6 +90,13 @@ describe('archivos de música', () => {
 
   it('no hay .ogg sin usar', () => {
     const used = new Set(allTracks().map((t) => `${t}.ogg`));
-    for (const f of readdirSync(MUSIC_DIR)) expect(used.has(f), `${f} no está en el catálogo`).toBe(true);
+    for (const f of readdirSync(GENERATED_DIR)) expect(used.has(f), `generated/${f} no está en el catálogo`).toBe(true);
+    for (const f of readdirSync(MUSIC_DIR).filter((x) => x.endsWith('.ogg'))) {
+      expect(ORIGINAL_TRACKS.includes(f.replace('.ogg', '')), `${f} suelto fuera de generated`).toBe(true);
+    }
+  });
+
+  it('las de siempre siguen ahí como respaldo', () => {
+    for (const t of ORIGINAL_TRACKS) expect(existsSync(join(MUSIC_DIR, `${t}.ogg`)), t).toBe(true);
   });
 });

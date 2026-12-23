@@ -1,6 +1,6 @@
 """Compone la música del juego: `python3 tools/music/compose.py [pista ...]` (sin argumentos, todas).
 
-Escribe `public/audio/music/<pista>.ogg`. Las recetas están en `tracks.py`.
+Escribe `public/audio/music/generated/<pista>.ogg`. Las recetas están en `tracks.py`.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 from render import encode, render, write_wav
 from tracks import TRACKS
 
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'audio' / 'music'
+OUT = Path(__file__).resolve().parents[2] / 'public' / 'audio' / 'music' / 'generated'
 
 
 def main(names: list[str]) -> None:

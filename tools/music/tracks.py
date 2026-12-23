@@ -1,4 +1,4 @@
-"""Recetas de las pistas del juego (una por archivo de `public/audio/music/`, salvo menu, meadow y battle, que son anteriores).
+"""Recetas de las pistas del juego (una por archivo de `public/audio/music/generated/`; `menu`, `meadow` y `battle` son anteriores y están en `public/audio/music/`).
 
 Cada receta fija tonalidad, modo, tempo, instrumentos, percusión y forma (secciones de 4 compases que se repiten dos veces, con una
 intensidad de 0 a 3). La melodía sale de la semilla (el nombre de la pista) con reglas de armonía; no hay dos pistas con la misma.
@@ -27,6 +27,28 @@ def form(progs: dict[str, str], spec: str, **kw) -> list[dict]:
 
 
 T: dict[str, dict] = {}
+
+# ================================================================================ ACTO I: las cinco zonas de casa
+T['world-prado'] = dict(root='C3', mode='major', bpm=104, lead='flute', arp='harp', arp_pat='updown', arp_rate=2, bass='bass_tri', bass_pat='walk', pad='strings', drums='light',
+    reverb=.3, sections=form({'A': 'I V vi IV', 'B': 'I IV V I', 'C': 'vi IV I V'}, 'A1 B2 C2^x A2x'))
+T['battle-prado'] = dict(root='D3', mode='major', bpm=148, lead='pulse25', harm='pulse50', arp='pluck12', arp_pat='broken', arp_rate=1, bass='bass_pulse', bass_pat='walk', drums='rock',
+    reverb=.12, sections=form({'A': 'I V vi IV', 'B': 'vi IV I V', 'C': 'IV V I I'}, 'A2 B2 C3^ A3'))
+T['world-sendero'] = dict(root='A2', mode='dorian', bpm=92, lead='flute', arp='pluck', arp_pat='broken', arp_rate=2, bass='bass_tri', bass_pat='half', pad='choir', drums='half',
+    delay=.35, reverb=.35, rt=2.0, sections=form({'A': 'i IV i bVII', 'B': 'i bVII bVI bVII', 'C': 'IV bVII i i'}, 'A1 B2 C2^x A2x'))
+T['battle-sendero'] = dict(root='E3', mode='dorian', bpm=152, lead='saw', harm='pulse25', arp='pluck12', arp_pat='broken', arp_rate=1, bass='bass_pulse', bass_pat='gallop', drums='drive',
+    reverb=.12, sections=form({'A': 'i IV i bVII', 'B': 'i ii bVII IV', 'C': 'bVII IV i V'}, 'A2 B2 C3^ A3'))
+T['world-aldea'] = dict(root='G3', mode='major', bpm=96, lead='organ', arp='pluck', arp_pat='broken', arp_rate=2, bass='bass_tri', bass_pat='walk', pad='strings', drums='half',
+    reverb=.3, vib=.006, sections=form({'A': 'I IV V I', 'B': 'vi IV I V', 'C': 'I iii IV V'}, 'A1 B2 C2^x A2x'))
+T['battle-aldea'] = dict(root='E3', mode='minor', bpm=140, lead='brass', harm='pulse50', arp='pluck12', arp_pat='broken', arp_rate=2, bass='bass_saw', bass_pat='octave', drums='rock',
+    reverb=.2, sections=form({'A': 'i bVI bIII bVII', 'B': 'i iv V i', 'C': 'bVI bVII i V'}, 'A2 B2 C3^ A3'))
+T['world-camino'] = dict(root='G3', mode='dorian', bpm=88, lead='flute', arp='bell', arp_pat='wide', arp_rate=4, bass='bass_sub', bass_pat='half', pad='glass', drums='light',
+    reverb=.45, rt=2.4, delay=.4, sections=form({'A': 'i IV i bVII', 'B': 'bVI bVII i i', 'C': 'iv bVII i V'}, 'A1s B1 C2^x A2x'))
+T['battle-camino'] = dict(root='F3', mode='dorian', bpm=150, lead='glass', harm='pulse12', arp='bell', arp_pat='broken', arp_rate=2, bass='bass_pulse', bass_pat='root8', drums='rock',
+    reverb=.3, rt=1.8, sections=form({'A': 'i IV i bVII', 'B': 'i ii bVII IV', 'C': 'bVI bVII i V'}, 'A2 B2 C3^ A3'))
+T['world-vigias'] = dict(root='D3', mode='mixolydian', bpm=90, lead='brass', arp='harp', arp_pat='updown', arp_rate=4, bass='bass_sub', bass_pat='half', pad='strings', drums='light',
+    reverb=.4, rt=2.4, vib=.008, sections=form({'A': 'I bVII IV I', 'B': 'I IV V I', 'C': 'vi IV I V'}, 'A1s B1 C2^x A2x'))
+T['battle-vigias'] = dict(root='C3', mode='mixolydian', bpm=156, lead='brass', harm='saw', arp='pulse12', arp_pat='up', arp_rate=1, bass='bass_saw', bass_pat='gallop', pad='organ', drums='march',
+    reverb=.25, rt=1.8, sections=form({'A': 'I bVII IV I', 'B': 'vi IV I V', 'C': 'IV bVII I V'}, 'A2 B3 C3^ A3'))
 
 # ============================================================================================ MUNDO (por elemento)
 T['world-fire'] = dict(root='D3', mode='phrygian', bpm=100, lead='flute', arp='pluck', arp_pat='broken', bass='bass_tri', bass_pat='walk', pad='strings', drums='half',
