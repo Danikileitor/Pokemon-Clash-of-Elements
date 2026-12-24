@@ -13,15 +13,61 @@ Proyecto de fans, gratuito y sin ánimo de lucro. Sprites y retratos de [PMDColl
 - Supabase como base de datos
 - Netlify (hosting + Functions)
 
+## Puesta en marcha (primera vez)
+
+Para montar tu propia copia del juego, crea un proyecto en [Supabase](https://supabase.com) y ejecuta un solo comando:
+
+```bash
+npm install
+npm run setup
+```
+
+El asistente hace, en orden, todo lo que hace falta y **se puede repetir sin problema** (continúa por donde se quedó):
+
+1. Comprueba el entorno (Node.js 22 o superior, dependencias y acceso a PokéAPI).
+2. Te pide las claves de Supabase y las guarda en `.env.local` (archivo ignorado por git, con permisos solo para ti).
+3. Comprueba que las claves funcionan.
+4. Aplica las migraciones del esquema.
+5. Carga desde PokéAPI las especies, los movimientos, los nombres en español e inglés, los efectos, las habilidades y las evoluciones (unos minutos).
+6. Aplica el resto de migraciones: historia, zonas, duelos, tiendas, cofres y reglas del servidor.
+7. Opcionalmente hace administradora a una cuenta, y al final verifica los datos con una tabla de comprobación.
+
+Lo que necesitas de Supabase (panel del proyecto → *Connect* y *Settings → API keys*):
+
+| Variable | Dónde va | Para qué |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | navegador | dirección del proyecto |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | navegador | clave publicable (`sb_publishable_…`) |
+| `SUPABASE_SECRET_KEY` | solo tu ordenador | clave secreta (`sb_secret_…`) para cargar los datos; **nunca** al cliente, a Netlify ni al repositorio |
+| `SUPABASE_DB_URL` | solo tu ordenador | cadena de conexión *Session pooler* (`postgresql://…`) para aplicar las migraciones |
+
+Opciones útiles (`npm run setup -- --help` las lista todas):
+
+```bash
+npm run setup -- --yes                      # sin preguntas, con las variables ya definidas en el entorno o en .env.local
+npm run setup -- --dry-run                  # solo comprueba y cuenta lo que haría
+npm run setup -- --only seeds               # solo recarga los datos de PokéAPI (grupo: species, moves, names, effects, abilities, evolutions)
+npm run setup -- --skip seeds --only schema # combina pasos; siempre se ejecutan en su orden
+npm run setup -- --admin MiUsuario          # hace administradora a una cuenta ya registrada en la web
+npm run setup -- --force                    # vuelve a cargar datos aunque ya estén
+npm run setup -- --baseline                 # marca las migraciones como aplicadas sin ejecutarlas
+```
+
+**Por qué las migraciones van en dos tandas.** Los duelos de la historia comprueban que sus especies, movimientos y habilidades existen, así que no se pueden aplicar sobre una base vacía: primero va el esquema (migraciones anteriores a `20261215020000`), después los datos de PokéAPI y por último la historia. El asistente lo hace solo; si prefieres la CLI de Supabase, aplica las migraciones en esas mismas tandas.
+
+**Si tu base de datos ya tenía el juego** (creada antes con la CLI o con el panel) y el asistente dice que el esquema existe pero no hay migraciones registradas, ejecuta una vez `npm run setup -- --baseline`: anota todas como aplicadas sin tocarlas. El registro usa la misma tabla que la CLI de Supabase (`supabase_migrations.schema_migrations`).
+
+**Lo que el asistente no puede hacer por ti**, y te recuerda al terminar: añadir las direcciones de tu web en *Authentication → URL Configuration* de Supabase, activar el proveedor de Google si lo quieres, poner en Netlify las variables `VITE_*` (**sin** la clave secreta), y alojar o apuntar los sprites (véase *Sprites*).
+
 ## Desarrollo
 
 ```bash
 npm install
-cp .env.example .env.local   # rellena las claves de Supabase
+cp .env.example .env.local   # rellena las claves de Supabase (o usa `npm run setup`, que lo hace por ti)
 npm run dev
 ```
 
-Otros comandos: `npm run build`, `npm run preview`, `npm run typecheck`, `npm test` (pruebas automáticas) y `npm run test:watch`.
+Otros comandos: `npm run setup` (puesta en marcha), `npm run build`, `npm run preview`, `npm run typecheck`, `npm test` (pruebas automáticas) y `npm run test:watch`.
 
 ### Pruebas automáticas
 
@@ -89,7 +135,7 @@ SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:species   # 1025 especies
 SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:moves     # movimientos y qué aprende cada especie por nivel
 ```
 
-Ambos se pueden repetir sin problema (usan upsert). Primero las especies, después los movimientos.
+Ambos se pueden repetir sin problema (usan upsert). Primero las especies, después los movimientos. Si montas el juego desde cero, `npm run setup` ejecuta todos los scripts de carga en el orden correcto (véase *Puesta en marcha*).
 
 ## Música
 
@@ -286,6 +332,7 @@ segundo, el tercero vuelve a 0.
 | 0.52.0 | Interactuables del mundo para las pruebas de los santuarios: cofres con contenido decidido por el servidor (apertura única, solo en su zona), interruptores ordenados, verjas y tramos que se abren al resolver la prueba, casillas de lava y de hielo resbaladizo, avisos «E · Abrir» y «E · Activar» y sonidos propios |
 | 0.53.0 | Mapa del mundo (botón «Mapa» o tecla M) con las zonas descubiertas y viaje rápido a los campamentos con curandera ya conocida; Esc cierra el mapa sin abrir el menú de equipo |
 | 0.54.0 | Capítulo 4 (1/2): el Risco del Alba y el Santuario del Alba, con salida oeste desde la Aldea de Ceniza, salvajes de fuego y voladores, curandera Heliana, Garra, dos cofres y la prueba de los cuatro braseros (aún sin guion ni Moltres) |
+| 0.87.0 | Script de puesta en marcha `npm run setup`: un asistente (o `--yes` sin preguntas) que comprueba el entorno, guarda las claves en `.env.local`, aplica las migraciones en dos tandas con los seeds de PokéAPI en medio, ejecuta los seis seeds en orden saltándose los ya hechos, hace administradora a una cuenta (`--admin`) y verifica los datos. La prueba de repetición sobre una base vacía (PGlite) encontró que la migración `20261221030000_metrics_hooks.sql` tenía 13 funciones sin `;` final; corregido (tu base de datos ya estaba bien). Pruebas en `scripts/setup.test.mjs` |
 | 0.86.0 | Música propia en las cinco zonas de casa (Prado, Sendero, Aldea, Camino y Paso): cada una tiene su música de mundo y de combate, y `meadow.ogg` y `battle.ogg` pasan a ser solo respaldo. Todas las pistas compuestas se mueven a `public/audio/music/generated/` y las rutas, el compositor, las pruebas y la documentación se ajustan |
 | 0.85.0 | Música por zona y por combate: pistas por elemento, una propia en cada santuario, variantes de combate normal por elemento y música propia en cada uno de los 25 duelos de la historia. Compuestas con código (`tools/music/`), con pista de respaldo si falta un archivo y carga bajo demanda. Al probarlo se corrigió que un archivo ausente dejaba la música muda |
 | 0.84.1 | La sombra de los Pokémon y personajes gira con la cámara: es una elipse más ancha que larga y, al orbitar, parecía rotar con el mundo; ahora siempre se ve con el lado ancho en horizontal. Prueba de `facingYaw` en `cameraOrbit.test.ts` |

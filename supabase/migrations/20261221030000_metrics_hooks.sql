@@ -190,7 +190,7 @@ begin
   return jsonb_build_object('outcome', p_outcome, 'rewarded', rewards, 'money_earned', case when rewards then earned else 0 end,
     'money', s.money, 'members', members, 'loot', loot, 'offers', new_offers);
 end;
-$function$
+$function$;
 
 
 create or replace function public.create_game(p_starter integer)
@@ -215,7 +215,7 @@ begin
   perform public.bump_metric(uid, 'saves_created', 1);
   return jsonb_build_object('id', sid, 'zone_id', 'meadow');
 end;
-$function$
+$function$;
 
 
 create or replace function public.evolve_member(p_member uuid, p_to integer, p_item text DEFAULT NULL::text)
@@ -259,7 +259,7 @@ begin
   perform public.bump_metric(auth.uid(), 'evolutions', 1);
   return jsonb_build_object('species_id', p_to, 'hp', new_hp, 'items', items);
 end;
-$function$
+$function$;
 
 
 create or replace function public.heal_party(p_save uuid)
@@ -280,7 +280,7 @@ begin
   if n > 0 then perform public.bump_metric(auth.uid(), 'heals', 1); end if;
   return n;
 end;
-$function$
+$function$;
 
 
 create or replace function public.open_chest(p_save uuid, p_chest text)
@@ -307,7 +307,7 @@ begin
   perform public.bump_metric(auth.uid(), 'chests_opened', 1);
   return c.items;
 end;
-$function$
+$function$;
 
 
 create or replace function public.recruit_from_ticket(p_ticket uuid, p_offer integer, p_release uuid DEFAULT NULL::uuid)
@@ -368,7 +368,7 @@ begin
   perform public.bump_metric(auth.uid(), 'recruited', 1);
   return jsonb_build_object('id', new_id, 'slot', free_slot);
 end;
-$function$
+$function$;
 
 
 create or replace function public.release_party_member(p_member uuid)
@@ -393,7 +393,7 @@ begin
   update public.party_members set slot = slot - 1 where save_id = m.save_id and slot > m.slot;
   perform public.bump_metric(auth.uid(), 'released', 1);
 end;
-$function$
+$function$;
 
 
 create or replace function public.set_story_flag(p_save uuid, p_flag text)
@@ -423,7 +423,7 @@ begin
   end if;
   return flags;
 end;
-$function$
+$function$;
 
 
 create or replace function public.set_zone(p_save uuid, p_zone text)
@@ -448,7 +448,7 @@ begin
   update public.saves set zone_id = p_zone where id = p_save;
   if old_zone is distinct from p_zone then perform public.bump_metric(auth.uid(), 'zones_visited', 1); end if;
 end;
-$function$
+$function$;
 
 
 create or replace function public.shop_buy(p_save uuid, p_item text, p_qty integer DEFAULT 1)
@@ -474,7 +474,7 @@ begin
   perform public.bump_metric(auth.uid(), 'shards_spent', cost);
   return jsonb_build_object('money', m, 'items', jsonb_build_object(p_item, public.bag_add(p_save, p_item, p_qty)));
 end;
-$function$
+$function$;
 
 
 create or replace function public.shop_craft(p_save uuid, p_recipe text)
@@ -504,7 +504,7 @@ begin
   perform public.bump_metric(auth.uid(), 'items_crafted', r.qty);
   return jsonb_build_object('money', m, 'items', items);
 end;
-$function$
+$function$;
 
 
 create or replace function public.shop_sell(p_save uuid, p_item text, p_qty integer DEFAULT 1)
@@ -528,7 +528,7 @@ begin
   perform public.bump_metric(auth.uid(), 'shards_earned', price * p_qty);
   return jsonb_build_object('money', m, 'items', jsonb_build_object(p_item, public.bag_add(p_save, p_item, -p_qty)));
 end;
-$function$
+$function$;
 
 
 create or replace function public.use_item(p_member uuid, p_item text)
@@ -567,4 +567,4 @@ begin
   perform public.bump_metric(auth.uid(), 'items_used', 1);
   return jsonb_build_object('hp', new_hp, 'status', new_status, 'quantity', public.bag_add(m.save_id, p_item, -1));
 end;
-$function$
+$function$;
