@@ -62,7 +62,18 @@ type V3 = [number, number, number];
  * `skip` (opcional) deja sin dibujar esas casillas y `ground={false}` quita el suelo plano de fondo: los usa el dibujo
  * mejorado para lo que ya pinta con modelos y con su propio terreno.
  */
-export function WorldMapClassic({ map, skip, ground = true }: { map: WorldMapData; skip?: ReadonlySet<Tile>; ground?: boolean }) {
+export function WorldMapClassic({
+  map,
+  skip,
+  skipAt,
+  ground = true,
+}: {
+  map: WorldMapData;
+  skip?: ReadonlySet<Tile>;
+  /** Casillas concretas (`"tx,tz"`) que tampoco se dibujan. */
+  skipAt?: ReadonlySet<string>;
+  ground?: boolean;
+}) {
   const palette = usePalette();
 
   const pieces = useMemo(() => {
@@ -84,7 +95,7 @@ export function WorldMapClassic({ map, skip, ground = true }: { map: WorldMapDat
 
     map.tiles.forEach((row, tz) =>
       row.forEach((tile, tx) => {
-        if (skip?.has(tile)) return;
+        if (skip?.has(tile) || skipAt?.has(`${tx},${tz}`)) return;
         const { x, z } = tileToWorld(map, tx, tz);
         const edge = tx === 0 || tz === 0 || tx === map.width - 1 || tz === map.height - 1;
         // Variación determinista para que bosques y flores no parezcan en rejilla.
@@ -167,7 +178,7 @@ export function WorldMapClassic({ map, skip, ground = true }: { map: WorldMapDat
       }),
     );
     return out;
-  }, [map, palette, skip, ground]);
+  }, [map, palette, skip, skipAt, ground]);
 
   return <>{pieces}</>;
 }

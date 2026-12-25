@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_IDS } from '@/engine/models/catalog';
-import { MODELLED_TILES, groupByPiece, instanceMatrices, placeScenery, placementMatrix, tileNoise, treeStyle } from '@/engine/models/placements';
+import { HOUSE_SIZE, MODELLED_TILES, groupByPiece, instanceMatrices, placeAll, placeBuildings, placeDecor, placeScenery, placementMatrix, tileNoise, treeStyle } from '@/engine/models/placements';
 import { ZONES } from '@/world/zones';
 import { parseMap, tileToWorld, type WorldMapData } from '@/world/map';
 
@@ -109,5 +109,88 @@ describe('groupByPiece e instanceMatrices', () => {
     expect(buf).toBeInstanceOf(Float32Array);
     expect(buf.length).toBe(placed.length * 16);
     expect(buf[12]).toBeCloseTo(placed[0].x, 5);
+  });
+});
+
+describe('placeBuildings', () => {
+  const village = parseMap('aldea', ['...........', '.WWWW......', '.WWWW..WWWW', '.WWWW..WWWW', '.......WWWW', '...........']);
+
+  it('una casa por cada rectángulo de 4×3, centrada en él y de cara al sur', () => {
+    const { placements, covered } = placeBuildings(village);
+    expect(placements).toHaveLength(2);
+    expect(covered.size).toBe(2 * HOUSE_SIZE.w * HOUSE_SIZE.h);
+    const first = placements[0];
+    const a = tileToWorld(village, 1, 1);
+    const b = tileToWorld(village, 4, 3);
+    expect(first.x).toBeCloseTo((a.x + b.x) / 2, 9);
+    expect(first.z).toBeCloseTo((a.z + b.z) / 2, 9);
+    expect(first.rotY).toBe(0);
+  });
+
+  it('solo cubre casillas de casa; los rectángulos de otro tamaño se quedan para el dibujo clásico', () => {
+    const odd = parseMap('raro', ['......', '.WW...', '.WW...', '......']);
+    const { placements, covered } = placeBuildings(odd);
+    expect(placements).toEqual([]);
+    expect(covered.size).toBe(0);
+    for (const k of placeBuildings(village).covered) {
+      const [tx, tz] = k.split(',').map(Number);
+      expect(village.tiles[tz][tx]).toBe('wall');
+    }
+  });
+
+  it('casa de madera y yeso en general y de piedra donde hay suelo de piedra', () => {
+    expect(placeBuildings(village).placements.every((p) => p.piece === 'house-a')).toBe(true);
+    const stony = parseMap('vigias', ['=======', '=WWWW==', '=WWWW==', '=WWWW==', '=======']);
+    expect(placeBuildings(stony).placements.map((p) => p.piece)).toEqual(['house-b']);
+  });
+
+  it('en los 20 mapas todas las casillas de casa quedan cubiertas por una casa', () => {
+    for (const [id, map] of maps) {
+      let walls = 0;
+      map.tiles.forEach((row) => row.forEach((t) => (t === 'wall' ? walls++ : 0)));
+      expect(placeBuildings(map).covered.size, `${id}: casas sin modelo`).toBe(walls);
+    }
+  });
+});
+
+describe('placeDecor', () => {
+  it('solo sobre hierba, lejos del borde, y de forma determinista', () => {
+    for (const [id, map] of maps) {
+      const a = placeDecor(map);
+      expect(a).toEqual(placeDecor(map));
+      for (const p of a) {
+        expect(['tuft-a', 'flowers-a'], id).toContain(p.piece);
+        const o = tileToWorld(map, 0, 0);
+        const tx = Math.round(p.x - o.x);
+        const tz = Math.round(p.z - o.z);
+        expect(map.tiles[tz][tx], `${id}: adorno fuera de la hierba`).toBe('grass');
+        expect(tx > 0 && tz > 0 && tx < map.width - 1 && tz < map.height - 1).toBe(true);
+      }
+    }
+  });
+
+  it('es un adorno ligero: menos de una pieza por cada cuatro casillas de hierba', () => {
+    for (const [id, map] of maps) {
+      let grass = 0;
+      map.tiles.forEach((row) => row.forEach((t) => (t === 'grass' ? grass++ : 0)));
+      expect(placeDecor(map).length, id).toBeLessThanOrEqual(Math.ceil(grass / 4));
+    }
+  });
+});
+
+describe('placeAll', () => {
+  it('reúne escenario, casas y adornos, y solo usa piezas del catálogo', () => {
+    for (const [id, map] of maps) {
+      const { placements, coveredAt } = placeAll(map);
+      expect(placements.length, id).toBe(placeScenery(map).length + placeBuildings(map).placements.length + placeDecor(map).length);
+      expect(coveredAt.size).toBe(placeBuildings(map).covered.size);
+      for (const p of placements) expect(PIECE_IDS).toContain(p.piece);
+    }
+  });
+
+  it('todos los tipos de casilla con modelo propio tienen su pieza', () => {
+    const tiles = parseMap('todo', ['.:#o*', 'WTF^.']);
+    const pieces = new Set(placeScenery(tiles).map((p) => p.piece));
+    for (const piece of ['tree-round-a', 'rock-a', 'flowers-a', 'tower-a', 'banner-a', 'brazier-a']) expect(pieces.has(piece as never), piece).toBe(true);
   });
 });

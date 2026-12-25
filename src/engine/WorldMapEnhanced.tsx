@@ -3,7 +3,7 @@ import { useApp } from '@playcanvas/react/hooks';
 import { BUFFER_STATIC, Entity, GraphNode, Mesh, MeshInstance, StandardMaterial, VertexBuffer, VertexFormat } from 'playcanvas';
 import type { WorldMapData } from '@/world/map';
 import { WorldMapClassic } from '@/engine/WorldMapClassic';
-import { MODELLED_TILES, groupByPiece, instanceMatrices, placeScenery } from '@/engine/models/placements';
+import { MODELLED_TILES, groupByPiece, instanceMatrices, placeAll } from '@/engine/models/placements';
 import { loadPiece, markModelsReady } from '@/engine/models/loader';
 import { TERRAIN_TILES, buildTerrain } from '@/engine/models/terrain';
 import { useGraphics } from '@/game/graphics';
@@ -12,9 +12,9 @@ import { useGraphics } from '@/game/graphics';
  * Decorado con modelos 3D dibujado por instancias: cada pieza (y cada material suyo) es una sola llamada de dibujo para
  * todo el mapa. La entidad vive en el origen y las matrices de las instancias llevan ya la posición en el mundo.
  */
-function InstancedScenery({ map }: { map: WorldMapData }) {
+function InstancedScenery({ placements }: { placements: ReturnType<typeof placeAll>['placements'] }) {
   const app = useApp();
-  const groups = useMemo(() => groupByPiece(placeScenery(map)), [map]);
+  const groups = useMemo(() => groupByPiece(placements), [placements]);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,11 +94,12 @@ function GroundTerrain({ map }: { map: WorldMapData }) {
 
 /** Terreno y decorado con modelos 3D: lo que aún no tiene modelo se sigue dibujando con el dibujo clásico. */
 export function WorldMapEnhanced({ map }: { map: WorldMapData }) {
+  const { placements, coveredAt } = useMemo(() => placeAll(map), [map]);
   return (
     <>
       <GroundTerrain map={map} />
-      <WorldMapClassic map={map} skip={SKIP} ground={false} />
-      <InstancedScenery map={map} />
+      <WorldMapClassic map={map} skip={SKIP} skipAt={coveredAt} ground={false} />
+      <InstancedScenery placements={placements} />
     </>
   );
 }

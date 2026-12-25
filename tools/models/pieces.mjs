@@ -1,5 +1,5 @@
 import { hex, mix, shade } from './lib/color.mjs';
-import { cone, cylinder, place, sphere, wobble } from './lib/geometry.mjs';
+import { box, cone, cylinder, place, roof, sphere, wobble } from './lib/geometry.mjs';
 import { Piece } from './lib/build.mjs';
 
 /**
@@ -19,7 +19,59 @@ export const PALETTE = {
   rock: hex('#8d8f96'),
   rockDark: hex('#6e7078'),
   moss: hex('#6f9a55'),
+  plaster: hex('#dcc9a6'),
+  timber: hex('#5a3d28'),
+  foundation: hex('#8a8478'),
+  tile: hex('#8f3d33'),
+  glass: hex('#86b6d8'),
+  stoneWall: hex('#9a9cab'),
+  slate: hex('#4f5d80'),
+  tower: hex('#6f7384'),
+  towerDark: hex('#4d5163'),
+  pole: hex('#5a4636'),
+  banner: hex('#2f6fd0'),
+  gold: hex('#e0b64a'),
+  brazier: hex('#4a4650'),
+  flameA: hex('#ff8a2b'),
+  flameB: hex('#ffd27a'),
+  stem: hex('#4a8a3e'),
+  petalYellow: hex('#f4d03f'),
+  petalPink: hex('#e8618c'),
+  petalWhite: hex('#f3f0e6'),
+  petalBlue: hex('#7a9ae0'),
 };
+
+/**
+ * Casa de 4×3 casillas (la huella de las `W` del mapa), con la puerta hacia +Z. Cuerpo con zócalo, vigas, tejado a dos
+ * aguas, chimenea, puerta con escalón y ventanas en las cuatro fachadas. `style` cambia materiales y colores.
+ */
+function house(name, style) {
+  const p = new Piece(name);
+  const W = 3.62, D = 2.62, H = 1.1, BASE = 0.16;
+  p.add(place(box(W + 0.22, BASE, D + 0.22), { at: [0, 0, 0] }), style.foundation);
+  p.add(place(box(W, H, D), { at: [0, BASE, 0] }), style.wall);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(place(box(0.14, H, 0.14), { at: [sx * (W / 2 - 0.02), BASE, sz * (D / 2 - 0.02)] }), style.timber);
+  p.add(place(box(W + 0.06, 0.1, D + 0.06), { at: [0, BASE + H - 0.08, 0] }), style.timber);
+  const zf = D / 2;
+  p.add(place(box(0.74, 0.96, 0.05), { at: [0, BASE, zf + 0.005] }), style.timber);
+  p.add(place(box(0.6, 0.86, 0.07), { at: [0, BASE, zf + 0.012] }), style.door);
+  p.add(place(box(0.05, 0.06, 0.08), { at: [0.2, BASE + 0.42, zf + 0.05] }), PALETTE.gold);
+  p.add(place(box(0.95, 0.07, 0.3), { at: [0, 0, zf + 0.12] }), style.foundation);
+  const win = (x, z, rotY) => {
+    p.add(place(box(0.5, 0.46, 0.05), { at: [x, BASE + 0.4, z], rot: [0, rotY, 0] }), style.timber);
+    p.add(place(box(0.38, 0.34, 0.07), { at: [x, BASE + 0.46, z], rot: [0, rotY, 0] }), PALETTE.glass);
+  };
+  win(-1.15, zf, 0);
+  win(1.15, zf, 0);
+  win(0, -zf, 0);
+  win(-W / 2 - 0.005, 0, 90);
+  win(W / 2 + 0.005, 0, 90);
+  p.add(place(roof(W + 0.5, 0.98, D + 0.5), { at: [0, BASE + H, 0] }), style.roof, { top: shade(style.roof, 1.35) });
+  p.add(place(box(W + 0.54, 0.07, 0.1), { at: [0, BASE + H + 0.98, 0] }), style.timber);
+  p.add(place(box(0.34, 0.74, 0.34), { at: [W / 4, BASE + H + 0.35, -D / 5] }), style.chimney);
+  p.add(place(box(0.42, 0.07, 0.42), { at: [W / 4, BASE + H + 1.07, -D / 5] }), style.foundation);
+  return p;
+}
 
 export const PIECE_BUILDERS = {
   /** Árbol de copa redonda: tronco y tres masas de hojas apiladas. */
@@ -67,6 +119,84 @@ export const PIECE_BUILDERS = {
     p.add(wobble(sphere({ radius: 0.4, rings: 4, sides: 8, sy: 0.78 }), 0.1, 2), PALETTE.rock, { top: mix(PALETTE.rock, PALETTE.moss, 0.35) });
     p.add(wobble(place(sphere({ radius: 0.25, rings: 3, sides: 7, sy: 0.7 }), { at: [0.36, 0, 0.14] }), 0.07, 4), PALETTE.rockDark, { top: PALETTE.rock });
     p.add(wobble(place(sphere({ radius: 0.15, rings: 3, sides: 6, sy: 0.7 }), { at: [-0.34, 0, 0.3 + rand.range(-0.03, 0.03)] }), 0.04, 6), PALETTE.rock);
+    return p;
+  },
+
+  /** Casa de madera y yeso con tejado de teja roja (la Aldea). */
+  'house-a': (name) =>
+    house(name, { wall: PALETTE.plaster, foundation: PALETTE.foundation, timber: PALETTE.timber, door: hex('#7a4a2a'), roof: PALETTE.tile, chimney: PALETTE.rockDark }),
+
+  /** Edificio de piedra con tejado de pizarra (los puestos del Paso de los Vigías). */
+  'house-b': (name) =>
+    house(name, { wall: PALETTE.stoneWall, foundation: PALETTE.rockDark, timber: PALETTE.barkDark, door: PALETTE.bark, roof: PALETTE.slate, chimney: PALETTE.towerDark }),
+
+  /** Torre de vigía redonda con almenas y tejado cónico. */
+  'tower-a': (name) => {
+    const p = new Piece(name);
+    p.add(cylinder({ radius: 0.46, radiusTop: 0.38, height: 1.65, sides: 8 }), PALETTE.tower, { top: shade(PALETTE.tower, 1.3) });
+    p.add(cylinder({ radius: 0.5, radiusTop: 0.5, height: 0.1, sides: 8 }), PALETTE.towerDark);
+    p.add(place(cylinder({ radius: 0.5, radiusTop: 0.5, height: 0.2, sides: 8 }), { at: [0, 1.6, 0] }), PALETTE.towerDark);
+    for (const [y, rot] of [[0.55, 0], [1.1, 90]]) p.add(place(box(0.08, 0.28, 0.05), { at: [0, y, 0.4], rot: [0, rot, 0] }), hex('#25272f'));
+    p.add(place(cone({ radius: 0.56, height: 0.7, sides: 8 }), { at: [0, 1.8, 0] }), PALETTE.tile, { top: shade(PALETTE.tile, 1.3) });
+    p.add(place(cylinder({ radius: 0.02, radiusTop: 0.02, height: 0.18, sides: 4 }), { at: [0, 2.5, 0] }), PALETTE.pole);
+    return p;
+  },
+
+  /** Poste con estandarte azul. */
+  'banner-a': (name) => {
+    const p = new Piece(name);
+    p.add(cylinder({ radius: 0.16, radiusTop: 0.13, height: 0.14, sides: 6 }), PALETTE.rockDark);
+    p.add(cylinder({ radius: 0.04, radiusTop: 0.035, height: 1.72, sides: 5 }), PALETTE.pole);
+    p.add(place(sphere({ radius: 0.07, rings: 2, sides: 6 }), { at: [0, 1.74, 0] }), PALETTE.gold);
+    p.add(place(box(0.36, 0.62, 0.035), { at: [0.2, 1.0, 0] }), PALETTE.banner);
+    p.add(place(box(0.16, 0.16, 0.04), { at: [0.2, 1.24, 0] }), PALETTE.gold);
+    return p;
+  },
+
+  /** Brasero de piedra con llama. */
+  'brazier-a': (name) => {
+    const p = new Piece(name);
+    p.add(cylinder({ radius: 0.22, radiusTop: 0.12, height: 0.3, sides: 6 }), PALETTE.brazier);
+    p.add(place(cylinder({ radius: 0.3, radiusTop: 0.34, height: 0.2, sides: 7 }), { at: [0, 0.3, 0] }), PALETTE.rockDark, { top: PALETTE.brazier });
+    p.add(place(cone({ radius: 0.24, height: 0.52, sides: 6 }), { at: [0, 0.48, 0] }), PALETTE.flameA, { glow: true });
+    p.add(place(cone({ radius: 0.13, height: 0.34, sides: 5 }), { at: [0.03, 0.5, 0.02] }), PALETTE.flameB, { glow: true });
+    return p;
+  },
+
+  /** Mata de flores: tallos finos con corolas amarillas, rosas, blancas y azules. */
+  'flowers-a': (name, rand) => {
+    const p = new Piece(name);
+    const petals = [PALETTE.petalYellow, PALETTE.petalPink, PALETTE.petalWhite, PALETTE.petalYellow, PALETTE.petalPink, PALETTE.petalBlue];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + rand.range(-0.4, 0.4);
+      const r = rand.range(0.12, 0.34);
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const h = rand.range(0.16, 0.3);
+      p.add(place(cylinder({ radius: 0.014, radiusTop: 0.01, height: h, sides: 4 }), { at: [x, 0, z], rot: [rand.range(-8, 8), 0, rand.range(-8, 8)] }), PALETTE.stem);
+      p.add(place(sphere({ radius: 0.062, rings: 2, sides: 5, sy: 0.7 }), { at: [x, h, z] }), petals[i], { top: shade(petals[i], 1.15) });
+      p.add(place(sphere({ radius: 0.025, rings: 2, sides: 4 }), { at: [x, h + 0.025, z] }), PALETTE.gold);
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = rand.range(0, Math.PI * 2);
+      p.add(place(sphere({ radius: 0.09, rings: 2, sides: 5, sy: 0.5 }), { at: [Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2] }), PALETTE.leafB);
+    }
+    return p;
+  },
+
+  /** Mata de hierba alta: unas hojas finas inclinadas hacia fuera. */
+  'tuft-a': (name, rand) => {
+    const p = new Piece(name);
+    const greens = [PALETTE.leafA, PALETTE.leafC, PALETTE.moss, PALETTE.leafB];
+    for (let i = 0; i < 6; i++) {
+      const a = ((i / 6) * 360 + rand.range(-20, 20)) * (Math.PI / 180);
+      const lean = rand.range(8, 24);
+      p.add(
+        place(cone({ radius: 0.045, height: rand.range(0.2, 0.34), sides: 3 }), { at: [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05], rot: [lean * Math.sin(a), 0, -lean * Math.cos(a)] }),
+        greens[i % greens.length],
+        { top: shade(greens[i % greens.length], 1.3) },
+      );
+    }
     return p;
   },
 };

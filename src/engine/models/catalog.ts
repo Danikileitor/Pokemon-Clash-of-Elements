@@ -38,6 +38,16 @@ export const PIECES = {
   'tree-pine-a': scenery('tree', 2.4),
   'bush-a': scenery('plant', 0.7),
   'rock-a': scenery('rock', 0.7),
+  // Edificios de 4×3 casillas (la huella de las `W` de los mapas)
+  'house-a': { category: 'building', maxTris: 1200, maxKB: 120, footprint: 4.3, maxHeight: 2.7 },
+  'house-b': { category: 'building', maxTris: 1200, maxKB: 120, footprint: 4.3, maxHeight: 2.7 },
+  // Una casilla: torre, estandarte, brasero
+  'tower-a': { category: 'prop', maxTris: 500, maxKB: 60, footprint: 1.2, maxHeight: 2.7 },
+  'banner-a': { category: 'prop', maxTris: 300, maxKB: 40, footprint: 1.2, maxHeight: 1.9 },
+  'brazier-a': { category: 'prop', maxTris: 300, maxKB: 40, footprint: 1, maxHeight: 1.05 },
+  // Adornos del suelo (no estorban)
+  'flowers-a': { category: 'plant', maxTris: 400, maxKB: 50, footprint: 1, maxHeight: 0.4 },
+  'tuft-a': { category: 'plant', maxTris: 120, maxKB: 20, footprint: 0.6, maxHeight: 0.4 },
 } as const satisfies Record<string, PieceSpec>;
 
 export type PieceId = keyof typeof PIECES;
