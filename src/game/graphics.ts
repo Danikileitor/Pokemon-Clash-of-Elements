@@ -9,7 +9,12 @@ export type GraphicsQuality = 'classic' | 'enhanced' | 'auto';
 export type Renderer = 'classic' | 'enhanced';
 
 export const QUALITIES: readonly GraphicsQuality[] = ['classic', 'enhanced', 'auto'];
-export const DEFAULT_QUALITY: GraphicsQuality = 'auto';
+/**
+ * Mientras el dibujo mejorado se termina (mapas 3D, tareas #189 a #200) el valor por defecto es «Clásico»: nadie ve nada a
+ * medias. Al terminar la revisión final (#201) pasa a `'auto'`. Para probar el mejorado ahora: `?graphics=enhanced` en la
+ * dirección (vale solo para esa visita, no se guarda).
+ */
+export const DEFAULT_QUALITY: GraphicsQuality = 'classic';
 const STORAGE_KEY = 'coe.graphics';
 
 export function parseQuality(value: unknown): GraphicsQuality {
@@ -25,7 +30,19 @@ export function resolveRenderer(quality: GraphicsQuality, enhancedAvailable: boo
   return 'enhanced';
 }
 
+/** Calidad pedida en la dirección (`?graphics=enhanced`): sirve para probar y no se guarda. */
+export function queryOverride(search: string): GraphicsQuality | null {
+  const v = new URLSearchParams(search).get('graphics');
+  return v && (QUALITIES as readonly string[]).includes(v) ? (v as GraphicsQuality) : null;
+}
+
 function read(): GraphicsQuality {
+  try {
+    const forced = queryOverride(window.location.search);
+    if (forced) return forced;
+  } catch {
+    /* sin ventana (pruebas): se ignora */
+  }
   try {
     return parseQuality(localStorage.getItem(STORAGE_KEY));
   } catch {

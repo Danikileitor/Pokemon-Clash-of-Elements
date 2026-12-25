@@ -14,8 +14,8 @@ function fakeStorage(initial: Record<string, string> = {}) {
 describe('parseQuality', () => {
   it('acepta los tres valores y usa «Automático» con cualquier otra cosa', () => {
     for (const q of QUALITIES) expect(parseQuality(q)).toBe(q);
-    expect(DEFAULT_QUALITY).toBe('auto');
-    for (const bad of [null, undefined, '', 'ultra', 'CLASSIC', 3, {}]) expect(parseQuality(bad)).toBe('auto');
+    expect(DEFAULT_QUALITY).toBe('classic');
+    for (const bad of [null, undefined, '', 'ultra', 'CLASSIC', 3, {}]) expect(parseQuality(bad)).toBe(DEFAULT_QUALITY);
   });
 });
 

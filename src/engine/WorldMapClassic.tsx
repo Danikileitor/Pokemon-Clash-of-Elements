@@ -2,7 +2,7 @@ import { useEffect, useMemo, type ReactElement } from 'react';
 import { Color, StandardMaterial } from 'playcanvas';
 import { Entity } from '@playcanvas/react';
 import { Render } from '@playcanvas/react/components';
-import { tileToWorld, type WorldMapData } from '@/world/map';
+import { tileToWorld, type Tile, type WorldMapData } from '@/world/map';
 
 const COLORS = {
   grass: '#4f9a4a',
@@ -59,8 +59,9 @@ type V3 = [number, number, number];
 /**
  * Terreno y decorado de un mapa con figuras simples (cajas, cilindros, esferas y conos). Es el dibujo «Clásico»:
  * se conserva tal cual como respaldo del dibujo con modelos 3D. Los obstáculos de aquí coinciden con los de `collides`.
+ * `skip` (opcional) deja sin dibujar esas casillas: lo usa el dibujo mejorado para las que ya pinta con modelos.
  */
-export function WorldMapClassic({ map }: { map: WorldMapData }) {
+export function WorldMapClassic({ map, skip }: { map: WorldMapData; skip?: ReadonlySet<Tile> }) {
   const palette = usePalette();
 
   const pieces = useMemo(() => {
@@ -82,6 +83,7 @@ export function WorldMapClassic({ map }: { map: WorldMapData }) {
 
     map.tiles.forEach((row, tz) =>
       row.forEach((tile, tx) => {
+        if (skip?.has(tile)) return;
         const { x, z } = tileToWorld(map, tx, tz);
         const edge = tx === 0 || tz === 0 || tx === map.width - 1 || tz === map.height - 1;
         // Variación determinista para que bosques y flores no parezcan en rejilla.
@@ -164,7 +166,7 @@ export function WorldMapClassic({ map }: { map: WorldMapData }) {
       }),
     );
     return out;
-  }, [map, palette]);
+  }, [map, palette, skip]);
 
   return <>{pieces}</>;
 }

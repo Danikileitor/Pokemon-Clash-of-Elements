@@ -4,6 +4,11 @@ import { useT } from '@/i18n';
 import { ZONES } from '@/world/zones';
 import { loadLeadSpecies } from '@/data/party';
 import { preloadSprites } from '@/lib/preload';
+import { currentRenderer } from '@/engine/renderers';
+import { MODELS_TIMEOUT_MS, modelsReady, preloadModelBytes } from '@/engine/models/loader';
+
+const withTimeout = (p: Promise<unknown>, ms: number): Promise<unknown> =>
+  Promise.race([p.catch(() => null), new Promise((resolve) => setTimeout(resolve, ms))]);
 
 /**
  * Pantalla de «Cargando» al entrar en el mundo: espera a que estén listos los sprites del Pokémon líder
@@ -31,7 +36,9 @@ export function WorldLoader() {
       const ids = [lead ?? state.starterId, ...ZONES[zoneId].npcs.flatMap((n) => [n.speciesId, ...(n.forms ?? [])])].filter(
         (id): id is number => id != null,
       );
-      await preloadSprites(ids);
+      // Con el dibujo mejorado, el mundo no se destapa hasta que los modelos están descargados y colocados
+      const models = currentRenderer() === 'enhanced' ? preloadModelBytes().then(() => modelsReady()) : Promise.resolve();
+      await Promise.all([preloadSprites(ids), withTimeout(models, MODELS_TIMEOUT_MS + 2000)]);
       if (!cancelled) setReadyFor(saveId);
     })();
     return () => {
