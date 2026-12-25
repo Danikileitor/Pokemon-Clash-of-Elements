@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { useApp } from '@playcanvas/react/hooks';
-import { BUFFER_STATIC, Entity, MeshInstance, VertexBuffer, VertexFormat, GraphNode } from 'playcanvas';
+import { BUFFER_STATIC, Entity, GraphNode, Mesh, MeshInstance, StandardMaterial, VertexBuffer, VertexFormat } from 'playcanvas';
 import type { WorldMapData } from '@/world/map';
 import { WorldMapClassic } from '@/engine/WorldMapClassic';
 import { MODELLED_TILES, groupByPiece, instanceMatrices, placeScenery } from '@/engine/models/placements';
 import { loadPiece, markModelsReady } from '@/engine/models/loader';
+import { TERRAIN_TILES, buildTerrain } from '@/engine/models/terrain';
 import { useGraphics } from '@/game/graphics';
 
 /**
@@ -56,11 +57,47 @@ function InstancedScenery({ map }: { map: WorldMapData }) {
   return null;
 }
 
+/** Casillas que el dibujo clásico no debe pintar porque ya las cubren los modelos o el terreno. */
+const SKIP: ReadonlySet<import('@/world/map').Tile> = new Set([...MODELLED_TILES, ...TERRAIN_TILES]);
+
+/**
+ * El suelo del mapa: una sola malla con color por vértice (transiciones suaves entre tipos de suelo) y un relieve
+ * decorativo de pocos centímetros. Se construye al instante (no espera a ningún archivo).
+ */
+function GroundTerrain({ map }: { map: WorldMapData }) {
+  const app = useApp();
+  useEffect(() => {
+    const t = buildTerrain(map);
+    const mesh = new Mesh(app.graphicsDevice);
+    mesh.setPositions(t.positions);
+    mesh.setNormals(t.normals);
+    mesh.setColors(t.colors, 4);
+    mesh.setIndices(t.indices);
+    mesh.update();
+    const material = new StandardMaterial();
+    material.diffuse.set(1, 1, 1);
+    material.diffuseVertexColor = true;
+    material.gloss = 0;
+    material.metalness = 0;
+    material.update();
+    const entity = new Entity('terrain');
+    entity.addComponent('render', { meshInstances: [new MeshInstance(mesh, material, new GraphNode('terrain-node'))], castShadows: false, receiveShadows: true });
+    app.root.addChild(entity);
+    return () => {
+      entity.destroy();
+      mesh.destroy();
+      material.destroy();
+    };
+  }, [app, map]);
+  return null;
+}
+
 /** Terreno y decorado con modelos 3D: lo que aún no tiene modelo se sigue dibujando con el dibujo clásico. */
 export function WorldMapEnhanced({ map }: { map: WorldMapData }) {
   return (
     <>
-      <WorldMapClassic map={map} skip={MODELLED_TILES} />
+      <GroundTerrain map={map} />
+      <WorldMapClassic map={map} skip={SKIP} ground={false} />
       <InstancedScenery map={map} />
     </>
   );

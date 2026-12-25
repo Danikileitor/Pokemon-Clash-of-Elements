@@ -59,9 +59,10 @@ type V3 = [number, number, number];
 /**
  * Terreno y decorado de un mapa con figuras simples (cajas, cilindros, esferas y conos). Es el dibujo «Clásico»:
  * se conserva tal cual como respaldo del dibujo con modelos 3D. Los obstáculos de aquí coinciden con los de `collides`.
- * `skip` (opcional) deja sin dibujar esas casillas: lo usa el dibujo mejorado para las que ya pinta con modelos.
+ * `skip` (opcional) deja sin dibujar esas casillas y `ground={false}` quita el suelo plano de fondo: los usa el dibujo
+ * mejorado para lo que ya pinta con modelos y con su propio terreno.
  */
-export function WorldMapClassic({ map, skip }: { map: WorldMapData; skip?: ReadonlySet<Tile> }) {
+export function WorldMapClassic({ map, skip, ground = true }: { map: WorldMapData; skip?: ReadonlySet<Tile>; ground?: boolean }) {
   const palette = usePalette();
 
   const pieces = useMemo(() => {
@@ -79,7 +80,7 @@ export function WorldMapClassic({ map, skip }: { map: WorldMapData; skip?: Reado
     const dusty = map.tiles.some((row) => row.includes('dune'));
     const ruined = map.tiles.some((row) => row.includes('ruin'));
     const snowy = !scorched && map.tiles.some((row) => row.includes('snow') || row.includes('stone'));
-    add('box', [0, -0.1, 0], [map.width, 0.2, map.height], scorched || ruined ? palette.scorch : dusty ? palette.dune : snowy ? palette.snow : palette.grass);
+    if (ground) add('box', [0, -0.1, 0], [map.width, 0.2, map.height], scorched || ruined ? palette.scorch : dusty ? palette.dune : snowy ? palette.snow : palette.grass);
 
     map.tiles.forEach((row, tz) =>
       row.forEach((tile, tx) => {
@@ -166,7 +167,7 @@ export function WorldMapClassic({ map, skip }: { map: WorldMapData; skip?: Reado
       }),
     );
     return out;
-  }, [map, palette, skip]);
+  }, [map, palette, skip, ground]);
 
   return <>{pieces}</>;
 }
