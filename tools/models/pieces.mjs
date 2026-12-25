@@ -39,6 +39,18 @@ export const PALETTE = {
   petalPink: hex('#e8618c'),
   petalWhite: hex('#f3f0e6'),
   petalBlue: hex('#7a9ae0'),
+  sandA: hex('#c99d66'),
+  sandB: hex('#b8854f'),
+  sandC: hex('#d8ad74'),
+  basalt: hex('#4a3f45'),
+  basaltDark: hex('#2f282d'),
+  lava: hex('#ff5a14'),
+  lavaHot: hex('#ffb347'),
+  crust: hex('#3a1f1a'),
+  dryGrass: hex('#b9a45a'),
+  dryGrassB: hex('#a08a45'),
+  pebble: hex('#5b5860'),
+  pebbleDark: hex('#3f3d44'),
 };
 
 /**
@@ -195,6 +207,75 @@ export const PIECE_BUILDERS = {
         place(cone({ radius: 0.045, height: rand.range(0.2, 0.34), sides: 3 }), { at: [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05], rot: [lean * Math.sin(a), 0, -lean * Math.cos(a)] }),
         greens[i % greens.length],
         { top: shade(greens[i % greens.length], 1.3) },
+      );
+    }
+    return p;
+  },
+
+  /** Mesa de arenisca: tres capas apiladas, cada vez más estrechas (las dunas de la Ruta de la Ceniza). */
+  'rock-b': (name, rand) => {
+    const p = new Piece(name);
+    const layers = [[0.46, 0.34, PALETTE.sandB], [0.4, 0.3, PALETTE.sandA], [0.33, 0.34, PALETTE.sandC], [0.24, 0.22, PALETTE.sandA]];
+    let y = 0;
+    layers.forEach(([r, h, c], i) => {
+      p.add(wobble(place(cylinder({ radius: r, radiusTop: r * 0.92, height: h, sides: 7 }), { at: [rand.range(-0.03, 0.03), y, rand.range(-0.03, 0.03)], rot: [0, i * 23, 0] }), 0.04, 3 + i), c, { top: shade(c, 1.25) });
+      y += h - 0.02;
+    });
+    p.add(wobble(place(sphere({ radius: 0.17, rings: 3, sides: 6, sy: 0.7 }), { at: [0.46, 0, 0.2] }), 0.04, 9), PALETTE.sandB);
+    return p;
+  },
+
+  /** Roca volcánica: lascas de basalto oscuro con una grieta de brasa. */
+  'rock-c': (name, rand) => {
+    const p = new Piece(name);
+    const shard = (r, h, x, z, c, seed, lean) =>
+      p.add(wobble(place(cone({ radius: r, height: h, sides: 5 }), { at: [x, 0.05, z], rot: [lean[0], rand.range(0, 70), lean[1]] }), 0.035, seed), c, { top: shade(c, 1.45) });
+    shard(0.34, 0.74, 0, 0, PALETTE.basalt, 2, [0, 0]);
+    shard(0.24, 0.5, 0.3, 0.12, PALETTE.basaltDark, 5, [0, -10]);
+    shard(0.2, 0.42, -0.27, 0.2, PALETTE.basalt, 8, [8, 6]);
+    shard(0.15, 0.3, 0.05, -0.32, PALETTE.basaltDark, 11, [-8, 0]);
+    p.add(place(box(0.05, 0.36, 0.05), { at: [0.06, 0.06, 0.3], rot: [14, 0, 8] }), PALETTE.lava, { glow: true });
+    p.add(place(box(0.04, 0.22, 0.04), { at: [-0.12, 0.1, 0.26], rot: [10, 0, -12] }), PALETTE.lavaHot, { glow: true });
+    return p;
+  },
+
+  /** Una casilla de lava: losa brillante con costras oscuras y brasas. Las vecinas se unen sin costuras. */
+  'lava-a': (name, rand) => {
+    const p = new Piece(name);
+    p.add(place(box(1, 0.05, 1), { at: [0, 0, 0] }), PALETTE.lava, { glow: true });
+    for (let i = 0; i < 3; i++) {
+      const x = rand.range(-0.28, 0.28);
+      const z = rand.range(-0.28, 0.28);
+      p.add(place(cylinder({ radius: rand.range(0.14, 0.24), height: 0.02, sides: 6 }), { at: [x, 0.05, z], rot: [0, rand.range(0, 60), 0] }), PALETTE.crust);
+    }
+    for (let i = 0; i < 3; i++) p.add(place(cylinder({ radius: rand.range(0.04, 0.08), height: 0.012, sides: 5 }), { at: [rand.range(-0.4, 0.4), 0.052, rand.range(-0.4, 0.4)] }), PALETTE.lavaHot, { glow: true });
+    return p;
+  },
+
+  /** Mata de hierba seca para las dunas. */
+  'drygrass-a': (name, rand) => {
+    const p = new Piece(name);
+    const cols = [PALETTE.dryGrass, PALETTE.dryGrassB, PALETTE.sandC];
+    for (let i = 0; i < 5; i++) {
+      const a = ((i / 5) * 360 + rand.range(-25, 25)) * (Math.PI / 180);
+      const lean = rand.range(10, 28);
+      p.add(
+        place(cone({ radius: 0.04, height: rand.range(0.18, 0.32), sides: 3 }), { at: [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05], rot: [lean * Math.sin(a), 0, -lean * Math.cos(a)] }),
+        cols[i % cols.length],
+        { top: shade(cols[i % cols.length], 1.25) },
+      );
+    }
+    return p;
+  },
+
+  /** Guijarros oscuros sueltos (ceniza y piedra). */
+  'pebbles-a': (name, rand) => {
+    const p = new Piece(name);
+    for (let i = 0; i < 4; i++) {
+      p.add(
+        wobble(place(sphere({ radius: rand.range(0.05, 0.1), rings: 2, sides: 5, sy: 0.55 }), { at: [rand.range(-0.28, 0.28), 0, rand.range(-0.28, 0.28)] }), 0.015, 2 + i),
+        i % 2 ? PALETTE.pebble : PALETTE.pebbleDark,
+        { top: shade(i % 2 ? PALETTE.pebble : PALETTE.pebbleDark, 1.3) },
       );
     }
     return p;

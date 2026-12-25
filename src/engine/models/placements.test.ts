@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_IDS } from '@/engine/models/catalog';
-import { HOUSE_SIZE, MODELLED_TILES, groupByPiece, instanceMatrices, placeAll, placeBuildings, placeDecor, placeScenery, placementMatrix, tileNoise, treeStyle } from '@/engine/models/placements';
+import { HOUSE_SIZE, MODELLED_TILES, groupByPiece, instanceMatrices, placeAll, placeBuildings, placeDecor, placeScenery, placementMatrix, rockStyle, tileNoise, treeStyle } from '@/engine/models/placements';
 import { ZONES } from '@/world/zones';
 import { parseMap, tileToWorld, type WorldMapData } from '@/world/map';
 
@@ -68,8 +68,8 @@ describe('placeScenery', () => {
       let rocks = 0;
       map.tiles.forEach((row) => row.forEach((t) => (t === 'tree' ? trees++ : t === 'rock' ? rocks++ : 0)));
       const placed = placeScenery(map);
-      expect(placed.filter((p) => p.piece === 'rock-a').length, `${id}: rocas`).toBe(rocks);
-      expect(placed.filter((p) => p.piece !== 'rock-a').length, `${id}: árboles`).toBeGreaterThanOrEqual(trees);
+      expect(placed.filter((p) => p.piece === rockStyle(map)).length, `${id}: rocas`).toBe(rocks);
+      expect(placed.filter((p) => p.piece.startsWith('tree-')).length, `${id}: árboles`).toBeGreaterThanOrEqual(trees);
     }
   });
 });
@@ -154,26 +154,54 @@ describe('placeBuildings', () => {
 });
 
 describe('placeDecor', () => {
-  it('solo sobre hierba, lejos del borde, y de forma determinista', () => {
+  const ON: Record<string, string> = { 'tuft-a': 'grass', 'flowers-a': 'grass', 'drygrass-a': 'dune', 'pebbles-a': 'ash' };
+
+  it('cada adorno va en su suelo, lejos del borde, y de forma determinista', () => {
     for (const [id, map] of maps) {
       const a = placeDecor(map);
       expect(a).toEqual(placeDecor(map));
       for (const p of a) {
-        expect(['tuft-a', 'flowers-a'], id).toContain(p.piece);
+        expect(Object.keys(ON), id).toContain(p.piece);
         const o = tileToWorld(map, 0, 0);
         const tx = Math.round(p.x - o.x);
         const tz = Math.round(p.z - o.z);
-        expect(map.tiles[tz][tx], `${id}: adorno fuera de la hierba`).toBe('grass');
+        expect(map.tiles[tz][tx], `${id}: ${p.piece} fuera de su suelo`).toBe(ON[p.piece]);
         expect(tx > 0 && tz > 0 && tx < map.width - 1 && tz < map.height - 1).toBe(true);
       }
     }
   });
 
-  it('es un adorno ligero: menos de una pieza por cada cuatro casillas de hierba', () => {
+  it('es un adorno ligero: menos de una pieza por cada cuatro casillas donde puede ir', () => {
     for (const [id, map] of maps) {
-      let grass = 0;
-      map.tiles.forEach((row) => row.forEach((t) => (t === 'grass' ? grass++ : 0)));
-      expect(placeDecor(map).length, id).toBeLessThanOrEqual(Math.ceil(grass / 4));
+      let ground = 0;
+      map.tiles.forEach((row) => row.forEach((t) => (t === 'grass' || t === 'dune' || t === 'ash' ? ground++ : 0)));
+      expect(placeDecor(map).length, id).toBeLessThanOrEqual(Math.ceil(ground / 4));
+    }
+  });
+
+  it('las dunas llevan hierba seca y la ceniza, guijarros', () => {
+    const decor = new Set(maps.flatMap(([, m]) => placeDecor(m).map((p) => p.piece)));
+    expect(decor.has('drygrass-a')).toBe(true);
+    expect(decor.has('pebbles-a')).toBe(true);
+  });
+});
+
+describe('rockStyle y lava', () => {
+  it('roca volcánica con lava, de arenisca con dunas y gris en el resto', () => {
+    expect(rockStyle(parseMap('l', ['.L.', '.@.', '...']))).toBe('rock-c');
+    expect(rockStyle(parseMap('d', ['.d.', '.@.', '...']))).toBe('rock-b');
+    expect(rockStyle(parseMap('h', ['...', '.@.', '...']))).toBe('rock-a');
+    expect(rockStyle(parseMap('lavayduna', ['.L.', '.d.', '...']))).toBe('rock-c');
+  });
+
+  it('cada casilla de lava lleva una losa y cada roca, la de su bioma', () => {
+    for (const [id, map] of maps) {
+      let lava = 0;
+      let rocks = 0;
+      map.tiles.forEach((row) => row.forEach((t) => (t === 'lava' ? lava++ : t === 'rock' ? rocks++ : 0)));
+      const placed = placeScenery(map);
+      expect(placed.filter((p) => p.piece === 'lava-a').length, `${id}: lava`).toBe(lava);
+      expect(placed.filter((p) => p.piece === rockStyle(map)).length, `${id}: rocas`).toBe(rocks);
     }
   });
 });

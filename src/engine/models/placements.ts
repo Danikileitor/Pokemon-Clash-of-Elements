@@ -16,7 +16,7 @@ export interface Placement {
  * Casillas que ya dibujan modelos 3D. El resto las sigue dibujando el dibujo clásico (suelo, agua, lava…) hasta que les
  * toque a ellas; el dibujo mejorado le pasa esta lista a `WorldMapClassic` para que no las dibuje dos veces.
  */
-export const MODELLED_TILES: ReadonlySet<Tile> = new Set<Tile>(['tree', 'rock', 'flower', 'tower', 'banner', 'ember']);
+export const MODELLED_TILES: ReadonlySet<Tile> = new Set<Tile>(['tree', 'rock', 'flower', 'tower', 'banner', 'ember', 'lava']);
 
 /** Número pseudoaleatorio estable por casilla y por «canal» (0 a 1): mismo mapa, mismo bosque, siempre. */
 export function tileNoise(tx: number, tz: number, channel = 0): number {
@@ -33,6 +33,13 @@ export function treeStyle(map: WorldMapData): 'tree-round-a' | 'tree-pine-a' {
   return snowy ? 'tree-pine-a' : 'tree-round-a';
 }
 
+/** La roca de cada bioma: volcánica donde hay lava, de arenisca donde hay dunas y gris con musgo en el resto. */
+export function rockStyle(map: WorldMapData): 'rock-a' | 'rock-b' | 'rock-c' {
+  if (map.tiles.some((row) => row.includes('lava'))) return 'rock-c';
+  if (map.tiles.some((row) => row.includes('dune'))) return 'rock-b';
+  return 'rock-a';
+}
+
 const isEdge = (map: WorldMapData, tx: number, tz: number) => tx === 0 || tz === 0 || tx === map.width - 1 || tz === map.height - 1;
 
 /**
@@ -46,6 +53,7 @@ const isEdge = (map: WorldMapData, tx: number, tz: number) => tx === 0 || tz ===
 export function placeScenery(map: WorldMapData): Placement[] {
   const out: Placement[] = [];
   const trees = treeStyle(map);
+  const rocks = rockStyle(map);
   map.tiles.forEach((row, tz) =>
     row.forEach((tile, tx) => {
       if (!MODELLED_TILES.has(tile)) return;
@@ -65,7 +73,7 @@ export function placeScenery(map: WorldMapData): Placement[] {
           }
           break;
         case 'rock':
-          out.push({ piece: 'rock-a', x, y: 0, z, rotY, scale: 0.95 + tileNoise(tx, tz, 4) * 0.3 });
+          out.push({ piece: rocks, x, y: 0, z, rotY, scale: 0.95 + tileNoise(tx, tz, 4) * 0.3 });
           break;
         case 'flower':
           out.push({ piece: 'flowers-a', x, y: 0, z, rotY, scale: 1 });
@@ -79,6 +87,9 @@ export function placeScenery(map: WorldMapData): Placement[] {
           break;
         case 'ember':
           out.push({ piece: 'brazier-a', x, y: 0, z, rotY, scale: 1 });
+          break;
+        case 'lava':
+          out.push({ piece: 'lava-a', x, y: 0, z, rotY: 0, scale: 1 });
           break;
       }
     }),
@@ -120,13 +131,24 @@ export function placeBuildings(map: WorldMapData): { placements: Placement[]; co
   return { placements, covered };
 }
 
-/** Matas de hierba y alguna flor suelta sobre la hierba. Solo adorno: no estorban ni cambian las colisiones. */
+/**
+ * Adornos del suelo: matas y flores en la hierba, hierba seca en las dunas y guijarros en la ceniza. Solo adorno: no
+ * estorban ni cambian las colisiones.
+ */
 export function placeDecor(map: WorldMapData): Placement[] {
   const out: Placement[] = [];
   map.tiles.forEach((row, tz) =>
     row.forEach((tile, tx) => {
-      if (tile !== 'grass' || isEdge(map, tx, tz)) return;
+      if (isEdge(map, tx, tz)) return;
       const { x, z } = tileToWorld(map, tx, tz);
+      if (tile === 'dune' || tile === 'ash') {
+        const dry = tile === 'dune';
+        if (tileNoise(tx, tz, 36) < (dry ? 0.1 : 0.08)) {
+          out.push({ piece: dry ? 'drygrass-a' : 'pebbles-a', x: x + (tileNoise(tx, tz, 32) - 0.5) * 0.6, y: 0, z: z + (tileNoise(tx, tz, 33) - 0.5) * 0.6, rotY: tileNoise(tx, tz, 34) * 360, scale: 0.9 + tileNoise(tx, tz, 35) * 0.5 });
+        }
+        return;
+      }
+      if (tile !== 'grass') return;
       if (tileNoise(tx, tz, 30) < 0.18) {
         out.push({ piece: 'tuft-a', x: x + (tileNoise(tx, tz, 32) - 0.5) * 0.6, y: 0, z: z + (tileNoise(tx, tz, 33) - 0.5) * 0.6, rotY: tileNoise(tx, tz, 34) * 360, scale: 0.9 + tileNoise(tx, tz, 35) * 0.5 });
       } else if (tileNoise(tx, tz, 31) < 0.035) {

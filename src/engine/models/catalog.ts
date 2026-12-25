@@ -48,6 +48,12 @@ export const PIECES = {
   // Adornos del suelo (no estorban)
   'flowers-a': { category: 'plant', maxTris: 400, maxKB: 50, footprint: 1, maxHeight: 0.4 },
   'tuft-a': { category: 'plant', maxTris: 120, maxKB: 20, footprint: 0.6, maxHeight: 0.4 },
+  // Zonas de fuego: rocas de otros biomas, lava y adornos de dunas y ceniza
+  'rock-b': { category: 'rock', maxTris: 500, maxKB: 60, footprint: 1.3, maxHeight: 1.3 },
+  'rock-c': { category: 'rock', maxTris: 300, maxKB: 40, footprint: 1.3, maxHeight: 0.85 },
+  'lava-a': { category: 'terrain', maxTris: 200, maxKB: 30, footprint: 1.02, maxHeight: 0.1 },
+  'drygrass-a': { category: 'plant', maxTris: 100, maxKB: 20, footprint: 0.6, maxHeight: 0.4 },
+  'pebbles-a': { category: 'plant', maxTris: 100, maxKB: 20, footprint: 0.7, maxHeight: 0.15 },
 } as const satisfies Record<string, PieceSpec>;
 
 export type PieceId = keyof typeof PIECES;
