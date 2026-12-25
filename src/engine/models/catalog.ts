@@ -1,0 +1,50 @@
+/**
+ * Catálogo de modelos 3D del mundo. Cada pieza es un `.glb` en `public/models/generated/<id>.glb`. Los genera
+ * `npm run models:generate`; para cambiar uno por un modelo hecho en Blender, se sustituye el archivo con el mismo
+ * nombre (guía y reglas en tools/models/README.md) y se comprueba con `npm run models:check`.
+ *
+ * Convenciones: 1 unidad = 1 casilla, origen en el centro de la base (y = 0), +Y arriba, la parte delantera mira a +Z
+ * (hacia la cámara inicial), colores por vértice (sin texturas), una sola malla y un presupuesto de triángulos y de peso.
+ */
+export type PieceCategory = 'tree' | 'plant' | 'rock' | 'building' | 'prop' | 'terrain' | 'object';
+
+export interface PieceSpec {
+  category: PieceCategory;
+  /** Triángulos como máximo. */
+  maxTris: number;
+  /** Peso del archivo como máximo, en KB. */
+  maxKB: number;
+  /** Lado de la huella, en casillas: nada se sale de ±huella/2 en x ni en z. */
+  footprint: number;
+  /** Altura máxima, en casillas. */
+  maxHeight: number;
+  /** La pieza no apoya en el suelo (p. ej. una llama flotante): se salta la regla de la base en y = 0. */
+  floating?: boolean;
+  /** Admite texturas (un modelo de Blender con textura propia). Por defecto, solo colores de vértice. */
+  allowTextures?: boolean;
+  /**
+   * El archivo lo ha hecho una persona (p. ej. en Blender) y sustituye al generado por código: `npm run
+   * models:generate` no lo toca y no se compara con el generador.
+   */
+  custom?: boolean;
+}
+
+export const MODELS_BASE_PATH = '/models/generated/';
+
+const scenery = (category: PieceCategory, maxHeight: number): PieceSpec => ({ category, maxTris: 800, maxKB: 100, footprint: 1.3, maxHeight });
+
+export const PIECES = {
+  'tree-round-a': scenery('tree', 2.2),
+  'tree-pine-a': scenery('tree', 2.4),
+  'bush-a': scenery('plant', 0.7),
+  'rock-a': scenery('rock', 0.7),
+} as const satisfies Record<string, PieceSpec>;
+
+export type PieceId = keyof typeof PIECES;
+
+export const PIECE_IDS = Object.keys(PIECES) as PieceId[];
+
+export const pieceFile = (id: PieceId): string => `${id}.glb`;
+
+/** Dirección del modelo (el sitio puede servirse desde una subruta con `import.meta.env.BASE_URL`). */
+export const pieceUrl = (id: PieceId, base = ''): string => `${base}${MODELS_BASE_PATH}${pieceFile(id)}`;
