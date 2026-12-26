@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_IDS } from '@/engine/models/catalog';
-import { HOUSE_SIZE, MODELLED_TILES, groupByPiece, instanceMatrices, placeAll, placeBuildings, placeDecor, placeScenery, placementMatrix, rockStyle, tileNoise, treeStyle } from '@/engine/models/placements';
+import { ELECTRIC_MAPS, HOUSE_SIZE, MODELLED_TILES, groupByPiece, instanceMatrices, placeAll, placeBuildings, placeDecor, placeScenery, placementMatrix, rockStyle, tileNoise, treeStyle } from '@/engine/models/placements';
 import { ZONES } from '@/world/zones';
 import { parseMap, tileToWorld, type WorldMapData } from '@/world/map';
 
@@ -81,6 +81,11 @@ describe('treeStyle', () => {
     expect(treeStyle(parseMap('piedra', ['...', '.=.', '...']))).toBe('tree-pine-a');
     expect(treeStyle(parseMap('lava', ['.;.', '.L.', '...']))).toBe('tree-round-a');
   });
+
+  it('árboles muertos donde hay ruinas', () => {
+    expect(treeStyle(parseMap('ruinas', ['...', '.r.', '...']))).toBe('tree-dead-a');
+    expect(treeStyle(ZONES.camino_grieta.map)).toBe('tree-dead-a');
+  });
 });
 
 describe('groupByPiece e instanceMatrices', () => {
@@ -154,7 +159,7 @@ describe('placeBuildings', () => {
 });
 
 describe('placeDecor', () => {
-  const ON: Record<string, string> = { 'tuft-a': 'grass', 'flowers-a': 'grass', 'reeds-a': 'grass', 'drygrass-a': 'dune', 'pebbles-a': 'ash', 'snowmound-a': 'snow', 'icecrystal-a': 'ice', 'lilypad-a': 'water' };
+  const ON: Record<string, string[]> = { 'tuft-a': ['grass'], 'flowers-a': ['grass'], 'reeds-a': ['grass'], 'drygrass-a': ['dune'], 'pebbles-a': ['ash'], 'snowmound-a': ['snow'], 'icecrystal-a': ['ice'], 'lilypad-a': ['water'], 'rubble-a': ['ruin'], 'column-a': ['ruin'], 'stormcrystal-a': ['grass', 'dune', 'stone'], 'scorch-a': ['ash'] };
 
   it('cada adorno va en su suelo, lejos del borde, y de forma determinista', () => {
     for (const [id, map] of maps) {
@@ -165,7 +170,7 @@ describe('placeDecor', () => {
         const o = tileToWorld(map, 0, 0);
         const tx = Math.round(p.x - o.x);
         const tz = Math.round(p.z - o.z);
-        expect(map.tiles[tz][tx], `${id}: ${p.piece} fuera de su suelo`).toBe(ON[p.piece]);
+        expect(ON[p.piece], `${id}: ${p.piece} fuera de su suelo (${map.tiles[tz][tx]})`).toContain(map.tiles[tz][tx]);
         expect(tx > 0 && tz > 0 && tx < map.width - 1 && tz < map.height - 1).toBe(true);
       }
     }
@@ -174,7 +179,7 @@ describe('placeDecor', () => {
   it('es un adorno ligero: menos de una pieza por cada cuatro casillas donde puede ir', () => {
     for (const [id, map] of maps) {
       let ground = 0;
-      map.tiles.forEach((row) => row.forEach((t) => (['grass', 'dune', 'ash', 'snow', 'ice', 'water'].includes(t) ? ground++ : 0)));
+      map.tiles.forEach((row) => row.forEach((t) => (['grass', 'dune', 'ash', 'snow', 'ice', 'water', 'ruin'].includes(t) || (t === 'stone' && ELECTRIC_MAPS.has(map.name)) ? ground++ : 0)));
       expect(placeDecor(map).length, id).toBeLessThanOrEqual(Math.ceil(ground / 4));
     }
   });
@@ -207,6 +212,39 @@ describe('placeDecor', () => {
   });
 });
 
+describe('zonas de rayo y ruinas', () => {
+  const piecesOf = (id: keyof typeof ZONES) => placeDecor(ZONES[id].map).map((p) => p.piece);
+
+  it('los nombres de los mapas de rayo existen y son los de las zonas de rayo', () => {
+    const names = new Set(Object.values(ZONES).map((z) => z.map.name));
+    for (const n of ELECTRIC_MAPS) expect(names.has(n), n).toBe(true);
+    expect([...ELECTRIC_MAPS].sort()).toEqual([ZONES.trueno, ZONES.cumbre_tormenta, ZONES.llanura, ZONES.santuario_rayo].map((z) => z.map.name).sort());
+  });
+
+  it('las ruinas llevan escombros y columnas rotas; el camino de la Grieta, escombros', () => {
+    expect(piecesOf('ruinas')).toContain('rubble-a');
+    expect(piecesOf('ruinas')).toContain('column-a');
+    expect(piecesOf('camino_grieta')).toContain('rubble-a');
+  });
+
+  it('cada casilla de ceniza del Santuario del Rayo lleva una losa chamuscada, y en ningún otro mapa', () => {
+    const ash = ZONES.santuario_rayo.map.tiles.flat().filter((t) => t === 'ash').length;
+    expect(ash).toBeGreaterThan(0);
+    expect(piecesOf('santuario_rayo').filter((p) => p === 'scorch-a').length).toBe(ash);
+    for (const [id, map] of maps) {
+      if (ELECTRIC_MAPS.has(map.name)) continue;
+      const all = [...placeDecor(map), ...placeScenery(map)].map((p) => p.piece);
+      expect(all, id).not.toContain('scorch-a');
+      expect(all, id).not.toContain('stormcrystal-a');
+    }
+  });
+
+  it('hay cristales de tormenta en las zonas de rayo', () => {
+    const all = [ZONES.trueno, ZONES.llanura, ZONES.cumbre_tormenta, ZONES.santuario_rayo].flatMap((z) => placeDecor(z.map).map((p) => p.piece));
+    expect(all).toContain('stormcrystal-a');
+  });
+});
+
 describe('rockStyle y lava', () => {
   it('roca volcánica con lava, de arenisca con dunas y gris en el resto', () => {
     expect(rockStyle(parseMap('l', ['.L.', '.@.', '...']))).toBe('rock-c');
@@ -215,6 +253,8 @@ describe('rockStyle y lava', () => {
     expect(rockStyle(parseMap('lavayduna', ['.L.', '.d.', '...']))).toBe('rock-c');
     expect(rockStyle(parseMap('nieve', ['.;.', '.@.', '...']))).toBe('rock-d');
     expect(rockStyle(parseMap('hielo', ['.I.', '.@.', '...']))).toBe('rock-d');
+    expect(rockStyle(parseMap('ruinas', ['.r.', '.@.', '...']))).toBe('rock-e');
+    expect(rockStyle(parseMap('lavayruina', ['.L.', '.r.', '...']))).toBe('rock-c');
   });
 
   it('cada casilla de lava lleva una losa y cada roca, la de su bioma', () => {

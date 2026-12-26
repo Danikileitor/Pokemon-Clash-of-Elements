@@ -23,16 +23,21 @@ export interface Placement {
 export const MODELLED_TILES: ReadonlySet<Tile> = new Set<Tile>(['tree', 'rock', 'flower', 'tower', 'banner', 'ember', 'lava', 'ice']);
 
 /** Los mapas helados y de piedra llevan pinos; el resto, árboles de copa redonda. */
-export function treeStyle(map: WorldMapData): 'tree-round-a' | 'tree-pine-a' {
+export function treeStyle(map: WorldMapData): 'tree-round-a' | 'tree-pine-a' | 'tree-dead-a' {
+  if (map.tiles.some((row) => row.includes('ruin'))) return 'tree-dead-a';
   const scorched = map.tiles.some((row) => row.includes('lava'));
   const snowy = !scorched && map.tiles.some((row) => row.includes('snow') || row.includes('stone'));
   return snowy ? 'tree-pine-a' : 'tree-round-a';
 }
 
 /** La roca de cada bioma: volcánica donde hay lava, helada donde hay nieve o hielo, de arenisca donde hay dunas y gris con musgo en el resto. */
-export function rockStyle(map: WorldMapData): 'rock-a' | 'rock-b' | 'rock-c' | 'rock-d' {
+/** Los mapas de rayo (nombres de `parseMap`): llevan cristales de tormenta y losas chamuscadas. Una prueba comprueba que existen. */
+export const ELECTRIC_MAPS: ReadonlySet<string> = new Set(['Senda del Trueno', 'Llanura de la Tormenta', 'Cumbre de la Tormenta', 'Santuario del Rayo']);
+
+export function rockStyle(map: WorldMapData): 'rock-a' | 'rock-b' | 'rock-c' | 'rock-d' | 'rock-e' {
   const has = (t: Tile) => map.tiles.some((row) => row.includes(t));
   if (has('lava')) return 'rock-c';
+  if (has('ruin')) return 'rock-e';
   if (has('snow') || has('ice')) return 'rock-d';
   if (has('dune')) return 'rock-b';
   return 'rock-a';
@@ -160,6 +165,21 @@ export function placeDecor(map: WorldMapData): Placement[] {
         const frozen = map.tiles.some((r) => r.includes('snow') || r.includes('ice'));
         if (!frozen && tileNoise(tx, tz, 37) < 0.07 && waterDepth(map, tx, tz) >= 2) out.push({ piece: 'lilypad-a', x: x + jitter(32) * 0.5, y: WATER_Y + 0.01, z: z + jitter(33) * 0.5, rotY: spin, scale: 0.9 + tileNoise(tx, tz, 35) * 0.4 });
         return;
+      }
+      if (tile === 'ruin') {
+        if (tileNoise(tx, tz, 43) < 0.14) out.push({ piece: 'rubble-a', x: x + jitter(32), y: 0, z: z + jitter(33), rotY: spin, scale: 0.8 + tileNoise(tx, tz, 35) * 0.6 });
+        else if (tileNoise(tx, tz, 44) < 0.025) out.push({ piece: 'column-a', x: x + jitter(32) * 0.4, y: 0, z: z + jitter(33) * 0.4, rotY: spin, scale: 0.85 + tileNoise(tx, tz, 35) * 0.3 });
+        return;
+      }
+      if (ELECTRIC_MAPS.has(map.name)) {
+        if (tile === 'ash') {
+          out.push({ piece: 'scorch-a', x, y: 0.02, z, rotY: Math.floor(tileNoise(tx, tz, 45) * 4) * 90, scale: 1 });
+          return;
+        }
+        if ((tile === 'grass' || tile === 'dune' || tile === 'stone') && tileNoise(tx, tz, 46) < (tile === 'stone' ? 0.02 : 0.03)) {
+          out.push({ piece: 'stormcrystal-a', x: x + jitter(32) * 0.6, y: 0, z: z + jitter(33) * 0.6, rotY: spin, scale: 0.9 + tileNoise(tx, tz, 35) * 0.5 });
+          return;
+        }
       }
       if (tile === 'snow') {
         if (tileNoise(tx, tz, 38) < 0.08) out.push({ piece: 'snowmound-a', x: x + jitter(32), y: 0, z: z + jitter(33), rotY: spin, scale: 0.9 + tileNoise(tx, tz, 35) * 0.5 });

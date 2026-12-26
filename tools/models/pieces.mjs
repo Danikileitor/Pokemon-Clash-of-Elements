@@ -57,6 +57,17 @@ export const PALETTE = {
   crystalA: hex('#9fdcf2'),
   crystalB: hex('#c6ecf9'),
   snow: hex('#eef3f8'),
+  slateRock: hex('#5c5868'),
+  slateRockDark: hex('#403d4c'),
+  deadWood: hex('#5b4a40'),
+  deadWoodDark: hex('#3e3029'),
+  ruinStone: hex('#8a8695'),
+  ruinStoneDark: hex('#615e6e'),
+  ruinMoss: hex('#5f7a52'),
+  stormA: hex('#ffd93b'),
+  stormB: hex('#fff3a0'),
+  scorch: hex('#2c2830'),
+  scorchLight: hex('#3d3842'),
   frostRock: hex('#7d8aa0'),
   frostRockDark: hex('#5d6a82'),
   reed: hex('#5f8f4a'),
@@ -359,6 +370,74 @@ export const PIECE_BUILDERS = {
     pad(0.28, 0.16, 0.14, PALETTE.padDark);
     pad(-0.22, 0.24, 0.12, PALETTE.pad);
     p.add(place(sphere({ radius: 0.045, rings: 2, sides: 5, sy: 0.8 }), { at: [0.02, 0.012, -0.02] }), PALETTE.petalPink);
+    return p;
+  },
+
+  /** Roca de pizarra oscura con vetas violáceas: la de las ruinas y el camino de la Grieta. */
+  'rock-e': (name, rand) => {
+    const p = new Piece(name);
+    p.add(wobble(sphere({ radius: 0.4, rings: 4, sides: 7, sy: 0.82 }), 0.12, 2), PALETTE.slateRock, { top: shade(PALETTE.slateRock, 1.25) });
+    p.add(wobble(place(sphere({ radius: 0.24, rings: 3, sides: 6, sy: 0.75 }), { at: [0.35, 0, 0.12] }), 0.08, 4), PALETTE.slateRockDark);
+    p.add(wobble(place(sphere({ radius: 0.14, rings: 3, sides: 5, sy: 0.7 }), { at: [-0.33, 0, 0.28 + rand.range(-0.03, 0.03)] }), 0.04, 6), PALETTE.slateRock);
+    return p;
+  },
+
+  /** Árbol muerto: tronco retorcido y ramas sin hojas. */
+  'tree-dead-a': (name, rand) => {
+    const p = new Piece(name);
+    p.add(wobble(cylinder({ radius: 0.13, radiusTop: 0.06, height: 1.2, sides: 6 }), 0.02, 3), PALETTE.deadWood);
+    const branch = (y, ang, len, tilt) =>
+      p.add(place(cylinder({ radius: 0.045, radiusTop: 0.012, height: len, sides: 4 }), { at: [0, y, 0], rot: [tilt, ang, 0] }), PALETTE.deadWoodDark);
+    branch(0.75, rand.range(0, 60), 0.62, 42);
+    branch(0.95, rand.range(120, 180), 0.5, -40);
+    branch(1.1, rand.range(240, 300), 0.42, 38);
+    p.add(place(cylinder({ radius: 0.05, radiusTop: 0.01, height: 0.45, sides: 4 }), { at: [0, 1.15, 0], rot: [rand.range(-14, 14), 0, rand.range(-14, 14)] }), PALETTE.deadWood);
+    return p;
+  },
+
+  /** Escombros: un montón de bloques rotos de piedra. */
+  'rubble-a': (name, rand) => {
+    const p = new Piece(name);
+    for (let i = 0; i < 5; i++) {
+      const w = rand.range(0.14, 0.3);
+      const h = rand.range(0.08, 0.2);
+      const c = i % 2 ? PALETTE.ruinStone : PALETTE.ruinStoneDark;
+      p.add(wobble(place(box(w, h, rand.range(0.12, 0.26)), { at: [rand.range(-0.28, 0.28), 0, rand.range(-0.28, 0.28)], rot: [rand.range(-8, 8), rand.range(0, 90), rand.range(-8, 8)] }), 0.015, i + 3), c, { top: shade(c, 1.25) });
+    }
+    p.add(wobble(place(sphere({ radius: 0.1, rings: 2, sides: 5, sy: 0.4 }), { at: [rand.range(-0.2, 0.2), 0, rand.range(-0.2, 0.2)] }), 0.02, 9), PALETTE.ruinMoss);
+    return p;
+  },
+
+  /** Columna rota: base, fuste partido en diagonal y un tambor caído al lado. */
+  'column-a': (name, rand) => {
+    const p = new Piece(name);
+    p.add(place(box(0.5, 0.12, 0.5), { at: [0, 0, 0] }), PALETTE.ruinStoneDark, { top: shade(PALETTE.ruinStoneDark, 1.2) });
+    p.add(wobble(cylinder({ radius: 0.19, radiusTop: 0.17, height: 0.62 + rand.range(0, 0.25), sides: 8 }), 0.012, 2), PALETTE.ruinStone, { top: shade(PALETTE.ruinStone, 1.2) });
+    p.add(place(cylinder({ radius: 0.17, radiusTop: 0.16, height: 0.3, sides: 8 }), { at: [0.38, 0.17, 0.2], rot: [0, rand.range(0, 90), 82] }), PALETTE.ruinStone);
+    p.add(wobble(place(sphere({ radius: 0.09, rings: 2, sides: 5, sy: 0.5 }), { at: [-0.28, 0.0, -0.26] }), 0.02, 7), PALETTE.ruinMoss);
+    return p;
+  },
+
+  /** Racimo de cristales de tormenta: amarillos y brillantes. */
+  'stormcrystal-a': (name, rand) => {
+    const p = new Piece(name);
+    const shard = (r, h, x, z, c, lean) =>
+      p.add(place(cone({ radius: r, height: h, sides: 5 }), { at: [x, 0.03, z], rot: [lean[0], rand.range(0, 70), lean[1]] }), c, { glow: true, top: shade(c, 1.1) });
+    p.add(wobble(sphere({ radius: 0.2, rings: 2, sides: 6, sy: 0.3 }), 0.02, 5), PALETTE.slateRock, { top: shade(PALETTE.slateRock, 1.2) });
+    shard(0.1, 0.5, 0, 0, PALETTE.stormA, [0, 0]);
+    shard(0.07, 0.32, 0.14, 0.06, PALETTE.stormB, [0, -14]);
+    shard(0.06, 0.26, -0.13, 0.08, PALETTE.stormA, [12, 6]);
+    return p;
+  },
+
+  /** Una casilla chamuscada: losa oscura con grietas de rayo brillantes. Las vecinas se unen sin costuras. */
+  'scorch-a': (name, rand) => {
+    const p = new Piece(name);
+    p.add(place(box(1, 0.04, 1), { at: [0, 0, 0] }), PALETTE.scorch, { top: PALETTE.scorchLight });
+    for (let i = 0; i < 3; i++) {
+      p.add(place(box(rand.range(0.35, 0.8), 0.006, 0.03), { at: [rand.range(-0.2, 0.2), 0.04, rand.range(-0.3, 0.3)], rot: [0, rand.range(0, 180), 0] }), PALETTE.stormA, { glow: true });
+    }
+    p.add(place(cylinder({ radius: 0.1, height: 0.006, sides: 6 }), { at: [rand.range(-0.25, 0.25), 0.04, rand.range(-0.25, 0.25)] }), PALETTE.stormB, { glow: true });
     return p;
   },
 };
