@@ -51,6 +51,18 @@ export const PALETTE = {
   dryGrassB: hex('#a08a45'),
   pebble: hex('#5b5860'),
   pebbleDark: hex('#3f3d44'),
+  ice: hex('#bfe6f5'),
+  iceLight: hex('#e8f7fd'),
+  iceCrack: hex('#86bdd8'),
+  crystalA: hex('#9fdcf2'),
+  crystalB: hex('#c6ecf9'),
+  snow: hex('#eef3f8'),
+  frostRock: hex('#7d8aa0'),
+  frostRockDark: hex('#5d6a82'),
+  reed: hex('#5f8f4a'),
+  cattail: hex('#6e4a2c'),
+  pad: hex('#3f8f4f'),
+  padDark: hex('#2f7440'),
 };
 
 /**
@@ -278,6 +290,75 @@ export const PIECE_BUILDERS = {
         { top: shade(i % 2 ? PALETTE.pebble : PALETTE.pebbleDark, 1.3) },
       );
     }
+    return p;
+  },
+
+  /** Roca helada: gris azulado con casquete de nieve. */
+  'rock-d': (name, rand) => {
+    const p = new Piece(name);
+    p.add(wobble(sphere({ radius: 0.4, rings: 4, sides: 8, sy: 0.78 }), 0.1, 2), PALETTE.frostRock, { top: PALETTE.snow });
+    p.add(wobble(place(sphere({ radius: 0.25, rings: 3, sides: 7, sy: 0.7 }), { at: [0.36, 0, 0.14] }), 0.07, 4), PALETTE.frostRockDark, { top: PALETTE.snow });
+    p.add(wobble(place(sphere({ radius: 0.15, rings: 3, sides: 6, sy: 0.7 }), { at: [-0.34, 0, 0.3 + rand.range(-0.03, 0.03)] }), 0.04, 6), PALETTE.frostRock, { top: PALETTE.snow });
+    return p;
+  },
+
+  /** Una casilla de hielo: losa pálida con grietas y manchas de escarcha. Las vecinas se unen sin costuras. */
+  'ice-a': (name, rand) => {
+    const p = new Piece(name);
+    p.add(place(box(1, 0.05, 1), { at: [0, 0, 0] }), PALETTE.ice, { top: PALETTE.iceLight });
+    for (let i = 0; i < 2; i++) {
+      p.add(place(box(rand.range(0.45, 0.85), 0.004, 0.018), { at: [rand.range(-0.15, 0.15), 0.05, rand.range(-0.3, 0.3)], rot: [0, rand.range(0, 180), 0] }), PALETTE.iceCrack);
+    }
+    for (let i = 0; i < 2; i++) {
+      p.add(place(cylinder({ radius: rand.range(0.1, 0.2), height: 0.004, sides: 7 }), { at: [rand.range(-0.3, 0.3), 0.05, rand.range(-0.3, 0.3)] }), PALETTE.iceLight);
+    }
+    return p;
+  },
+
+  /** Montoncito de nieve. */
+  'snowmound-a': (name, rand) => {
+    const p = new Piece(name);
+    p.add(wobble(place(sphere({ radius: 0.28, rings: 3, sides: 7, sy: 0.42 }), { at: [0, 0, 0] }), 0.025, 3), PALETTE.snow);
+    p.add(wobble(place(sphere({ radius: 0.17, rings: 3, sides: 6, sy: 0.45 }), { at: [0.24, 0, 0.1 + rand.range(-0.03, 0.03)] }), 0.02, 5), PALETTE.snow);
+    return p;
+  },
+
+  /** Racimo de cristales de hielo. */
+  'icecrystal-a': (name, rand) => {
+    const p = new Piece(name);
+    const shard = (r, h, x, z, c, lean) =>
+      p.add(place(cone({ radius: r, height: h, sides: 5 }), { at: [x, 0.03, z], rot: [lean[0], rand.range(0, 70), lean[1]] }), c, { top: shade(c, 1.15) });
+    shard(0.1, 0.46, 0, 0, PALETTE.crystalA, [0, 0]);
+    shard(0.07, 0.3, 0.14, 0.06, PALETTE.crystalB, [0, -12]);
+    shard(0.06, 0.24, -0.12, 0.09, PALETTE.crystalA, [10, 6]);
+    return p;
+  },
+
+  /** Cañas con espadañas para las orillas. */
+  'reeds-a': (name, rand) => {
+    const p = new Piece(name);
+    for (let i = 0; i < 6; i++) {
+      const a = rand.range(0, Math.PI * 2);
+      const r = rand.range(0.05, 0.28);
+      const h = rand.range(0.5, 0.82);
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const lx = rand.range(-7, 7);
+      const lz = rand.range(-7, 7);
+      p.add(place(cylinder({ radius: 0.014, radiusTop: 0.009, height: h, sides: 4 }), { at: [x, 0, z], rot: [lx, 0, lz] }), PALETTE.reed);
+      if (i % 2 === 0) p.add(place(cylinder({ radius: 0.032, radiusTop: 0.026, height: 0.12, sides: 5 }), { at: [x + Math.sin((lz * Math.PI) / 180) * -h * 0.98, h * 0.88, z + Math.sin((lx * Math.PI) / 180) * h * 0.98] }), PALETTE.cattail);
+    }
+    return p;
+  },
+
+  /** Nenúfares: hojas planas con una flor rosa. Se coloca sobre el agua. */
+  'lilypad-a': (name, rand) => {
+    const p = new Piece(name);
+    const pad = (x, z, r, c) => p.add(place(cylinder({ radius: r, height: 0.012, sides: 8 }), { at: [x, 0, z], rot: [0, rand.range(0, 45), 0] }), c, { top: shade(c, 1.3) });
+    pad(0, 0, 0.2, PALETTE.pad);
+    pad(0.28, 0.16, 0.14, PALETTE.padDark);
+    pad(-0.22, 0.24, 0.12, PALETTE.pad);
+    p.add(place(sphere({ radius: 0.045, rings: 2, sides: 5, sy: 0.8 }), { at: [0.02, 0.012, -0.02] }), PALETTE.petalPink);
     return p;
   },
 };

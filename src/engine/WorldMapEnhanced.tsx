@@ -5,7 +5,7 @@ import type { WorldMapData } from '@/world/map';
 import { WorldMapClassic } from '@/engine/WorldMapClassic';
 import { MODELLED_TILES, groupByPiece, instanceMatrices, placeAll } from '@/engine/models/placements';
 import { loadPiece, markModelsReady } from '@/engine/models/loader';
-import { TERRAIN_TILES, buildTerrain } from '@/engine/models/terrain';
+import { TERRAIN_TILES, buildTerrain, buildWater, type TerrainMesh } from '@/engine/models/terrain';
 import { useGraphics } from '@/game/graphics';
 
 /**
@@ -60,6 +60,17 @@ function InstancedScenery({ placements }: { placements: ReturnType<typeof placeA
 /** Casillas que el dibujo clásico no debe pintar porque ya las cubren los modelos o el terreno. */
 const SKIP: ReadonlySet<import('@/world/map').Tile> = new Set([...MODELLED_TILES, ...TERRAIN_TILES]);
 
+/** Pasa una malla calculada (`TerrainMesh`) a una malla de PlayCanvas con color por vértice. */
+function toMesh(device: ConstructorParameters<typeof Mesh>[0], t: TerrainMesh): Mesh {
+  const mesh = new Mesh(device);
+  mesh.setPositions(t.positions);
+  mesh.setNormals(t.normals);
+  mesh.setColors(t.colors, 4);
+  mesh.setIndices(t.indices);
+  mesh.update();
+  return mesh;
+}
+
 /**
  * El suelo del mapa: una sola malla con color por vértice (transiciones suaves entre tipos de suelo) y un relieve
  * decorativo de pocos centímetros. Se construye al instante (no espera a ningún archivo).
@@ -67,13 +78,7 @@ const SKIP: ReadonlySet<import('@/world/map').Tile> = new Set([...MODELLED_TILES
 function GroundTerrain({ map }: { map: WorldMapData }) {
   const app = useApp();
   useEffect(() => {
-    const t = buildTerrain(map);
-    const mesh = new Mesh(app.graphicsDevice);
-    mesh.setPositions(t.positions);
-    mesh.setNormals(t.normals);
-    mesh.setColors(t.colors, 4);
-    mesh.setIndices(t.indices);
-    mesh.update();
+    const mesh = toMesh(app.graphicsDevice, buildTerrain(map));
     const material = new StandardMaterial();
     material.diffuse.set(1, 1, 1);
     material.diffuseVertexColor = true;
@@ -83,10 +88,34 @@ function GroundTerrain({ map }: { map: WorldMapData }) {
     const entity = new Entity('terrain');
     entity.addComponent('render', { meshInstances: [new MeshInstance(mesh, material, new GraphNode('terrain-node'))], castShadows: false, receiveShadows: true });
     app.root.addChild(entity);
+
+    // Superficie del agua (si el mapa tiene): otra malla con su propio material, algo brillante
+    const w = buildWater(map);
+    let water: { entity: Entity; mesh: Mesh; material: StandardMaterial } | null = null;
+    if (w) {
+      const wm = toMesh(app.graphicsDevice, w);
+      const wmat = new StandardMaterial();
+      wmat.diffuse.set(1, 1, 1);
+      wmat.diffuseVertexColor = true;
+      wmat.gloss = 0.75;
+      wmat.metalness = 0;
+      wmat.useMetalness = true;
+      wmat.emissive.set(0.03, 0.07, 0.11);
+      wmat.update();
+      const we = new Entity('water');
+      we.addComponent('render', { meshInstances: [new MeshInstance(wm, wmat, new GraphNode('water-node'))], castShadows: false, receiveShadows: true });
+      app.root.addChild(we);
+      water = { entity: we, mesh: wm, material: wmat };
+    }
     return () => {
       entity.destroy();
       mesh.destroy();
       material.destroy();
+      if (water) {
+        water.entity.destroy();
+        water.mesh.destroy();
+        water.material.destroy();
+      }
     };
   }, [app, map]);
   return null;

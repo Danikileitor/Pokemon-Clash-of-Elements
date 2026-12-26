@@ -1,6 +1,10 @@
 import type { PieceId } from '@/engine/models/catalog';
 import type { Tile, WorldMapData } from '@/world/map';
 import { tileToWorld } from '@/world/map';
+import { WATER_Y, waterDepths } from '@/engine/models/terrain';
+import { tileNoise } from '@/engine/models/noise';
+
+export { tileNoise };
 
 /** Una pieza colocada en el mundo. `rotY` va en grados. */
 export interface Placement {
@@ -16,15 +20,7 @@ export interface Placement {
  * Casillas que ya dibujan modelos 3D. El resto las sigue dibujando el dibujo clásico (suelo, agua, lava…) hasta que les
  * toque a ellas; el dibujo mejorado le pasa esta lista a `WorldMapClassic` para que no las dibuje dos veces.
  */
-export const MODELLED_TILES: ReadonlySet<Tile> = new Set<Tile>(['tree', 'rock', 'flower', 'tower', 'banner', 'ember', 'lava']);
-
-/** Número pseudoaleatorio estable por casilla y por «canal» (0 a 1): mismo mapa, mismo bosque, siempre. */
-export function tileNoise(tx: number, tz: number, channel = 0): number {
-  let h = Math.imul(tx + 1, 374761393) ^ Math.imul(tz + 1, 668265263) ^ Math.imul(channel + 1, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
+export const MODELLED_TILES: ReadonlySet<Tile> = new Set<Tile>(['tree', 'rock', 'flower', 'tower', 'banner', 'ember', 'lava', 'ice']);
 
 /** Los mapas helados y de piedra llevan pinos; el resto, árboles de copa redonda. */
 export function treeStyle(map: WorldMapData): 'tree-round-a' | 'tree-pine-a' {
@@ -33,10 +29,12 @@ export function treeStyle(map: WorldMapData): 'tree-round-a' | 'tree-pine-a' {
   return snowy ? 'tree-pine-a' : 'tree-round-a';
 }
 
-/** La roca de cada bioma: volcánica donde hay lava, de arenisca donde hay dunas y gris con musgo en el resto. */
-export function rockStyle(map: WorldMapData): 'rock-a' | 'rock-b' | 'rock-c' {
-  if (map.tiles.some((row) => row.includes('lava'))) return 'rock-c';
-  if (map.tiles.some((row) => row.includes('dune'))) return 'rock-b';
+/** La roca de cada bioma: volcánica donde hay lava, helada donde hay nieve o hielo, de arenisca donde hay dunas y gris con musgo en el resto. */
+export function rockStyle(map: WorldMapData): 'rock-a' | 'rock-b' | 'rock-c' | 'rock-d' {
+  const has = (t: Tile) => map.tiles.some((row) => row.includes(t));
+  if (has('lava')) return 'rock-c';
+  if (has('snow') || has('ice')) return 'rock-d';
+  if (has('dune')) return 'rock-b';
   return 'rock-a';
 }
 
@@ -91,6 +89,9 @@ export function placeScenery(map: WorldMapData): Placement[] {
         case 'lava':
           out.push({ piece: 'lava-a', x, y: 0, z, rotY: 0, scale: 1 });
           break;
+        case 'ice':
+          out.push({ piece: 'ice-a', x, y: 0, z, rotY: Math.floor(tileNoise(tx, tz, 6) * 4) * 90, scale: 1 });
+          break;
       }
     }),
   );
@@ -131,8 +132,17 @@ export function placeBuildings(map: WorldMapData): { placements: Placement[]; co
   return { placements, covered };
 }
 
+/** Profundidad de una casilla de agua (1 junto a la orilla), con caché por mapa. */
+const depthCache = new WeakMap<WorldMapData, number[][]>();
+function waterDepth(map: WorldMapData, tx: number, tz: number): number {
+  let d = depthCache.get(map);
+  if (!d) depthCache.set(map, (d = waterDepths(map)));
+  return d[tz][tx];
+}
+
 /**
- * Adornos del suelo: matas y flores en la hierba, hierba seca en las dunas y guijarros en la ceniza. Solo adorno: no
+ * Adornos del suelo: matas y flores en la hierba, cañas en las orillas, nenúfares en el agua, hierba seca en las dunas,
+ * guijarros en la ceniza, montones de nieve y cristales de hielo. Solo adorno: no
  * estorban ni cambian las colisiones.
  */
 export function placeDecor(map: WorldMapData): Placement[] {
@@ -141,6 +151,28 @@ export function placeDecor(map: WorldMapData): Placement[] {
     row.forEach((tile, tx) => {
       if (isEdge(map, tx, tz)) return;
       const { x, z } = tileToWorld(map, tx, tz);
+      const wet = (dx: number, dz: number) => map.tiles[tz + dz]?.[tx + dx] === 'water';
+      const shore = wet(1, 0) || wet(-1, 0) || wet(0, 1) || wet(0, -1);
+      const jitter = (c: number) => (tileNoise(tx, tz, c) - 0.5) * 0.6;
+      const spin = tileNoise(tx, tz, 34) * 360;
+      if (tile === 'water') {
+        // Nenúfares solo en aguas templadas (no en mapas con nieve o hielo) y lejos de la orilla
+        const frozen = map.tiles.some((r) => r.includes('snow') || r.includes('ice'));
+        if (!frozen && tileNoise(tx, tz, 37) < 0.07 && waterDepth(map, tx, tz) >= 2) out.push({ piece: 'lilypad-a', x: x + jitter(32) * 0.5, y: WATER_Y + 0.01, z: z + jitter(33) * 0.5, rotY: spin, scale: 0.9 + tileNoise(tx, tz, 35) * 0.4 });
+        return;
+      }
+      if (tile === 'snow') {
+        if (tileNoise(tx, tz, 38) < 0.08) out.push({ piece: 'snowmound-a', x: x + jitter(32), y: 0, z: z + jitter(33), rotY: spin, scale: 0.9 + tileNoise(tx, tz, 35) * 0.5 });
+        return;
+      }
+      if (tile === 'ice') {
+        if (tileNoise(tx, tz, 39) < 0.05) out.push({ piece: 'icecrystal-a', x: x + jitter(32) * 0.6, y: 0, z: z + jitter(33) * 0.6, rotY: spin, scale: 0.9 + tileNoise(tx, tz, 35) * 0.5 });
+        return;
+      }
+      if (tile === 'grass' && shore && tileNoise(tx, tz, 40) < 0.4) {
+        out.push({ piece: 'reeds-a', x: x + jitter(32) * 0.5, y: 0, z: z + jitter(33) * 0.5, rotY: spin, scale: 0.9 + tileNoise(tx, tz, 35) * 0.4 });
+        return;
+      }
       if (tile === 'dune' || tile === 'ash') {
         const dry = tile === 'dune';
         if (tileNoise(tx, tz, 36) < (dry ? 0.1 : 0.08)) {

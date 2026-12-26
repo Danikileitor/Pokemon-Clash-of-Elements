@@ -1,5 +1,5 @@
 import type { Tile, WorldMapData } from '@/world/map';
-import { tileNoise } from '@/engine/models/placements';
+import { tileNoise } from '@/engine/models/noise';
 
 /**
  * Terreno del dibujo mejorado: una sola malla con color por vértice que sustituye al suelo plano y a las losetas del
@@ -8,7 +8,13 @@ import { tileNoise } from '@/engine/models/placements';
  */
 
 /** Casillas cuyo suelo dibuja la malla del terreno (el dibujo clásico no las pinta cuando se usa esta malla). */
-export const TERRAIN_TILES: ReadonlySet<Tile> = new Set<Tile>(['path', 'ash', 'snow', 'dune', 'ruin', 'stone']);
+export const TERRAIN_TILES: ReadonlySet<Tile> = new Set<Tile>(['path', 'ash', 'snow', 'dune', 'ruin', 'stone', 'water']);
+
+/** Cuánto se hunde el fondo de una balsa de agua, en casillas (el fondo no se ve: lo cubre la superficie). */
+export const BASIN = 0.12;
+
+/** Altura de la superficie del agua: un poco por debajo del suelo. */
+export const WATER_Y = -0.04;
 
 /** Subdivisiones por casilla (2 = un vértice en cada esquina, cada borde y cada centro). */
 export const SUBDIV = 2;
@@ -87,6 +93,9 @@ export function tileRelief(tile: Tile): number {
   }
 }
 
+/** Color del barro de la orilla (lineal), que se oscurece según lo cerca del agua que esté. */
+const BANK: Rgb = hex('#8a7a55');
+
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** Ruido de valores suave (0 a 1) sobre una rejilla de vértices: lomas anchas más un temblor fino. */
@@ -146,6 +155,7 @@ export function buildTerrain(map: WorldMapData): TerrainMesh {
       let b = 0;
       let n = 0;
       let flat = false;
+      let wet = 0;
       for (const tz of tzs) {
         for (const tx of txs) {
           const tile = tileAt(tx, tz);
@@ -156,6 +166,7 @@ export function buildTerrain(map: WorldMapData): TerrainMesh {
           b += c[2];
           n++;
           if (tileRelief(tile) === 0) flat = true;
+          if (tile === 'water') wet++;
         }
       }
       if (n === 0) {
@@ -168,9 +179,21 @@ export function buildTerrain(map: WorldMapData): TerrainMesh {
       const speckle = 0.94 + tileNoise(i, j, 20) * 0.12 + (rel - 0.5) * 0.12;
       const natural = !flat;
       const f = natural ? speckle : 1;
-      colors[k * 4] = (r / n) * f;
-      colors[k * 4 + 1] = (g / n) * f;
-      colors[k * 4 + 2] = (b / n) * f;
+      let cr = (r / n) * f;
+      let cg = (g / n) * f;
+      let cb = (b / n) * f;
+      const wetness = wet / n;
+      if (wetness > 0) {
+        // Orilla: el suelo junto al agua se oscurece y se vuelve barro; el fondo, aún más oscuro
+        const mud = 0.45 + wetness * 0.25;
+        const t = Math.min(1, wetness * 1.3);
+        cr += (BANK[0] * mud - cr) * t;
+        cg += (BANK[1] * mud - cg) * t;
+        cb += (BANK[2] * mud - cb) * t;
+      }
+      colors[k * 4] = cr;
+      colors[k * 4 + 1] = cg;
+      colors[k * 4 + 2] = cb;
       colors[k * 4 + 3] = 1;
       // Relieve: ±RELIEF, solo donde todo lo que rodea al vértice lo admite
       let amount = 1;
@@ -178,7 +201,7 @@ export function buildTerrain(map: WorldMapData): TerrainMesh {
         const tile = tileAt(tx, tz);
         if (tile) amount = Math.min(amount, tileRelief(tile));
       }
-      heights[k] = natural ? (rel - 0.5) * 2 * RELIEF * amount : 0;
+      heights[k] = natural ? (rel - 0.5) * 2 * RELIEF * amount : 0 - BASIN * wetness;
       positions[k * 3] = i / SUBDIV - width / 2;
       positions[k * 3 + 1] = heights[k];
       positions[k * 3 + 2] = j / SUBDIV - height / 2;
@@ -222,4 +245,93 @@ export function buildTerrain(map: WorldMapData): TerrainMesh {
     }
   }
   return { vertexCount, positions, normals, colors, indices };
+}
+
+/** Distancia (en casillas, en cruz) de cada casilla de agua a la tierra más cercana: 1 junto a la orilla, más cuanto más al centro. */
+export function waterDepths(map: WorldMapData): number[][] {
+  const { width, height } = map;
+  const depth = map.tiles.map((row) => row.map((t) => (t === 'water' ? Infinity : 0)));
+  const queue: [number, number][] = [];
+  depth.forEach((row, z) => row.forEach((d, x) => d === 0 && queue.push([x, z])));
+  for (let q = 0; q < queue.length; q++) {
+    const [x, z] = queue[q];
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const nz = z + dz;
+      if (nx < 0 || nz < 0 || nx >= width || nz >= height) continue;
+      if (depth[nz][nx] === Infinity) {
+        depth[nz][nx] = depth[z][x] + 1;
+        queue.push([nx, nz]);
+      }
+    }
+  }
+  return depth;
+}
+
+const SHALLOW = hex('#6cc3dd');
+const DEEP = hex('#2d6db4');
+const FOAM = hex('#dff4fa');
+
+/**
+ * Superficie del agua: una losa por casilla de agua, un poco por debajo del suelo. El color pasa de verde-azulado claro
+ * junto a la orilla (con una espuma pálida) a azul profundo hacia el centro, mezclándose entre casillas vecinas.
+ * Devuelve `null` si el mapa no tiene agua.
+ */
+export function buildWater(map: WorldMapData): TerrainMesh | null {
+  const { width, height } = map;
+  const depth = waterDepths(map);
+  const wetTile = (tx: number, tz: number) => map.tiles[tz]?.[tx] === 'water';
+  const quads: [number, number][] = [];
+  map.tiles.forEach((row, tz) => row.forEach((t, tx) => t === 'water' && quads.push([tx, tz])));
+  if (quads.length === 0) return null;
+
+  const vx = width + 1;
+  const used = new Map<number, number>();
+  const order: number[] = [];
+  for (const [tx, tz] of quads) {
+    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+      const key = tx + dx + (tz + dz) * vx;
+      if (!used.has(key)) {
+        used.set(key, order.length);
+        order.push(key);
+      }
+    }
+  }
+  const positions = new Float32Array(order.length * 3);
+  const normals = new Float32Array(order.length * 3);
+  const colors = new Float32Array(order.length * 4);
+  order.forEach((key, n) => {
+    const i = key % vx;
+    const j = Math.floor(key / vx);
+    // Profundidad media de las casillas de agua que tocan esta esquina
+    let sum = 0;
+    let count = 0;
+    for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) {
+      if (wetTile(i + dx, j + dz)) {
+        sum += depth[j + dz][i + dx];
+        count++;
+      }
+    }
+    const d = sum / Math.max(count, 1);
+    const t = Math.min(1, Math.max(0, (d - 1) / 3));
+    const foam = Math.max(0, 1.25 - d) * 0.9;
+    for (let c = 0; c < 3; c++) {
+      const base = SHALLOW[c] + (DEEP[c] - SHALLOW[c]) * t;
+      colors[n * 4 + c] = base + (FOAM[c] - base) * foam;
+    }
+    colors[n * 4 + 3] = 1;
+    positions[n * 3] = i - width / 2;
+    positions[n * 3 + 1] = WATER_Y;
+    positions[n * 3 + 2] = j - height / 2;
+    normals[n * 3 + 1] = 1;
+  });
+  const indices = new Uint32Array(quads.length * 6);
+  quads.forEach(([tx, tz], q) => {
+    const a = used.get(tx + tz * vx)!;
+    const b = used.get(tx + (tz + 1) * vx)!;
+    const c = used.get(tx + 1 + tz * vx)!;
+    const d = used.get(tx + 1 + (tz + 1) * vx)!;
+    indices.set([a, b, c, c, b, d], q * 6);
+  });
+  return { vertexCount: order.length, positions, normals, colors, indices };
 }

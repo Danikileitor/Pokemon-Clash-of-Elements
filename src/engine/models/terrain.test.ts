@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RELIEF, SUBDIV, TERRAIN_TILES, baseGround, buildTerrain, tileGroundColor, tileRelief } from '@/engine/models/terrain';
+import { BASIN, RELIEF, SUBDIV, TERRAIN_TILES, WATER_Y, baseGround, buildTerrain, buildWater, tileGroundColor, tileRelief, waterDepths } from '@/engine/models/terrain';
 import { ZONES } from '@/world/zones';
 import { parseMap, type Tile } from '@/world/map';
 
@@ -60,7 +60,9 @@ describe('buildTerrain', () => {
       const t = buildTerrain(map);
       for (let k = 0; k < t.vertexCount; k++) {
         const y = t.positions[k * 3 + 1];
-        expect(Math.abs(y), `${id}: relieve`).toBeLessThanOrEqual(RELIEF + 1e-6);
+        // El relieve decorativo no pasa de ±RELIEF; solo el fondo de las balsas de agua baja más (hasta -BASIN)
+        expect(y, `${id}: relieve`).toBeLessThanOrEqual(RELIEF + 1e-6);
+        expect(y, `${id}: fondo`).toBeGreaterThanOrEqual(-BASIN - 1e-6);
       }
     }
     // En la prueba, el camino y su entorno inmediato están planos
@@ -113,6 +115,7 @@ describe('suelos', () => {
 
   it('cada casilla de suelo del terreno tiene color propio y las demás usan el suelo de fondo', () => {
     for (const tile of TERRAIN_TILES) {
+      if (tile === 'water') continue; // el agua no es suelo: tiene su propia superficie
       expect(tileGroundColor(tile, 'grass')).not.toEqual(tileGroundColor('tree', 'grass'));
     }
     expect(tileGroundColor('tree', 'snow')).toEqual(tileGroundColor('snow', 'grass'));
@@ -122,5 +125,71 @@ describe('suelos', () => {
     const flat: Tile[] = ['path', 'stone', 'wall', 'tower', 'banner', 'ember', 'gate', 'water', 'lava', 'ice'];
     for (const t of flat) expect(tileRelief(t), t).toBe(0);
     for (const t of ['grass', 'snow', 'dune', 'ash', 'tree', 'rock'] as Tile[]) expect(tileRelief(t), t).toBeGreaterThan(0);
+  });
+});
+
+describe('agua', () => {
+  const lake = parseMap('lago', ['.......', '.~~~~~.', '.~~~~~.', '.~~~~~.', '.......']);
+
+  it('el mapa sin agua no tiene superficie', () => {
+    expect(buildWater(meadowish)).toBeNull();
+  });
+
+  it('una losa por casilla de agua, a la altura del agua y de cara hacia arriba', () => {
+    const w = buildWater(lake)!;
+    expect(w.indices.length).toBe(15 * 6);
+    for (let k = 0; k < w.vertexCount; k++) {
+      expect(w.positions[k * 3 + 1]).toBeCloseTo(WATER_Y, 6);
+      expect(w.normals[k * 3 + 1]).toBe(1);
+    }
+    for (let k = 0; k < w.indices.length; k += 3) {
+      const [a, b, c] = [w.indices[k], w.indices[k + 1], w.indices[k + 2]].map((i) => [w.positions[i * 3], w.positions[i * 3 + 2]]);
+      expect((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1])).toBeGreaterThan(0);
+    }
+  });
+
+  it('la profundidad crece desde la orilla hacia el centro', () => {
+    const d = waterDepths(lake);
+    expect(d[1][1]).toBe(1);
+    expect(d[2][3]).toBe(2);
+    expect(d[2][3]).toBeGreaterThan(d[1][1]);
+    expect(d[0][0]).toBe(0);
+  });
+
+  it('el agua se aclara junto a la orilla y se oscurece en el centro', () => {
+    const big = parseMap('lago grande', ['.........', '.~~~~~~~.', '.~~~~~~~.', '.~~~~~~~.', '.~~~~~~~.', '.~~~~~~~.', '.........']);
+    const w = buildWater(big)!;
+    const redAt = (x: number, z: number) => {
+      for (let k = 0; k < w.vertexCount; k++) {
+        if (Math.abs(w.positions[k * 3] - (x - 4.5)) < 1e-6 && Math.abs(w.positions[k * 3 + 2] - (z - 3.5)) < 1e-6) return w.colors[k * 4];
+      }
+      throw new Error('sin vértice');
+    };
+    // La esquina de la orilla (1,1) es más clara (más roja en el agua azul) que el centro (4,3)
+    expect(redAt(1, 1)).toBeGreaterThan(redAt(4, 3));
+  });
+
+  it('el fondo se hunde bajo el agua, plano en tierra firme, y la orilla se oscurece', () => {
+    const t = buildTerrain(lake);
+    const nx = 7 * SUBDIV + 1;
+    const at = (i: number, j: number) => t.positions[(i + j * nx) * 3 + 1];
+    // centro de la casilla de agua (3,2): vértice (7,5)
+    expect(at(7, 5)).toBeCloseTo(-BASIN, 6);
+    expect(at(7, 5)).toBeLessThan(WATER_Y); // el fondo queda bajo la superficie
+    // una esquina de tierra lejos del agua no se hunde
+    expect(at(0, 0)).toBeGreaterThan(-RELIEF - 1e-6);
+    expect(at(1, 1)).toBeGreaterThan(-BASIN);
+    // el color de la orilla es más oscuro que el de la hierba lejana
+    const col = (i: number, j: number) => t.colors[(i + j * nx) * 4 + 1];
+    expect(col(2, 5)).toBeLessThan(col(0, 0));
+  });
+
+  it('los 20 mapas con agua tienen una superficie por cada casilla de agua', () => {
+    for (const [id, map] of maps) {
+      let water = 0;
+      map.tiles.forEach((row) => row.forEach((t) => (t === 'water' ? water++ : 0)));
+      const w = buildWater(map);
+      expect(w ? w.indices.length / 6 : 0, id).toBe(water);
+    }
   });
 });

@@ -54,6 +54,13 @@ export const PIECES = {
   'lava-a': { category: 'terrain', maxTris: 200, maxKB: 30, footprint: 1.02, maxHeight: 0.1 },
   'drygrass-a': { category: 'plant', maxTris: 100, maxKB: 20, footprint: 0.6, maxHeight: 0.4 },
   'pebbles-a': { category: 'plant', maxTris: 100, maxKB: 20, footprint: 0.7, maxHeight: 0.15 },
+  // Zonas de hielo y agua
+  'rock-d': { category: 'rock', maxTris: 800, maxKB: 100, footprint: 1.3, maxHeight: 0.7 },
+  'ice-a': { category: 'terrain', maxTris: 120, maxKB: 20, footprint: 1.02, maxHeight: 0.08 },
+  'snowmound-a': { category: 'plant', maxTris: 150, maxKB: 20, footprint: 0.8, maxHeight: 0.2 },
+  'icecrystal-a': { category: 'plant', maxTris: 120, maxKB: 20, footprint: 0.5, maxHeight: 0.55 },
+  'reeds-a': { category: 'plant', maxTris: 200, maxKB: 30, footprint: 0.8, maxHeight: 0.9 },
+  'lilypad-a': { category: 'plant', maxTris: 150, maxKB: 20, footprint: 0.8, maxHeight: 0.1 },
 } as const satisfies Record<string, PieceSpec>;
 
 export type PieceId = keyof typeof PIECES;

@@ -154,7 +154,7 @@ describe('placeBuildings', () => {
 });
 
 describe('placeDecor', () => {
-  const ON: Record<string, string> = { 'tuft-a': 'grass', 'flowers-a': 'grass', 'drygrass-a': 'dune', 'pebbles-a': 'ash' };
+  const ON: Record<string, string> = { 'tuft-a': 'grass', 'flowers-a': 'grass', 'reeds-a': 'grass', 'drygrass-a': 'dune', 'pebbles-a': 'ash', 'snowmound-a': 'snow', 'icecrystal-a': 'ice', 'lilypad-a': 'water' };
 
   it('cada adorno va en su suelo, lejos del borde, y de forma determinista', () => {
     for (const [id, map] of maps) {
@@ -174,7 +174,7 @@ describe('placeDecor', () => {
   it('es un adorno ligero: menos de una pieza por cada cuatro casillas donde puede ir', () => {
     for (const [id, map] of maps) {
       let ground = 0;
-      map.tiles.forEach((row) => row.forEach((t) => (t === 'grass' || t === 'dune' || t === 'ash' ? ground++ : 0)));
+      map.tiles.forEach((row) => row.forEach((t) => (['grass', 'dune', 'ash', 'snow', 'ice', 'water'].includes(t) ? ground++ : 0)));
       expect(placeDecor(map).length, id).toBeLessThanOrEqual(Math.ceil(ground / 4));
     }
   });
@@ -184,6 +184,27 @@ describe('placeDecor', () => {
     expect(decor.has('drygrass-a')).toBe(true);
     expect(decor.has('pebbles-a')).toBe(true);
   });
+
+  it('hay cañas en las orillas, nenúfares en el agua templada, nieve y cristales en el frío', () => {
+    const decor = new Set(maps.flatMap(([, m]) => placeDecor(m).map((p) => p.piece)));
+    for (const piece of ['reeds-a', 'lilypad-a', 'snowmound-a', 'icecrystal-a']) expect(decor.has(piece as never), piece).toBe(true);
+  });
+
+  it('las cañas solo van junto al agua y los nenúfares nunca en mapas con nieve o hielo', () => {
+    for (const [id, map] of maps) {
+      const o = tileToWorld(map, 0, 0);
+      const frozen = map.tiles.some((r) => r.includes('snow') || r.includes('ice'));
+      for (const p of placeDecor(map)) {
+        const tx = Math.round(p.x - o.x);
+        const tz = Math.round(p.z - o.z);
+        if (p.piece === 'reeds-a') {
+          const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => map.tiles[tz + dz]?.[tx + dx] === 'water');
+          expect(near, `${id}: cañas lejos del agua`).toBe(true);
+        }
+        if (p.piece === 'lilypad-a') expect(frozen, `${id}: nenúfares en agua helada`).toBe(false);
+      }
+    }
+  });
 });
 
 describe('rockStyle y lava', () => {
@@ -192,6 +213,8 @@ describe('rockStyle y lava', () => {
     expect(rockStyle(parseMap('d', ['.d.', '.@.', '...']))).toBe('rock-b');
     expect(rockStyle(parseMap('h', ['...', '.@.', '...']))).toBe('rock-a');
     expect(rockStyle(parseMap('lavayduna', ['.L.', '.d.', '...']))).toBe('rock-c');
+    expect(rockStyle(parseMap('nieve', ['.;.', '.@.', '...']))).toBe('rock-d');
+    expect(rockStyle(parseMap('hielo', ['.I.', '.@.', '...']))).toBe('rock-d');
   });
 
   it('cada casilla de lava lleva una losa y cada roca, la de su bioma', () => {
