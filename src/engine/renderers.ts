@@ -3,7 +3,7 @@ import type { WorldMapData } from '@/world/map';
 import type { ObjectDef } from '@/world/objects';
 import { resolveRenderer, useGraphics, type Renderer } from '@/game/graphics';
 import { WorldMapEnhanced } from '@/engine/WorldMapEnhanced';
-import { WorldObjectsClassic } from '@/engine/WorldObjectsClassic';
+import { WorldObjectsEnhanced } from '@/engine/WorldObjectsEnhanced';
 
 /** Un dibujo del mundo: el terreno y el decorado, y los cofres e interruptores. */
 export interface WorldRenderer {
@@ -11,11 +11,8 @@ export interface WorldRenderer {
   Objects: ComponentType<{ map: WorldMapData; objects: readonly ObjectDef[] }>;
 }
 
-/**
- * El dibujo con modelos 3D. Va por fases: ahora pone modelos en árboles y rocas; el resto del terreno y los cofres e
- * interruptores se siguen dibujando con el dibujo clásico hasta que les toque su turno.
- */
-export const ENHANCED_RENDERER: WorldRenderer | null = { Map: WorldMapEnhanced, Objects: WorldObjectsClassic };
+/** El dibujo con modelos 3D: terreno, decorado y verjas (el mapa), y cofres e interruptores (los objetos). */
+export const ENHANCED_RENDERER: WorldRenderer | null = { Map: WorldMapEnhanced, Objects: WorldObjectsEnhanced };
 
 /** Lo mismo que `useRenderer`, pero sin hook (para el cargador, que decide fuera de React). */
 export function currentRenderer(): Renderer {

@@ -20,7 +20,7 @@ export interface Placement {
  * Casillas que ya dibujan modelos 3D. El resto las sigue dibujando el dibujo clásico (suelo, agua, lava…) hasta que les
  * toque a ellas; el dibujo mejorado le pasa esta lista a `WorldMapClassic` para que no las dibuje dos veces.
  */
-export const MODELLED_TILES: ReadonlySet<Tile> = new Set<Tile>(['tree', 'rock', 'flower', 'tower', 'banner', 'ember', 'lava', 'ice']);
+export const MODELLED_TILES: ReadonlySet<Tile> = new Set<Tile>(['tree', 'rock', 'flower', 'tower', 'banner', 'ember', 'lava', 'ice', 'gate']);
 
 /** Los mapas helados y de piedra llevan pinos; el resto, árboles de copa redonda. */
 export function treeStyle(map: WorldMapData): 'tree-round-a' | 'tree-pine-a' | 'tree-dead-a' {
@@ -93,6 +93,9 @@ export function placeScenery(map: WorldMapData): Placement[] {
           break;
         case 'lava':
           out.push({ piece: 'lava-a', x, y: 0, z, rotY: 0, scale: 1 });
+          break;
+        case 'gate':
+          out.push({ piece: 'gate-a', x, y: 0, z, rotY: 0, scale: 1 });
           break;
         case 'ice':
           out.push({ piece: 'ice-a', x, y: 0, z, rotY: Math.floor(tileNoise(tx, tz, 6) * 4) * 90, scale: 1 });

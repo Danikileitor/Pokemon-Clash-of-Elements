@@ -3,6 +3,7 @@ import { PIECE_IDS } from '@/engine/models/catalog';
 import { ELECTRIC_MAPS, HOUSE_SIZE, MODELLED_TILES, groupByPiece, instanceMatrices, placeAll, placeBuildings, placeDecor, placeScenery, placementMatrix, rockStyle, tileNoise, treeStyle } from '@/engine/models/placements';
 import { ZONES } from '@/world/zones';
 import { parseMap, tileToWorld, type WorldMapData } from '@/world/map';
+import { effectiveMap, isGate, type ObjectDef } from '@/world/objects';
 
 const maps = Object.values(ZONES).map((z) => [z.id, z.map] as const);
 
@@ -283,5 +284,20 @@ describe('placeAll', () => {
     const tiles = parseMap('todo', ['.:#o*', 'WTF^.']);
     const pieces = new Set(placeScenery(tiles).map((p) => p.piece));
     for (const piece of ['tree-round-a', 'rock-a', 'flowers-a', 'tower-a', 'banner-a', 'brazier-a']) expect(pieces.has(piece as never), piece).toBe(true);
+  });
+
+  it('cada verja cerrada es una pieza `gate-a` en su casilla, y al abrirse deja de serlo', () => {
+    const { map, objects } = ZONES.santuario_alba as unknown as { map: WorldMapData; objects: ObjectDef[] };
+    const gates = objects.filter(isGate);
+    expect(gates.length).toBeGreaterThan(0);
+    const closed = effectiveMap(map, objects, new Set());
+    const placed = placeScenery(closed).filter((p) => p.piece === 'gate-a');
+    expect(placed.length).toBe(gates.length);
+    for (const g of gates) {
+      const { x, z } = tileToWorld(closed, g.tx, g.tz);
+      expect(placed.some((p) => p.x === x && p.z === z), g.id).toBe(true);
+    }
+    const open = effectiveMap(map, objects, new Set(gates.map((g) => g.group)));
+    expect(placeScenery(open).filter((p) => p.piece === 'gate-a')).toHaveLength(0);
   });
 });

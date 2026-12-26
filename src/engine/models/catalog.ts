@@ -68,6 +68,18 @@ export const PIECES = {
   'column-a': { category: 'prop', maxTris: 400, maxKB: 50, footprint: 1.2, maxHeight: 1.1 },
   'stormcrystal-a': { category: 'plant', maxTris: 150, maxKB: 20, footprint: 0.5, maxHeight: 0.6 },
   'scorch-a': { category: 'terrain', maxTris: 200, maxKB: 30, footprint: 1.02, maxHeight: 0.1 },
+  // Objetos del mundo: verja, cofre (cuerpo y tapa con bisagra) e interruptores en sus dos estados
+  'gate-a': { category: 'object', maxTris: 500, maxKB: 60, footprint: 1.02, maxHeight: 1.5 },
+  'chest-a': { category: 'object', maxTris: 200, maxKB: 30, footprint: 1, maxHeight: 0.4 },
+  'chestlid-a': { category: 'object', maxTris: 200, maxKB: 30, footprint: 1, maxHeight: 0.2 },
+  'sw-brazier-off': { category: 'object', maxTris: 300, maxKB: 40, footprint: 0.7, maxHeight: 0.6 },
+  'sw-brazier-on': { category: 'object', maxTris: 300, maxKB: 40, footprint: 0.7, maxHeight: 1 },
+  'sw-rod-off': { category: 'object', maxTris: 300, maxKB: 40, footprint: 0.7, maxHeight: 1.3 },
+  'sw-rod-on': { category: 'object', maxTris: 300, maxKB: 40, footprint: 0.7, maxHeight: 1.3 },
+  'sw-plate-off': { category: 'object', maxTris: 200, maxKB: 30, footprint: 0.8, maxHeight: 0.2 },
+  'sw-plate-on': { category: 'object', maxTris: 200, maxKB: 30, footprint: 0.8, maxHeight: 0.2 },
+  'sw-wheel-off': { category: 'object', maxTris: 400, maxKB: 50, footprint: 0.7, maxHeight: 1 },
+  'sw-wheel-on': { category: 'object', maxTris: 400, maxKB: 50, footprint: 0.7, maxHeight: 1 },
 } as const satisfies Record<string, PieceSpec>;
 
 export type PieceId = keyof typeof PIECES;

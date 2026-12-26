@@ -57,6 +57,15 @@ export const PALETTE = {
   crystalA: hex('#9fdcf2'),
   crystalB: hex('#c6ecf9'),
   snow: hex('#eef3f8'),
+  chestWood: hex('#8a5a2e'),
+  chestWoodDark: hex('#5b3a1e'),
+  chestIron: hex('#4a4650'),
+  gateIron: hex('#3b3945'),
+  switchStone: hex('#6c6f7c'),
+  switchOff: hex('#2c3246'),
+  rodMetal: hex('#8b8f9c'),
+  waterBlue: hex('#4aa8ff'),
+  plateBlue: hex('#8fd0ff'),
   slateRock: hex('#5c5868'),
   slateRockDark: hex('#403d4c'),
   deadWood: hex('#5b4a40'),
@@ -105,6 +114,47 @@ function house(name, style) {
   p.add(place(box(W + 0.54, 0.07, 0.1), { at: [0, BASE + H + 0.98, 0] }), style.timber);
   p.add(place(box(0.34, 0.74, 0.34), { at: [W / 4, BASE + H + 0.35, -D / 5] }), style.chimney);
   p.add(place(box(0.42, 0.07, 0.42), { at: [W / 4, BASE + H + 1.07, -D / 5] }), style.foundation);
+  return p;
+}
+
+/** Un interruptor del mundo (apagado o encendido): pedestal de piedra y un remate que cambia de estilo y de color. */
+function switchPiece(name, style, on) {
+  const p = new Piece(name);
+  const lit = { brazier: PALETTE.flameA, rod: PALETTE.stormA, plate: PALETTE.plateBlue, wheel: PALETTE.waterBlue }[style];
+  const litHot = { brazier: PALETTE.flameB, rod: PALETTE.stormB, plate: PALETTE.iceLight, wheel: PALETTE.plateBlue }[style];
+  const dark = PALETTE.switchOff;
+  if (style === 'plate') {
+    p.add(place(box(0.7, 0.08, 0.7), { at: [0, 0, 0] }), PALETTE.switchStone, { top: shade(PALETTE.switchStone, 1.2) });
+    p.add(place(box(0.5, 0.05, 0.5), { at: [0, 0.08, 0] }), on ? lit : dark, on ? { glow: true } : { top: shade(dark, 1.4) });
+    if (on) p.add(place(box(0.3, 0.02, 0.3), { at: [0, 0.13, 0] }), litHot, { glow: true });
+    return p;
+  }
+  p.add(place(cylinder({ radius: 0.27, radiusTop: 0.22, height: 0.34, sides: 8 }), { at: [0, 0, 0] }), PALETTE.switchStone, { top: shade(PALETTE.switchStone, 1.2) });
+  if (style === 'brazier') {
+    p.add(place(cylinder({ radius: 0.2, radiusTop: 0.28, height: 0.16, sides: 8 }), { at: [0, 0.34, 0] }), PALETTE.brazier, { top: shade(PALETTE.brazier, 1.3) });
+    if (on) {
+      p.add(place(cone({ radius: 0.2, height: 0.42, sides: 6 }), { at: [0, 0.5, 0] }), lit, { glow: true });
+      p.add(place(cone({ radius: 0.11, height: 0.3, sides: 5 }), { at: [0.02, 0.52, 0.01] }), litHot, { glow: true });
+    }
+  } else if (style === 'rod') {
+    p.add(place(cylinder({ radius: 0.035, radiusTop: 0.02, height: 0.8, sides: 5 }), { at: [0, 0.34, 0] }), PALETTE.rodMetal);
+    p.add(place(cone({ radius: 0.05, height: 0.1, sides: 5 }), { at: [0, 1.12, 0] }), on ? lit : PALETTE.rodMetal, on ? { glow: true } : {});
+    p.add(place(box(0.34, 0.025, 0.025), { at: [0, 0.8, 0] }), PALETTE.rodMetal);
+    if (on) {
+      p.add(place(sphere({ radius: 0.09, rings: 2, sides: 6 }), { at: [0, 1.1, 0] }), litHot, { glow: true });
+      p.add(place(cylinder({ radius: 0.2, height: 0.012, sides: 8 }), { at: [0, 0.35, 0] }), lit, { glow: true });
+    }
+  } else {
+    p.add(place(cylinder({ radius: 0.04, height: 0.5, sides: 5 }), { at: [0, 0.34, 0] }), PALETTE.rodMetal);
+    const cy = 0.66;
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      p.add(place(box(0.16, 0.06, 0.06), { at: [Math.cos(a) * 0.27, cy + Math.sin(a) * 0.27 - 0.03, 0], rot: [0, 0, (a * 180) / Math.PI + 90] }), on ? lit : dark, on ? { glow: true } : {});
+    }
+    for (let k = 0; k < 4; k++) {
+      p.add(place(box(0.5, 0.04, 0.04), { at: [0, cy - 0.02, 0], rot: [0, 0, k * 45] }), on ? litHot : PALETTE.rodMetal, on ? { glow: true } : {});
+    }
+  }
   return p;
 }
 
@@ -440,4 +490,47 @@ export const PIECE_BUILDERS = {
     p.add(place(cylinder({ radius: 0.1, height: 0.006, sides: 6 }), { at: [rand.range(-0.25, 0.25), 0.04, rand.range(-0.25, 0.25)] }), PALETTE.stormB, { glow: true });
     return p;
   },
+
+  /** Verja de hierro: dos pilares de piedra, barrotes con punta de lanza y dos travesaños. Ocupa la casilla a lo ancho (eje x). */
+  'gate-a': (name) => {
+    const p = new Piece(name);
+    p.add(place(box(1, 0.05, 0.3), { at: [0, 0, 0] }), PALETTE.foundation, { top: shade(PALETTE.foundation, 1.2) });
+    for (const sx of [-0.45, 0.45]) {
+      p.add(place(box(0.12, 1.25, 0.2), { at: [sx, 0.05, 0] }), PALETTE.stoneWall, { top: shade(PALETTE.stoneWall, 1.2) });
+      p.add(place(cone({ radius: 0.06, height: 0.14, sides: 4 }), { at: [sx, 1.3, 0] }), PALETTE.towerDark);
+    }
+    for (const bx of [-0.27, -0.09, 0.09, 0.27]) {
+      p.add(place(cylinder({ radius: 0.025, height: 1.05, sides: 4 }), { at: [bx, 0.07, 0] }), PALETTE.gateIron);
+      p.add(place(cone({ radius: 0.04, height: 0.12, sides: 4 }), { at: [bx, 1.12, 0] }), PALETTE.gateIron);
+    }
+    p.add(place(box(0.78, 0.07, 0.07), { at: [0, 0.2, 0] }), PALETTE.gateIron);
+    p.add(place(box(0.78, 0.07, 0.07), { at: [0, 0.85, 0] }), PALETTE.gateIron);
+    return p;
+  },
+
+  /** Cofre (el cuerpo): madera con refuerzos de hierro y cerradura dorada al frente (+z). La tapa es otra pieza. */
+  'chest-a': (name) => {
+    const p = new Piece(name);
+    p.add(place(box(0.62, 0.34, 0.46), { at: [0, 0, 0] }), PALETTE.chestWood, { top: shade(PALETTE.chestWood, 1.15) });
+    for (const sx of [-0.2, 0.2]) p.add(place(box(0.07, 0.35, 0.48), { at: [sx, 0, 0] }), PALETTE.chestIron, { top: shade(PALETTE.chestIron, 1.2) });
+    p.add(place(box(0.12, 0.12, 0.04), { at: [0, 0.16, 0.235] }), PALETTE.gold);
+    p.add(place(box(0.03, 0.05, 0.045), { at: [0, 0.19, 0.24] }), PALETTE.chestWoodDark);
+    return p;
+  },
+
+  /** Tapa del cofre con el origen en la bisagra (atrás y arriba del cuerpo): el juego la gira alrededor de x al abrirlo. */
+  'chestlid-a': (name) => {
+    const p = new Piece(name);
+    p.add(place(box(0.64, 0.1, 0.48), { at: [0, 0, 0.24] }), PALETTE.chestWood, { top: shade(PALETTE.chestWood, 1.2) });
+    p.add(place(box(0.58, 0.05, 0.4), { at: [0, 0.1, 0.24] }), PALETTE.chestWood, { top: shade(PALETTE.chestWood, 1.25) });
+    for (const sx of [-0.2, 0.2]) p.add(place(box(0.07, 0.16, 0.5), { at: [sx, 0, 0.24] }), PALETTE.chestIron, { top: shade(PALETTE.chestIron, 1.2) });
+    p.add(place(box(0.1, 0.08, 0.04), { at: [0, 0.02, 0.5] }), PALETTE.gold);
+    return p;
+  },
+
+  ...Object.fromEntries(
+    ['brazier', 'rod', 'plate', 'wheel'].flatMap((style) =>
+      [false, true].map((on) => [`sw-${style}-${on ? 'on' : 'off'}`, (name) => switchPiece(name, style, on)]),
+    ),
+  ),
 };

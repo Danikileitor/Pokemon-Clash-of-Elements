@@ -31,6 +31,14 @@ comando de comprobación (`npm run models:check`) están en [`tools/models/READM
 
 Medido en el navegador de pruebas (llamadas de dibujo, clásico → con modelos → con modelos y terreno): prado 219 → 102 → 64, escarcha 571 → 401 → 7, Grieta 583 → 519 → 73. Con las piezas de las zonas de casa (v0.92.0): prado 46, Aldea 16, Paso de los Vigías 12. Con las de fuego (v0.93.0): Risco del Alba 12, Ruta de la Ceniza 6, Caldera 24. Seguirá bajando a medida que más tipos de casilla pasen a modelos.
 
+## Objetos del mundo (cofres, interruptores y verjas)
+
+- **Verjas:** son casillas `gate` y las coloca el mapa como una pieza más (`gate-a`, barrotes de hierro entre dos pilares de piedra). Al resolver su grupo, `effectiveMap` cambia la casilla y el decorado se recoloca sin ella.
+- **Cofres:** `WorldObjectsEnhanced` pone el cuerpo (`chest-a`) y, aparte, la tapa (`chestlid-a`), cuyo origen es la bisagra. Al abrirse, la tapa gira de 0° a −112° alrededor de x con un suavizado exponencial (`stepLid`, igual a 30 que a 60 fps, menos de un segundo). Al entrar en la zona los cofres ya abiertos aparecen abiertos, sin animación.
+- **Interruptores:** cada estilo (brasero, pararrayos, placa y rueda) tiene dos modelos, `sw-<estilo>-off` y `sw-<estilo>-on`; se muestra el que toca según el estado de la prueba (`usePuzzle`). El encendido lleva partes luminosas (`glow`).
+- **Cuántos son:** pocos por zona, así que van como entidades sueltas y no por instancias. Los modelos los comparte la caché del cargador: al salir de la zona solo se destruyen las entidades.
+- **Respaldo:** si algo falla, `RenderBoundary` vuelve a `WorldObjectsClassic`. La lista de lo que se puede usar (colisiones e interacción) la mantiene `WorldObjects` y no depende del dibujo, así que no cambia.
+
 ## Reglas del respaldo
 
 El dibujo clásico no debe depender de los ajustes gráficos, de los modelos ni de `RenderBoundary` (lo comprueba `src/engine/classicBackup.test.ts`). Así, si lo nuevo falla o se quita, el mundo se ve igual que siempre.
