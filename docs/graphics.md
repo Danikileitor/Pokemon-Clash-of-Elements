@@ -31,6 +31,14 @@ comando de comprobación (`npm run models:check`) están en [`tools/models/READM
 
 Medido en el navegador de pruebas (llamadas de dibujo, clásico → con modelos → con modelos y terreno): prado 219 → 102 → 64, escarcha 571 → 401 → 7, Grieta 583 → 519 → 73. Con las piezas de las zonas de casa (v0.92.0): prado 46, Aldea 16, Paso de los Vigías 12. Con las de fuego (v0.93.0): Risco del Alba 12, Ruta de la Ceniza 6, Caldera 24. Seguirá bajando a medida que más tipos de casilla pasen a modelos.
 
+## Ambiente por zona (cielo, luz, niebla y sombras)
+
+- **Dato puro:** `src/world/look.ts` define, para cada uno de los siete biomas (casa, fuego, hielo, agua, tormenta, ruinas y Grieta), el color del cielo, la luz ambiente, el sol (color, intensidad, inclinación y giro), la niebla lineal y si hay sombras. `ZONE_BIOME` es un `Record` completo de las 20 zonas: si se añade una zona, no compila hasta que tenga bioma.
+- **Solo con el dibujo mejorado:** `lookFor(zona, dibujo)` devuelve `CLASSIC_LOOK` con el clásico (exactamente el aspecto de siempre, sin niebla ni sombras), así que cambiar de calidad o caer al clásico deja el juego como estaba.
+- **Cómo se aplica:** `Atmosphere` (en `GameScene`) pone la luz ambiente, el color de fondo de la cámara, la niebla (`FOG_LINEAR`) y el sol (entidad `Sun`: color, intensidad, ángulos y sombras). React puede volver a aplicar las propiedades de la cámara y la luz al montarlas, así que el ambiente se reaplica durante los primeros 45 fotogramas.
+- **Niebla:** empieza a 14–24 casillas (la zona de juego queda libre) y su color es casi el del cielo, para que el borde del mapa se funda con el fondo.
+- **Sombras:** el sol proyecta sombras hasta 36 unidades; el mapa de sombras es de 2048 en ordenador y 1024 en móvil o tableta. Proyectan los modelos del decorado y las recibe el terreno; el agua y el terreno no proyectan.
+
 ## Objetos del mundo (cofres, interruptores y verjas)
 
 - **Verjas:** son casillas `gate` y las coloca el mapa como una pieza más (`gate-a`, barrotes de hierro entre dos pilares de piedra). Al resolver su grupo, `effectiveMap` cambia la casilla y el decorado se recoloca sin ella.

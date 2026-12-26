@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
-import { Color } from 'playcanvas';
 import { Application, Entity } from '@playcanvas/react';
 import { Camera, Light } from '@playcanvas/react/components';
 import { useApp } from '@playcanvas/react/hooks';
+import { Atmosphere } from '@/engine/Atmosphere';
 import { useGame } from '@/game/store';
 import { ZONES } from '@/world/zones';
 import { loadLeadSpecies } from '@/data/party';
@@ -19,14 +19,6 @@ import { loadOpenedChests } from '@/data/chests';
 const CAMERA_START: [number, number, number] = [0, 5.5, 7];
 const CAMERA_TILT: [number, number, number] = [-35, 0, 0];
 const SUN_ROTATION: [number, number, number] = [50, 30, 0];
-
-function Ambient() {
-  const app = useApp();
-  useEffect(() => {
-    app.scene.ambientLight = new Color(0.45, 0.47, 0.55);
-  }, [app]);
-  return null;
-}
 
 /** En combate el mundo sigue montado pero no se dibuja, para no gastar GPU. */
 function RenderGate() {
@@ -73,13 +65,13 @@ export function GameScene() {
 
   return (
     <Application>
-      <Ambient />
+      <Atmosphere zone={zone.id} />
       <RenderGate />
       <Entity name="MainCamera" position={CAMERA_START} rotation={CAMERA_TILT}>
         <Camera clearColor="#9fd3f0" fov={50} />
       </Entity>
 
-      <Entity rotation={SUN_ROTATION}>
+      <Entity name="Sun" rotation={SUN_ROTATION}>
         <Light type="directional" intensity={1.1} />
       </Entity>
 
