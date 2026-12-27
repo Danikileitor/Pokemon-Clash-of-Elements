@@ -57,6 +57,17 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 
 **Cómo funcionan los Ecos Perdidos (v0.76.0):** seis cofres con `flag: 'eco_<Guardián>'` en la esquina del altar de cada santuario (ver `docs/world.md`). `chests.sets_flag` marca la bandera al abrirlos en el servidor y `ECO_SCRIPTS` (`chapter12.ts`) lee el eco en el cliente. Con los seis y `choice_mediate` o `choice_listen` se abre `ending_seventh` (#158).
 
+**Pistas de los Ecos Perdidos (diseño, #202; se implementa en #203).** Hoy nada avisa de que existen, y hay un problema de fondo: el final se dispara al pisar el cráter tras vencer a la tormenta (`grieta-final-*`, región 12–23 × 9–18 de La Grieta), y ahí es donde termina el combate. Quien no haya recogido los Ecos antes de la tormenta pierde el final oculto hasta empezar otra partida. Por eso las pistas van **antes** y se añade un último aviso. Cuatro capas, de más sutil a más claro, sin marcar nunca dónde está cada cofre:
+
+1. **Voces (diálogo, solo con `act2_done` y mientras falte algún eco).**
+   - **Lumen**, al llegar a La Grieta, deja una frase nueva: cada Guardián dejó algo sin decir en su santuario, en un rincón que no es el altar, y si el Eco lo oye quizá oiga también al Silencio.
+   - **Cada Guardián** añade una frase a su línea previa al duelo del Choque (`MOLTRES_PRE`… `RAIKOU_PRE`) que apunta a su propio santuario («hay algo mío bajo mi altar que no supe decirte»). Seis frases en ES y EN. Si el eco de ese Guardián ya está recogido, la frase cambia a un agradecimiento breve.
+2. **Brillo en el cofre.** Un Eco Perdido sin abrir y con `act2_done` brilla con una luz tenue del color de su elemento y deja caer un destello cada pocos segundos (el tipo `glint` ya existente). En el dibujo mejorado es una pieza luminosa sobre el cofre; en el clásico, una esfera emisiva sencilla. No cambia colisiones ni interacción, y solo aparece cuando el cofre se puede abrir: antes del Acto II sigue siendo un cofre normal.
+3. **Contador «Ecos n/6».** En el menú de equipo, bajo las Brasas del Eco, con el mismo estilo de gemas. No existe hasta recoger el primero (o hasta que Lumen deja su frase en La Grieta); no dice dónde están los que faltan.
+4. **Aviso antes del final.** Si la elección es mediar o escuchar y faltan ecos, el final empieza con una pregunta: «Aún hay voces sin oír (n/6). ¿Cerrar el Día Partido ahora?» con dos opciones: *Sí, ahora* (sigue el final de siempre) y *Aún no* (cierra el diálogo y deja libre el cráter; el final se vuelve a ofrecer al pisarlo de nuevo, saliendo y entrando de la región). Con la elección imponer no hay aviso: ese final no admite el oculto. Sin banderas nuevas: no necesita migración ni paridad con el servidor.
+
+**Pruebas previstas:** las frases existen en ES y EN; las seis pistas de Guardián y la de Lumen solo salen con `act2_done` y mientras falte algún eco; el brillo solo aparece en cofres `eco_*` sin abrir y con `act2_done`, en ambos dibujos; el contador no aparece sin ningún eco; el aviso no salta con `allEcos` ni con `choice_impose`, y «Aún no» no marca ninguna bandera (se comprueba que el final se puede volver a disparar).
+
 ## 3. Capítulo 12 · «Eldara Respira»
 
 1. **El Día Partido, entero.** El cielo se cierra y la tormenta de la grieta se aquieta. Cada final tiene su propia escena:
@@ -114,7 +125,7 @@ El Acto III ocurre en el lugar donde se rompió el cielo, al este de las Ruinas 
 - **Eternatus:** la tormenta del Día Partido usa a Eternatus (nivel 52) por ser una calamidad que cae del cielo; su tipo (veneno y dragón) no encaja con «fuego, hielo y rayo». Se puede cambiar de especie en la tabla `duels` sin tocar el cliente.
 - **Niveles y números:** los niveles del Choque (40, 43, 46 y 52), de las Pruebas de Confianza (50) y las ayudas de los Guardianes (`aidDefs.ts`) son estimaciones; solo se afinan jugando.
 - **Créditos:** duran unos 70 segundos (`styles.css`, animación `credits-roll`); se puede continuar tras un instante.
-- **Ecos Perdidos:** no hay ninguna pista de que existan; si resulta difícil encontrarlos, se puede añadir una en el mapa o en un diálogo.
+- **Ecos Perdidos:** sin pistas hasta la v0.102.0; el diseño de las pistas (voces, brillo, contador y aviso antes del final) está en la sección «Pistas de los Ecos Perdidos» y se implementa en #203.
 - **Guardianes reclutados:** entran en nivel 50 sin objeto equipado.
 - **Frases tras el final:** los personajes secundarios dicen una sola frase igual para los cuatro finales.
 - **Pendiente de ver con sprites y retratos reales:** todos los recorridos del Acto III se probaron con sprites falsos, incluidas las cuatro formas de Lumen y los combates de jefe en pantalla.
