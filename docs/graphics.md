@@ -9,7 +9,7 @@ El mundo (mapas, cofres e interruptores) tiene dos dibujos intercambiables:
 
 ## Cómo se elige
 
-- `src/game/graphics.ts` guarda el ajuste **Calidad gráfica** en este navegador (`localStorage`, clave `coe.graphics`): `classic`, `enhanced` o `auto`. **Por defecto es `classic` hasta terminar la revisión final de los mapas 3D** (tarea #201), que lo cambia a `auto`. Para probar el mejorado antes: `?graphics=enhanced` en la dirección (vale solo para esa visita, no se guarda).
+- `src/game/graphics.ts` guarda el ajuste **Calidad gráfica** en este navegador (`localStorage`, clave `coe.graphics`): `classic`, `enhanced` o `auto`. **Por defecto es `auto`** (mejorado si el dispositivo lo aguanta, clásico si algo falla). `?graphics=classic|enhanced|auto` en la dirección fuerza un valor solo para esa visita y no se guarda.
 - `resolveRenderer(calidad, ¿existe el mejorado?, ¿ha fallado?)` decide el dibujo: el clásico siempre se puede; el mejorado solo si existe, se ha pedido y no ha fallado en esta sesión.
 - **Caída automática:** `RenderBoundary` envuelve el dibujo mejorado; si algo lanza un error al dibujarse, avisa a los ajustes (`reportEnhancedFailure`) y se pinta el clásico sin romper el mundo. La carga de modelos usa la misma función (si un `.glb` no se descarga o no se decodifica, el mundo pasa al clásico y el cargador deja de esperar). El fallo no se guarda: la siguiente sesión vuelve a intentarlo, y elegir otra calidad lo borra.
 - `WorldMap` y `WorldObjects` (los que usa `GameScene`) son solo selectores. La lista de cofres e interruptores que se pueden usar (`activeObjects`, la leen las colisiones y la interacción) vive en `WorldObjects`, no depende de cómo se dibuje.

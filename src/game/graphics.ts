@@ -10,11 +10,11 @@ export type Renderer = 'classic' | 'enhanced';
 
 export const QUALITIES: readonly GraphicsQuality[] = ['classic', 'enhanced', 'auto'];
 /**
- * Mientras el dibujo mejorado se termina (mapas 3D, tareas #189 a #200) el valor por defecto es «Clásico»: nadie ve nada a
- * medias. Al terminar la revisión final (#201) pasa a `'auto'`. Para probar el mejorado ahora: `?graphics=enhanced` en la
- * dirección (vale solo para esa visita, no se guarda).
+ * Por defecto «Automático»: dibujo mejorado si el dispositivo lo aguanta y vuelta al clásico si algo falla. El clásico sigue
+ * disponible desde el menú de gráficos como respaldo. `?graphics=classic|enhanced|auto` en la dirección fuerza un valor
+ * solo para esa visita (no se guarda).
  */
-export const DEFAULT_QUALITY: GraphicsQuality = 'classic';
+export const DEFAULT_QUALITY: GraphicsQuality = 'auto';
 const STORAGE_KEY = 'coe.graphics';
 const OPTIONS_KEY = 'coe.graphics.options';
 
