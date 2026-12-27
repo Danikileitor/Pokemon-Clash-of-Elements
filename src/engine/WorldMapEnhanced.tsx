@@ -7,6 +7,9 @@ import { MODELLED_TILES, groupByPiece, instanceMatrices, placeAll } from '@/engi
 import { loadPiece, markModelsReady } from '@/engine/models/loader';
 import { TERRAIN_TILES, buildTerrain, buildWater, type TerrainMesh } from '@/engine/models/terrain';
 import { useGraphics } from '@/game/graphics';
+import { AmbientFx, prefersReducedMotion } from '@/engine/AmbientFx';
+import { waterShimmer } from '@/world/ambient';
+import type { ZoneId } from '@/world/zones';
 
 /**
  * Decorado con modelos 3D dibujado por instancias: cada pieza (y cada material suyo) es una sola llamada de dibujo para
@@ -107,7 +110,20 @@ function GroundTerrain({ map }: { map: WorldMapData }) {
       app.root.addChild(we);
       water = { entity: we, mesh: wm, material: wmat };
     }
+    // El agua late despacio: su emisión sube y baja (sin esto es un bloque quieto)
+    let shimmer: ((dt: number) => void) | null = null;
+    if (water && !prefersReducedMotion()) {
+      const wmat = water.material;
+      let time = 0;
+      shimmer = (dt: number) => {
+        time += dt;
+        const k = waterShimmer(time);
+        wmat.emissive.set(0.03 * k, 0.07 * k, 0.11 * k);
+      };
+      app.on('update', shimmer);
+    }
     return () => {
+      if (shimmer) app.off('update', shimmer);
       entity.destroy();
       mesh.destroy();
       material.destroy();
@@ -122,13 +138,14 @@ function GroundTerrain({ map }: { map: WorldMapData }) {
 }
 
 /** Terreno y decorado con modelos 3D: lo que aún no tiene modelo se sigue dibujando con el dibujo clásico. */
-export function WorldMapEnhanced({ map }: { map: WorldMapData }) {
+export function WorldMapEnhanced({ map, zone }: { map: WorldMapData; zone: ZoneId }) {
   const { placements, coveredAt } = useMemo(() => placeAll(map), [map]);
   return (
     <>
       <GroundTerrain map={map} />
       <WorldMapClassic map={map} skip={SKIP} skipAt={coveredAt} ground={false} />
       <InstancedScenery placements={placements} />
+      <AmbientFx map={map} placements={placements} zone={zone} />
     </>
   );
 }

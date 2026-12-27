@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { WorldMapData } from '@/world/map';
+import type { ZoneId } from '@/world/zones';
 import type { ObjectDef } from '@/world/objects';
 import { resolveRenderer, useGraphics, type Renderer } from '@/game/graphics';
 import { WorldMapEnhanced } from '@/engine/WorldMapEnhanced';
@@ -7,7 +8,7 @@ import { WorldObjectsEnhanced } from '@/engine/WorldObjectsEnhanced';
 
 /** Un dibujo del mundo: el terreno y el decorado, y los cofres e interruptores. */
 export interface WorldRenderer {
-  Map: ComponentType<{ map: WorldMapData }>;
+  Map: ComponentType<{ map: WorldMapData; zone: ZoneId }>;
   Objects: ComponentType<{ map: WorldMapData; objects: readonly ObjectDef[] }>;
 }
 

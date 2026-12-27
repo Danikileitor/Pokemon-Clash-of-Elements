@@ -77,7 +77,7 @@ export function GameScene() {
         <Light type="directional" intensity={1.1} />
       </Entity>
 
-      <WorldMap key={`map-${zone.id}`} map={map} />
+      <WorldMap key={`map-${zone.id}`} map={map} zone={zone.id} />
       <Npcs key={`npcs-${zone.id}`} map={zone.map} defs={zone.npcs} />
       {objects && <WorldObjects key={`objects-${zone.id}`} map={zone.map} objects={objects} />}
       {(leadId ?? starterId) !== null && <Player dexId={(leadId ?? starterId) as number} zone={zone} map={map} />}

@@ -64,6 +64,23 @@ Solo con el dibujo mejorado (el clásico se queda sin efectos). `src/world/fx.ts
 - **Estado:** `src/game/fx.ts` guarda el nivel activo; el menú de gráficos (#200) lo mostrará.
 - **Coste:** el desenfoque y el brillo añaden pasadas de pantalla completa; la medición de rendimiento está prevista en la #200.
 
+## Animación ambiental (partículas y agua)
+
+Solo con el dibujo mejorado. La lógica pura está en `src/world/ambient.ts` y `src/engine/AmbientFx.tsx` la dibuja: cada tipo de partícula es una sola llamada de dibujo (esferas diminutas por instancias, con el búfer actualizado cada fotograma, hasta 4 llamadas por mapa).
+
+| Tipo | De dónde sale | Reserva |
+|---|---|---|
+| Humo | chimenea de cada casa (`house-a` y `house-b`) | 48 |
+| Brasas | braseros (3,2 por segundo) y casillas de lava (0,45) | 90 |
+| Nieve | solo en los biomas de hielo (`escarcha` y `cumbre_escarcha`), cae sobre la cámara en una caja de 26 casillas | 170 |
+| Destellos | casillas de agua (0,22 por segundo cada una) | 36 |
+
+- **Agua:** además de los destellos, su emisión late despacio (`waterShimmer`).
+- **Presupuesto:** solo emiten las cosas a menos de 24 casillas de la cámara. La densidad depende del nivel de efectos (`DENSITY`: alto 1, medio 0,75, bajo 0,5, apagado 0,25), así que si bajan los fotogramas salen menos partículas.
+- **Fotogramas largos:** un salto de más de 0,1 s (pestaña dormida) se recorta, para que no haya una ráfaga al volver.
+- **Movimiento reducido:** con `prefers-reduced-motion` no hay partículas ni latido del agua.
+- **Sin sprites ni transparencias caras:** el humo y los destellos usan mezcla simple; las brasas, mezcla aditiva con emisión alta, para que el brillo (bloom) las realce.
+
 ## Reglas del respaldo
 
 El dibujo clásico no debe depender de los ajustes gráficos, de los modelos ni de `RenderBoundary` (lo comprueba `src/engine/classicBackup.test.ts`). Así, si lo nuevo falla o se quita, el mundo se ve igual que siempre.
