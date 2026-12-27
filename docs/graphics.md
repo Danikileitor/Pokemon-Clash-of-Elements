@@ -47,6 +47,23 @@ Medido en el navegador de pruebas (llamadas de dibujo, clásico → con modelos 
 - **Cuántos son:** pocos por zona, así que van como entidades sueltas y no por instancias. Los modelos los comparte la caché del cargador: al salir de la zona solo se destruyen las entidades.
 - **Respaldo:** si algo falla, `RenderBoundary` vuelve a `WorldObjectsClassic`. La lista de lo que se puede usar (colisiones e interacción) la mantiene `WorldObjects` y no depende del dibujo, así que no cambia.
 
+## Efectos de pantalla (HD-2D)
+
+Solo con el dibujo mejorado (el clásico se queda sin efectos). `src/world/fx.ts` define los niveles y `src/engine/PostFx.tsx` los aplica a la cámara con `CameraFrame` de PlayCanvas.
+
+| Nivel | Qué activa |
+|---|---|
+| `off` | nada |
+| `low` | viñeta y corrección de color (más saturación y contraste) |
+| `medium` | + brillo (bloom) suave en las partes luminosas: lava, llamas, cristales |
+| `high` | + desenfoque de profundidad estilo maqueta: nítido a la distancia del jugador (`FOCUS_DISTANCE`), borroso lejos y muy cerca |
+
+- **Nivel de partida:** ordenador `high`; móvil o tableta `medium` (nunca con desenfoque).
+- **Automático:** con la calidad en `Automático`, `FpsGovernor` mide ventanas de 90 fotogramas (tras 120 de calentamiento, ignorando cortes de más de 0,25 s) y baja un nivel si la media queda por debajo de 42 fps en dos ventanas seguidas. Solo baja: no vuelve a subir en la misma sesión, para no oscilar. Con `Mejorado` el nivel queda fijo.
+- **Si falla:** si la tarjeta gráfica no puede crear los efectos, se apagan (`off`) sin tocar el resto del dibujo mejorado.
+- **Estado:** `src/game/fx.ts` guarda el nivel activo; el menú de gráficos (#200) lo mostrará.
+- **Coste:** el desenfoque y el brillo añaden pasadas de pantalla completa; la medición de rendimiento está prevista en la #200.
+
 ## Reglas del respaldo
 
 El dibujo clásico no debe depender de los ajustes gráficos, de los modelos ni de `RenderBoundary` (lo comprueba `src/engine/classicBackup.test.ts`). Así, si lo nuevo falla o se quita, el mundo se ve igual que siempre.

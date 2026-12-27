@@ -3,6 +3,7 @@ import { Application, Entity } from '@playcanvas/react';
 import { Camera, Light } from '@playcanvas/react/components';
 import { useApp } from '@playcanvas/react/hooks';
 import { Atmosphere } from '@/engine/Atmosphere';
+import { PostFx } from '@/engine/PostFx';
 import { useGame } from '@/game/store';
 import { ZONES } from '@/world/zones';
 import { loadLeadSpecies } from '@/data/party';
@@ -66,6 +67,7 @@ export function GameScene() {
   return (
     <Application>
       <Atmosphere zone={zone.id} />
+      <PostFx zone={zone.id} />
       <RenderGate />
       <Entity name="MainCamera" position={CAMERA_START} rotation={CAMERA_TILT}>
         <Camera clearColor="#9fd3f0" fov={50} />
