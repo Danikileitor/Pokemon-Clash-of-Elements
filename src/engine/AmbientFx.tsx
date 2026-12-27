@@ -17,6 +17,7 @@ import {
 import type { WorldMapData } from '@/world/map';
 import type { Placement } from '@/engine/models/placements';
 import { useFx } from '@/game/fx';
+import { useGraphics } from '@/game/graphics';
 import { ZONE_BIOME } from '@/world/look';
 import type { ZoneId } from '@/world/zones';
 import { DENSITY, PARTICLE_KINDS, ParticlePool, SNOWY_BIOMES, emittersFor, type ParticleKind } from '@/world/ambient';
@@ -53,9 +54,10 @@ export function AmbientFx({ map, placements, zone }: { map: WorldMapData; placem
   const app = useApp();
   const emitters = useMemo(() => emittersFor(map, placements), [map, placements]);
   const snowing = SNOWY_BIOMES.has(ZONE_BIOME[zone]);
+  const particles = useGraphics((s) => s.options.particles);
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (prefersReducedMotion() || !particles) return;
     const device = app.graphicsDevice;
     const mesh = Mesh.fromGeometry(device, new SphereGeometry({ radius: 0.5, latitudeBands: 4, longitudeBands: 6 }));
     const entity = new Entity('ambient');
@@ -113,7 +115,7 @@ export function AmbientFx({ map, placements, zone }: { map: WorldMapData; placem
       }
       mesh.destroy();
     };
-  }, [app, emitters, snowing]);
+  }, [app, emitters, snowing, particles]);
 
   return null;
 }

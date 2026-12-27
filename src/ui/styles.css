@@ -266,6 +266,59 @@ html, body, #root {
 }
 .music__mute:hover { background: #26305a; }
 
+/* Gráficos: botón a la izquierda del selector de idioma y panel desplegable */
+.gfx { position: fixed; top: 0.75rem; right: 9.1rem; z-index: 10; }
+.gfx__toggle {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid #3a4468;
+  border-radius: 50%;
+  background: rgba(13, 18, 32, 0.75);
+  color: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.gfx__toggle:hover, .gfx__toggle[aria-expanded='true'] { background: rgba(30, 40, 72, 0.95); }
+.gfx__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: min(19rem, calc(100vw - 1.5rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  border: 1px solid #3a4468;
+  border-radius: 10px;
+  background: rgba(13, 18, 32, 0.95);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  text-align: left;
+}
+.gfx__heading { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.7; }
+.gfx__qualities { display: grid; gap: 0.4rem; }
+.gfx__quality {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #3a4468;
+  border-radius: 8px;
+  background: #1b2340;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gfx__quality span { font-size: 0.78rem; opacity: 0.75; }
+.gfx__quality:hover { background: #26305a; }
+.gfx__quality--on { border-color: #ffcb05; background: #2a2f4a; }
+.gfx__option { display: flex; align-items: center; gap: 0.55rem; font-size: 0.92rem; cursor: pointer; }
+.gfx__option input { accent-color: #ffcb05; width: 1.05rem; height: 1.05rem; }
+.gfx__option--off { opacity: 0.45; cursor: default; }
+.gfx__note { margin: 0; font-size: 0.78rem; opacity: 0.7; }
+.gfx__warn { margin: 0; padding: 0.45rem 0.6rem; border-radius: 8px; background: #4a1f2a; color: #ffd6dc; font-size: 0.8rem; }
+@media (max-width: 420px) { .gfx { right: 8.6rem; } }
+
 /* ---------- Combate ---------- */
 .battle {
   position: fixed;

@@ -92,6 +92,61 @@ Solo con el dibujo mejorado. Con la cámara girada, un árbol, una casa o una to
 - **Presupuesto:** solo se evalúan las piezas a menos de 13 casillas del jugador (más las que aún no han recuperado la altura). Sus búferes de instancias son dinámicos y se vuelven a subir solo si algún factor cambia; el resto de piezas del mapa sigue con búferes estáticos.
 - **Sombras:** lo aplastado proyecta una sombra más corta, que es lo esperable.
 
+## Menú de gráficos
+
+Botón ⚙️ a la izquierda del selector de idioma (`src/ui/GraphicsButton.tsx`, visible en la portada y en el mundo). Se cierra con Escape o pulsando fuera. Los cambios se aplican al momento y se guardan en el dispositivo.
+
+- **Calidad del mundo:** Clásico, Mejorado o Automático (`coe.graphics`).
+- **Opciones del dibujo mejorado** (`coe.graphics.options`, JSON), con todo encendido por defecto y deshabilitadas con el dibujo clásico:
+  - **Efectos de pantalla:** viñeta, color, brillo y desenfoque (ver «Efectos de pantalla»).
+  - **Partículas y animaciones:** humo, brasas, nieve, destellos y el latido del agua.
+  - **Sombras:** las sombras del sol.
+- **Estado:** si el dibujo mejorado falló, el panel lo avisa; con los efectos encendidos muestra el nivel que está usando ahora (`off`, bajo, medio o alto, que `Automático` puede bajar solo).
+- **Prueba en navegador:** apagar los tres interruptores quita las sombras y las partículas y deja los efectos en `off` (en el prado, de 25 a 13 llamadas de dibujo); volver a encenderlos lo recupera; pasar a Clásico deja el aspecto de siempre.
+
+## Presupuesto y medidas
+
+Medido en el navegador con sprites de prueba (renderizado por software, así que **no hay fotogramas por segundo comparables**: las cifras fiables son las llamadas de dibujo, las primitivas y las entidades). Primitivas incluye el pase de sombras.
+
+| Zona | Dibujos clásico | Dibujos mejorado | Primitivas clásico | Primitivas mejorado | Entidades clásico | Entidades mejorado |
+|---|---:|---:|---:|---:|---:|---:|
+| Prado Albor | 219 | 25 | 43.038 | 162.706 | 338 | 14 |
+| Sendero | 258 | 17 | 50.058 | 213.236 | 453 | 11 |
+| Aldea de Ceniza | 466 | 36 | 14.610 | 130.030 | 628 | 16 |
+| Camino | 482 | 13 | 33.778 | 52.322 | 849 | 11 |
+| Paso de los Vigías | 628 | 24 | 52.788 | 63.574 | 882 | 14 |
+| Risco del Alba | 287 | 21 | 70.066 | 204.418 | 536 | 15 |
+| Santuario del Alba | 531 | 33 | 58.794 | 48.134 | 679 | 24 |
+| Ruta de la Ceniza | 604 | 17 | 117.070 | 98.958 | 926 | 14 |
+| Caldera | 479 | 40 | 39.938 | 50.242 | 601 | 20 |
+| Senda de Escarcha | 571 | 20 | 58.362 | 63.598 | 900 | 15 |
+| Cumbre de Escarcha | 549 | 32 | 64.090 | 80.846 | 717 | 18 |
+| Orilla | 239 | 25 | 15.022 | 160.090 | 360 | 15 |
+| Santuario de la Aurora | 489 | 33 | 51.442 | 48.086 | 660 | 23 |
+| Senda del Trueno | 210 | 33 | 15.686 | 157.522 | 332 | 16 |
+| Cumbre de la Tormenta | 553 | 41 | 62.714 | 50.584 | 723 | 25 |
+| Llanura de la Tormenta | 229 | 27 | 33.846 | 123.282 | 394 | 14 |
+| Santuario del Rayo | 567 | 45 | 61.342 | 59.742 | 775 | 23 |
+| Ruinas | 661 | 18 | 96.406 | 47.922 | 1018 | 14 |
+| Camino de la Grieta | 574 | 19 | 99.314 | 42.598 | 850 | 14 |
+| La Grieta | 583 | 57 | 47.994 | 73.734 | 1109 | 26 |
+
+- **Llamadas de dibujo:** el mejorado usa entre 13 y 57 por zona frente a 210–661 del clásico. Es la mejora que más importa en móvil.
+- **Primitivas:** el mejorado sube en las zonas con mucho bosque (el máximo medido fue de 213,236 por fotograma con sombras, frente a 117,070 del clásico). Es el coste de los modelos; si en un móvil real va justo, el interruptor de sombras (que dobla las primitivas) es lo primero que se apaga.
+- **Entidades:** de 332–1109 a 11–26: lo que antes era una entidad por casilla ahora son instancias.
+
+Límites que vigila `src/engine/models/budget.test.ts` en los 20 mapas: hasta 400 000 triángulos de modelos (cota superior sacada del catálogo), 10 000 de terreno, 1 000 de agua, 700 piezas colocadas y 40 tipos de pieza distintos (una llamada de dibujo por tipo y material, nunca una por colocación); y por pieza, 1 500 triángulos y 120 KB.
+
+## Coherencia entre lo que se ve y lo que bloquea
+
+`src/engine/models/visibility.ts` dice quién dibuja cada casilla del dibujo mejorado (`drawerOf`: agua, casa, modelo, terreno o el dibujo clásico) y `visibility.test.ts` comprueba, en los 20 mapas:
+
+- Toda casilla que bloquea el paso (según las colisiones reales, `blockedAt`) la dibuja agua, una casa, un modelo o el dibujo clásico, nunca solo suelo.
+- Toda casilla con modelo tiene su modelo colocado encima.
+- Las piezas sólidas (árboles, rocas, casas, torres, estandartes, braseros, lava y verjas) solo están sobre casillas que bloquean, y las casas cubren 4×3 casillas bloqueadas.
+- Los adornos (matas, flores, guijarros, escombros…) no se plantan sobre obstáculos sólidos, y todo lo colocado cae dentro del mapa.
+- Quitar una casilla de las modeladas rompe la prueba (comprobado).
+
 ## Reglas del respaldo
 
 El dibujo clásico no debe depender de los ajustes gráficos, de los modelos ni de `RenderBoundary` (lo comprueba `src/engine/classicBackup.test.ts`). Así, si lo nuevo falla o se quita, el mundo se ve igual que siempre.

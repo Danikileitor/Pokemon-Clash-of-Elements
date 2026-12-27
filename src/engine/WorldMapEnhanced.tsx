@@ -3,9 +3,10 @@ import { useApp } from '@playcanvas/react/hooks';
 import { BUFFER_DYNAMIC, BUFFER_STATIC, Entity, GraphNode, Mesh, MeshInstance, StandardMaterial, VertexBuffer, VertexFormat } from 'playcanvas';
 import type { WorldMapData } from '@/world/map';
 import { WorldMapClassic } from '@/engine/WorldMapClassic';
-import { MODELLED_TILES, groupByPiece, instanceMatrices, placeAll } from '@/engine/models/placements';
+import { CLASSIC_SKIP } from '@/engine/models/visibility';
+import { groupByPiece, instanceMatrices, placeAll } from '@/engine/models/placements';
 import { loadPiece, markModelsReady } from '@/engine/models/loader';
-import { TERRAIN_TILES, buildTerrain, buildWater, type TerrainMesh } from '@/engine/models/terrain';
+import { buildTerrain, buildWater, type TerrainMesh } from '@/engine/models/terrain';
 import { useGraphics } from '@/game/graphics';
 import { worldPosition } from '@/game/worldState';
 import { TARGET_HEIGHT, OcclusionTracker, isOccluder, occludedMatrix } from '@/world/occlusion';
@@ -87,8 +88,6 @@ function InstancedScenery({ placements }: { placements: ReturnType<typeof placeA
   return null;
 }
 
-/** Casillas que el dibujo clásico no debe pintar porque ya las cubren los modelos o el terreno. */
-const SKIP: ReadonlySet<import('@/world/map').Tile> = new Set([...MODELLED_TILES, ...TERRAIN_TILES]);
 
 /** Pasa una malla calculada (`TerrainMesh`) a una malla de PlayCanvas con color por vértice. */
 function toMesh(device: ConstructorParameters<typeof Mesh>[0], t: TerrainMesh): Mesh {
@@ -144,7 +143,8 @@ function GroundTerrain({ map }: { map: WorldMapData }) {
       let time = 0;
       shimmer = (dt: number) => {
         time += dt;
-        const k = waterShimmer(time);
+        // el interruptor de «Partículas y animaciones» también para el latido del agua (se lee cada fotograma)
+        const k = useGraphics.getState().options.particles ? waterShimmer(time) : 1;
         wmat.emissive.set(0.03 * k, 0.07 * k, 0.11 * k);
       };
       app.on('update', shimmer);
@@ -170,7 +170,7 @@ export function WorldMapEnhanced({ map, zone }: { map: WorldMapData; zone: ZoneI
   return (
     <>
       <GroundTerrain map={map} />
-      <WorldMapClassic map={map} skip={SKIP} skipAt={coveredAt} ground={false} />
+      <WorldMapClassic map={map} skip={CLASSIC_SKIP} skipAt={coveredAt} ground={false} />
       <InstancedScenery placements={placements} />
       <AmbientFx map={map} placements={placements} zone={zone} />
     </>

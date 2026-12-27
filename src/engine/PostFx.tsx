@@ -38,9 +38,10 @@ export function PostFx({ zone }: { zone: ZoneId }) {
   const app = useApp();
   const renderer = useRenderer();
   const quality = useGraphics((s) => s.quality);
+  const effects = useGraphics((s) => s.options.effects);
 
   useEffect(() => {
-    if (renderer !== 'enhanced') {
+    if (renderer !== 'enhanced' || !effects) {
       useFx.getState().setTier('off');
       return;
     }
@@ -82,7 +83,7 @@ export function PostFx({ zone }: { zone: ZoneId }) {
       useFx.getState().setTier('off');
       app.renderNextFrame = true;
     };
-  }, [app, renderer, quality, zone]);
+  }, [app, renderer, quality, effects, zone]);
 
   return null;
 }

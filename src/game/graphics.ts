@@ -16,6 +16,49 @@ export const QUALITIES: readonly GraphicsQuality[] = ['classic', 'enhanced', 'au
  */
 export const DEFAULT_QUALITY: GraphicsQuality = 'classic';
 const STORAGE_KEY = 'coe.graphics';
+const OPTIONS_KEY = 'coe.graphics.options';
+
+/**
+ * Interruptores del dibujo mejorado (con el clásico no hacen nada: no tiene nada de esto). Se guardan por dispositivo.
+ *  · `effects`: efectos de pantalla (viñeta, color, brillo y desenfoque).
+ *  · `particles`: partículas (humo, brasas, nieve, destellos) y el latido del agua.
+ *  · `shadows`: sombras del sol.
+ */
+export interface GraphicsOptions {
+  effects: boolean;
+  particles: boolean;
+  shadows: boolean;
+}
+export const OPTION_KEYS: readonly (keyof GraphicsOptions)[] = ['effects', 'particles', 'shadows'];
+export const DEFAULT_OPTIONS: Readonly<GraphicsOptions> = { effects: true, particles: true, shadows: true };
+
+/** Lee los interruptores guardados (JSON); lo que falte o esté mal vale el valor por defecto. */
+export function parseOptions(raw: unknown): GraphicsOptions {
+  const out = { ...DEFAULT_OPTIONS };
+  let obj: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return out;
+    }
+  }
+  if (obj && typeof obj === 'object') {
+    for (const k of OPTION_KEYS) {
+      const v = (obj as Record<string, unknown>)[k];
+      if (typeof v === 'boolean') out[k] = v;
+    }
+  }
+  return out;
+}
+
+function readOptions(): GraphicsOptions {
+  try {
+    return parseOptions(localStorage.getItem(OPTIONS_KEY));
+  } catch {
+    return { ...DEFAULT_OPTIONS };
+  }
+}
 
 export function parseQuality(value: unknown): GraphicsQuality {
   return typeof value === 'string' && (QUALITIES as readonly string[]).includes(value) ? (value as GraphicsQuality) : DEFAULT_QUALITY;
@@ -52,16 +95,19 @@ function read(): GraphicsQuality {
 
 interface GraphicsState {
   quality: GraphicsQuality;
+  options: GraphicsOptions;
   /** El dibujo mejorado ha fallado en esta sesión (no se guarda: la próxima vez se vuelve a intentar). */
   enhancedFailed: boolean;
   failureReason: string | null;
   setQuality: (quality: GraphicsQuality) => void;
+  setOption: (key: keyof GraphicsOptions, value: boolean) => void;
   /** Lo llaman el dibujo mejorado y la carga de modelos cuando no pueden seguir: el mundo pasa al clásico. */
   reportEnhancedFailure: (reason: string) => void;
 }
 
 export const useGraphics = create<GraphicsState>((set, get) => ({
   quality: read(),
+  options: readOptions(),
   enhancedFailed: false,
   failureReason: null,
   setQuality: (quality) => {
@@ -72,6 +118,15 @@ export const useGraphics = create<GraphicsState>((set, get) => ({
     }
     // Elegir otra calidad es volver a intentarlo: se borra el fallo anterior
     set({ quality, enhancedFailed: false, failureReason: null });
+  },
+  setOption: (key, value) => {
+    const options = { ...get().options, [key]: value };
+    try {
+      localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
+    } catch {
+      /* sin almacenamiento: vale solo para esta sesión */
+    }
+    set({ options });
   },
   reportEnhancedFailure: (reason) => {
     if (get().enhancedFailed) return;

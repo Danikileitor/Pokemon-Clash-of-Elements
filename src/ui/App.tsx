@@ -21,6 +21,7 @@ import { BattleScreen } from '@/ui/battle/BattleScreen';
 import { TeamMenu } from '@/ui/TeamMenu';
 import { GuardianRecruit } from '@/ui/GuardianRecruit';
 import { MusicButton } from '@/ui/MusicButton';
+import { GraphicsButton } from '@/ui/GraphicsButton';
 import { LanguageSelector } from '@/ui/LanguageSelector';
 import { useT } from '@/i18n';
 import { attachMusic, playTrack } from '@/game/music';
@@ -54,6 +55,7 @@ export function App() {
       <Screens />
       <LanguageSelector />
       <MusicButton />
+      <GraphicsButton />
     </Recover>
   );
 }

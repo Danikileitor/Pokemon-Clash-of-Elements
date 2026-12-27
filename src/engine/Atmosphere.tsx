@@ -5,6 +5,7 @@ import type { ZoneId } from '@/world/zones';
 import { SHADOW_DISTANCE, lookFor, shadowResolution } from '@/world/look';
 import { useRenderer } from '@/engine/renderers';
 import { wantsTouchControls } from '@/game/touch';
+import { useGraphics } from '@/game/graphics';
 
 /**
  * Aplica el ambiente de la zona a la escena: cielo, luz ambiente, sol, niebla y sombras. Con el dibujo clásico pone
@@ -13,9 +14,11 @@ import { wantsTouchControls } from '@/game/touch';
 export function Atmosphere({ zone }: { zone: ZoneId }) {
   const app = useApp();
   const renderer = useRenderer();
+  const shadowsOn = useGraphics((s) => s.options.shadows);
 
   useEffect(() => {
-    const look = lookFor(zone, renderer);
+    const look = { ...lookFor(zone, renderer) };
+    if (!shadowsOn) look.shadows = false;
     const apply = () => {
       const scene = app.scene;
       scene.ambientLight = new Color(look.ambient[0], look.ambient[1], look.ambient[2]);
@@ -60,7 +63,7 @@ export function Atmosphere({ zone }: { zone: ZoneId }) {
     return () => {
       app.off('update', settle);
     };
-  }, [app, zone, renderer]);
+  }, [app, zone, renderer, shadowsOn]);
 
   return null;
 }

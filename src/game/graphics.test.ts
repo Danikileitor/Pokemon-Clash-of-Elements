@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RenderBoundary } from '@/engine/RenderBoundary';
-import { DEFAULT_QUALITY, QUALITIES, parseQuality, resolveRenderer, useGraphics } from './graphics';
+import { DEFAULT_OPTIONS, DEFAULT_QUALITY, OPTION_KEYS, QUALITIES, parseOptions, parseQuality, resolveRenderer, useGraphics } from './graphics';
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -113,5 +113,65 @@ describe('RenderBoundary', () => {
     new RenderBoundary({ fallback: null, children: null }).componentDidCatch('texto suelto');
     const { quality, enhancedFailed } = useGraphics.getState();
     expect(resolveRenderer(quality, true, enhancedFailed)).toBe('classic');
+  });
+});
+
+describe('interruptores del dibujo mejorado', () => {
+  beforeEach(() => {
+    useGraphics.setState({ options: { ...DEFAULT_OPTIONS } });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('por defecto está todo encendido', () => {
+    expect(DEFAULT_OPTIONS).toEqual({ effects: true, particles: true, shadows: true });
+    expect([...OPTION_KEYS].sort()).toEqual(['effects', 'particles', 'shadows']);
+  });
+
+  it('parseOptions lee el JSON guardado y rellena con el valor por defecto lo que falte o esté mal', () => {
+    expect(parseOptions('{"effects":false,"particles":true,"shadows":false}')).toEqual({ effects: false, particles: true, shadows: false });
+    expect(parseOptions('{"shadows":false}')).toEqual({ effects: true, particles: true, shadows: false });
+    expect(parseOptions({ particles: false })).toEqual({ effects: true, particles: false, shadows: true });
+    for (const bad of [null, undefined, '', 'no es json', '[]', '3', '{"effects":"no"}', 42, true]) expect(parseOptions(bad), String(bad)).toEqual(DEFAULT_OPTIONS);
+    // no hay claves colgando de lo guardado
+    expect(Object.keys(parseOptions('{"otra":1,"effects":false}')).sort()).toEqual(['effects', 'particles', 'shadows']);
+  });
+
+  it('setOption cambia solo ese interruptor, lo guarda y no toca la calidad', () => {
+    const storage = fakeStorage();
+    vi.stubGlobal('localStorage', storage);
+    useGraphics.setState({ quality: 'auto' });
+    useGraphics.getState().setOption('particles', false);
+    expect(useGraphics.getState().options).toEqual({ effects: true, particles: false, shadows: true });
+    expect(JSON.parse(storage.data['coe.graphics.options'])).toEqual({ effects: true, particles: false, shadows: true });
+    expect(useGraphics.getState().quality).toBe('auto');
+    useGraphics.getState().setOption('shadows', false);
+    expect(useGraphics.getState().options).toEqual({ effects: true, particles: false, shadows: false });
+    useGraphics.getState().setOption('particles', true);
+    expect(useGraphics.getState().options.particles).toBe(true);
+  });
+
+  it('cambiar un interruptor no borra un fallo del dibujo mejorado', () => {
+    vi.stubGlobal('localStorage', fakeStorage());
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    useGraphics.setState({ enhancedFailed: false, failureReason: null });
+    useGraphics.getState().reportEnhancedFailure('x');
+    useGraphics.getState().setOption('effects', false);
+    expect(useGraphics.getState().enhancedFailed).toBe(true);
+  });
+
+  it('sin almacenamiento, el interruptor sigue valiendo en la sesión', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('bloqueado');
+      },
+      setItem: () => {
+        throw new Error('bloqueado');
+      },
+    });
+    expect(() => useGraphics.getState().setOption('effects', false)).not.toThrow();
+    expect(useGraphics.getState().options.effects).toBe(false);
   });
 });
