@@ -81,6 +81,17 @@ Solo con el dibujo mejorado. La lógica pura está en `src/world/ambient.ts` y `
 - **Movimiento reducido:** con `prefers-reduced-motion` no hay partículas ni latido del agua.
 - **Sin sprites ni transparencias caras:** el humo y los destellos usan mezcla simple; las brasas, mezcla aditiva con emisión alta, para que el brillo (bloom) las realce.
 
+## Que lo alto no tape al jugador
+
+Solo con el dibujo mejorado. Con la cámara girada, un árbol, una casa o una torre puede quedar entre la cámara y el jugador. Como las piezas se dibujan por instancias (sin transparencia por instancia), lo que estorba se **aplasta hacia el suelo** mientras estorba y recupera la altura al apartarse la cámara. Lógica pura en `src/world/occlusion.ts`; la aplica `InstancedScenery` (`WorldMapEnhanced.tsx`).
+
+- **Qué puede estorbar (`isOccluder`):** piezas de categoría árbol, edificio o prop con `maxHeight` de 1,3 casillas o más (árboles, casas, torres, estandartes). Matas, rocas bajas, braseros y columnas no.
+- **Cuándo estorba (`occlusionTarget`):** está sobre la línea cámara-jugador vista desde arriba, entre los dos (a más de 0,5 casillas del jugador) y la línea de visión al torso del jugador (`TARGET_HEIGHT`, 1,2) pasa por debajo de su copa. Un árbol pegado a la cámara no tapa al jugador porque la línea pasa por encima.
+- **Cuánto:** el borde es suave (`smoothstep`): cuanto más centrado en la línea, más se aplasta, hasta `MIN_FACTOR` (16 % de su altura). La huella no cambia, solo la altura.
+- **Transición:** exponencial (`FACTOR_SPEED` 9, independiente de los fotogramas) y con un salto máximo de 0,1 s.
+- **Presupuesto:** solo se evalúan las piezas a menos de 13 casillas del jugador (más las que aún no han recuperado la altura). Sus búferes de instancias son dinámicos y se vuelven a subir solo si algún factor cambia; el resto de piezas del mapa sigue con búferes estáticos.
+- **Sombras:** lo aplastado proyecta una sombra más corta, que es lo esperable.
+
 ## Reglas del respaldo
 
 El dibujo clásico no debe depender de los ajustes gráficos, de los modelos ni de `RenderBoundary` (lo comprueba `src/engine/classicBackup.test.ts`). Así, si lo nuevo falla o se quita, el mundo se ve igual que siempre.

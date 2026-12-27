@@ -1,12 +1,14 @@
 import { useEffect, useMemo } from 'react';
 import { useApp } from '@playcanvas/react/hooks';
-import { BUFFER_STATIC, Entity, GraphNode, Mesh, MeshInstance, StandardMaterial, VertexBuffer, VertexFormat } from 'playcanvas';
+import { BUFFER_DYNAMIC, BUFFER_STATIC, Entity, GraphNode, Mesh, MeshInstance, StandardMaterial, VertexBuffer, VertexFormat } from 'playcanvas';
 import type { WorldMapData } from '@/world/map';
 import { WorldMapClassic } from '@/engine/WorldMapClassic';
 import { MODELLED_TILES, groupByPiece, instanceMatrices, placeAll } from '@/engine/models/placements';
 import { loadPiece, markModelsReady } from '@/engine/models/loader';
 import { TERRAIN_TILES, buildTerrain, buildWater, type TerrainMesh } from '@/engine/models/terrain';
 import { useGraphics } from '@/game/graphics';
+import { worldPosition } from '@/game/worldState';
+import { TARGET_HEIGHT, OcclusionTracker, isOccluder, occludedMatrix } from '@/world/occlusion';
 import { AmbientFx, prefersReducedMotion } from '@/engine/AmbientFx';
 import { waterShimmer } from '@/world/ambient';
 import type { ZoneId } from '@/world/zones';
@@ -24,6 +26,9 @@ function InstancedScenery({ placements }: { placements: ReturnType<typeof placeA
     const entity = new Entity('scenery');
     const buffers: VertexBuffer[] = [];
     const instances: MeshInstance[] = [];
+    // Lo alto que puede tapar al jugador: sus búferes se actualizan cada fotograma (ver `tick`)
+    const occluders: { tracker: OcclusionTracker; data: Float32Array; vbs: VertexBuffer[] }[] = [];
+    let tick: ((dt: number) => void) | null = null;
     (async () => {
       try {
         const loaded = await Promise.all([...groups.keys()].map((id) => loadPiece(app, id)));
@@ -31,16 +36,37 @@ function InstancedScenery({ placements }: { placements: ReturnType<typeof placeA
         for (const piece of loaded) {
           const list = groups.get(piece.id)!;
           const data = instanceMatrices(list);
+          const tall = isOccluder(piece.id);
+          const vbs: VertexBuffer[] = [];
           for (const part of piece.parts) {
             const vb = new VertexBuffer(app.graphicsDevice, VertexFormat.getDefaultInstancingFormat(app.graphicsDevice), list.length, {
-              usage: BUFFER_STATIC,
+              usage: tall ? BUFFER_DYNAMIC : BUFFER_STATIC,
               data: data.buffer as ArrayBuffer,
             });
             buffers.push(vb);
+            vbs.push(vb);
             const mi = new MeshInstance(part.mesh, part.material, new GraphNode(`${piece.id}-inst`));
             mi.setInstancing(vb);
             instances.push(mi);
           }
+          if (tall) occluders.push({ tracker: new OcclusionTracker(list), data, vbs });
+        }
+        if (occluders.length) {
+          tick = (dt: number) => {
+            const pos = worldPosition.current;
+            const cam = app.root.findByName('MainCamera');
+            if (!pos || !cam) return;
+            const c = cam.getPosition();
+            const camera = { x: c.x, y: c.y, z: c.z };
+            const target = { x: pos.x, y: TARGET_HEIGHT, z: pos.z };
+            for (const o of occluders) {
+              const changed = o.tracker.update(camera, target, dt);
+              if (!changed.length) continue;
+              for (const i of changed) o.data.set(occludedMatrix(o.tracker.placements[i], o.tracker.factors[i]), i * 16);
+              for (const vb of o.vbs) vb.setData(o.data.buffer as ArrayBuffer);
+            }
+          };
+          app.on('update', tick);
         }
         entity.addComponent('render', { meshInstances: instances, castShadows: true, receiveShadows: true });
         app.root.addChild(entity);
@@ -52,6 +78,7 @@ function InstancedScenery({ placements }: { placements: ReturnType<typeof placeA
     })();
     return () => {
       cancelled = true;
+      if (tick) app.off('update', tick);
       entity.destroy();
       buffers.forEach((b) => b.destroy());
     };
