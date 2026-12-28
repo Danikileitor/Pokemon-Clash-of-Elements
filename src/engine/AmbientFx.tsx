@@ -39,7 +39,7 @@ interface Look {
 }
 
 const LOOK: Record<ParticleKind, Look> = {
-  smoke: { color: [0.8, 0.8, 0.84], intensity: 1, blend: BLEND_NORMAL, opacity: 0.55 },
+  smoke: { color: [0.62, 0.62, 0.68], intensity: 1, blend: BLEND_NORMAL, opacity: 0.72 },
   ember: { color: [1, 0.55, 0.16], intensity: 2.2, blend: BLEND_ADDITIVE, opacity: 1 },
   snow: { color: [0.96, 0.98, 1], intensity: 1, blend: BLEND_NORMAL, opacity: 1 },
   glint: { color: [0.8, 0.95, 1], intensity: 1.6, blend: BLEND_ADDITIVE, opacity: 1 },

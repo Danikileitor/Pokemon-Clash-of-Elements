@@ -26,6 +26,24 @@ const run = (pool: ParticlePool, seconds: number, emitters: Emitter[], view = at
   for (let t = 0; t < seconds; t += 1 / 60) pool.update(1 / 60, emitters, view, density, snowing);
 };
 
+describe('humo visible (#206)', () => {
+  it('el humo de todas las chimeneas de un mapa cabe en la reserva', () => {
+    for (const id of ids) {
+      const smoke = emittersOf(id).filter((e) => e.kind === 'smoke');
+      const steady = smoke.reduce((a, e) => a + e.rate * KINDS.smoke.life[1], 0);
+      expect(steady, id).toBeLessThanOrEqual(KINDS.smoke.capacity);
+    }
+  });
+  it('cada chimenea mantiene una columna de varias bocanadas a la vez', () => {
+    const p = new ParticlePool('smoke', 5);
+    run(p, 10, [{ kind: 'smoke', x: 0, y: 2, z: 0, rate: 2.4, spread: 0.06 }]);
+    expect(p.count).toBeGreaterThanOrEqual(5);
+  });
+  it('las bocanadas son lo bastante grandes para distinguirse a la distancia normal de la cámara', () => {
+    expect(KINDS.smoke.size[0]).toBeGreaterThanOrEqual(0.3);
+  });
+});
+
 describe('qué emite cada cosa del mapa', () => {
   it('cada casa suelta humo desde la chimenea, a la altura del tejado', () => {
     for (const id of ids) {

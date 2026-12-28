@@ -74,7 +74,7 @@ Solo con el dibujo mejorado. La lógica pura está en `src/world/ambient.ts` y `
 
 | Tipo | De dónde sale | Reserva |
 |---|---|---|
-| Humo | chimenea de cada casa (`house-a` y `house-b`) | 48 |
+| Humo | chimenea de cada casa (`house-a` y `house-b`), 2,4 bocanadas por segundo | 140 |
 | Brasas | braseros (3,2 por segundo) y casillas de lava (0,45) | 90 |
 | Nieve | solo en los biomas de hielo (`escarcha` y `cumbre_escarcha`), cae sobre la cámara en una caja de 26 casillas | 170 |
 | Destellos | casillas de agua (0,22 por segundo cada una) | 36 |

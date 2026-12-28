@@ -34,7 +34,7 @@ export interface KindSpec {
 }
 
 export const KINDS: Record<ParticleKind, KindSpec> = {
-  smoke: { capacity: 48, life: [2.6, 4], size: [0.16, 0.26], vy: [0.38, 0.6], drift: 0.2 },
+  smoke: { capacity: 140, life: [3.2, 5], size: [0.34, 0.5], vy: [0.32, 0.5], drift: 0.2 },
   ember: { capacity: 90, life: [0.9, 1.9], size: [0.04, 0.075], vy: [0.55, 1.15], drift: 0.35 },
   snow: { capacity: 170, life: [3.4, 5.2], size: [0.05, 0.085], vy: [-1.7, -1.1], drift: 0.35 },
   glint: { capacity: 36, life: [0.7, 1.3], size: [0.07, 0.12], vy: [0, 0], drift: 0 },
@@ -60,7 +60,7 @@ export function emittersFor(map: WorldMapData, placements: readonly Placement[])
       const c = Math.cos(a) * p.scale;
       const s = Math.sin(a) * p.scale;
       const { x: lx, y: ly, z: lz } = CHIMNEY_LOCAL;
-      out.push({ kind: 'smoke', x: p.x + c * lx + s * lz, y: p.y + ly * p.scale, z: p.z - s * lx + c * lz, rate: 1.1, spread: 0.06 });
+      out.push({ kind: 'smoke', x: p.x + c * lx + s * lz, y: p.y + ly * p.scale, z: p.z - s * lx + c * lz, rate: 2.4, spread: 0.06 });
     } else if (p.piece === 'brazier-a') {
       out.push({ kind: 'ember', x: p.x, y: p.y + 0.9 * p.scale, z: p.z, rate: 3.2, spread: 0.12 });
     } else if (p.piece === 'lava-a') {
