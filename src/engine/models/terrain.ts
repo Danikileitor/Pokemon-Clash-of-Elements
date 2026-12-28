@@ -335,3 +335,72 @@ export function buildWater(map: WorldMapData): TerrainMesh | null {
   });
   return { vertexCount: order.length, positions, normals, colors, indices };
 }
+
+/** Cuánto se extiende el marco de suelo por fuera del mapa (en casillas) y a qué altura queda (bajo el relieve más bajo). */
+export const SKIRT_MARGIN = 48;
+export const SKIRT_Y = -0.06;
+/** Cuánto se mete el marco bajo el borde del mapa, para que no quede rendija. */
+const SKIRT_OVERLAP = 0.5;
+
+/**
+ * Un marco de suelo plano alrededor del mapa, del color medio de cada borde. Sin él, la cámara ve el cielo (color de
+ * fondo) pasado el límite del terreno, como una banda clara. Con la niebla del ambiente se funde con el horizonte.
+ * Son cuatro rectángulos (norte, sur, oeste y este), de cara hacia arriba.
+ */
+export function buildSkirt(map: WorldMapData): TerrainMesh {
+  const { width, height } = map;
+  const base = baseGround(map);
+  const avg = (tiles: readonly Tile[]): Rgb => {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (const t of tiles) {
+      const c = tileGroundColor(t, base);
+      r += c[0];
+      g += c[1];
+      b += c[2];
+    }
+    const n = Math.max(1, tiles.length);
+    return [r / n, g / n, b / n];
+  };
+  const north = avg(map.tiles[0]);
+  const south = avg(map.tiles[height - 1]);
+  const west = avg(map.tiles.map((row) => row[0]));
+  const east = avg(map.tiles.map((row) => row[width - 1]));
+
+  const x0 = -width / 2;
+  const x1 = width / 2;
+  const z0 = -height / 2;
+  const z1 = height / 2;
+  const M = SKIRT_MARGIN;
+  const o = SKIRT_OVERLAP;
+  // [xa, za, xb, zb, color], con xa < xb y za < zb
+  const quads: [number, number, number, number, Rgb][] = [
+    [x0 - M, z0 - M, x1 + M, z0 + o, north],
+    [x0 - M, z1 - o, x1 + M, z1 + M, south],
+    [x0 - M, z0 + o, x0 + o, z1 - o, west],
+    [x1 - o, z0 + o, x1 + M, z1 - o, east],
+  ];
+  const vertexCount = quads.length * 4;
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
+  const colors = new Float32Array(vertexCount * 4);
+  const indices = new Uint32Array(quads.length * 6);
+  quads.forEach(([xa, za, xb, zb, c], q) => {
+    const corners = [
+      [xa, za],
+      [xb, za],
+      [xb, zb],
+      [xa, zb],
+    ];
+    corners.forEach(([x, z], k) => {
+      const v = q * 4 + k;
+      positions.set([x, SKIRT_Y, z], v * 3);
+      normals.set([0, 1, 0], v * 3);
+      colors.set([c[0], c[1], c[2], 1], v * 4);
+    });
+    const a = q * 4;
+    indices.set([a, a + 3, a + 2, a, a + 2, a + 1], q * 6);
+  });
+  return { vertexCount, positions, normals, colors, indices };
+}

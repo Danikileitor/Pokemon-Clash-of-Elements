@@ -6,7 +6,7 @@ import { WorldMapClassic } from '@/engine/WorldMapClassic';
 import { CLASSIC_SKIP } from '@/engine/models/visibility';
 import { groupByPiece, instanceMatrices, placeAll } from '@/engine/models/placements';
 import { loadPiece, markModelsReady } from '@/engine/models/loader';
-import { buildTerrain, buildWater, type TerrainMesh } from '@/engine/models/terrain';
+import { buildSkirt, buildTerrain, buildWater, type TerrainMesh } from '@/engine/models/terrain';
 import { useGraphics } from '@/game/graphics';
 import { worldPosition } from '@/game/worldState';
 import { TARGET_HEIGHT, OcclusionTracker, isOccluder, occludedMatrix } from '@/world/occlusion';
@@ -118,6 +118,12 @@ function GroundTerrain({ map }: { map: WorldMapData }) {
     entity.addComponent('render', { meshInstances: [new MeshInstance(mesh, material, new GraphNode('terrain-node'))], castShadows: false, receiveShadows: true });
     app.root.addChild(entity);
 
+    // Marco de suelo por fuera del mapa: sin él se vería el cielo pasado el borde, como una banda clara
+    const skirtMesh = toMesh(app.graphicsDevice, buildSkirt(map));
+    const skirt = new Entity('terrain-skirt');
+    skirt.addComponent('render', { meshInstances: [new MeshInstance(skirtMesh, material, new GraphNode('skirt-node'))], castShadows: false, receiveShadows: false });
+    app.root.addChild(skirt);
+
     // Superficie del agua (si el mapa tiene): otra malla con su propio material, algo brillante
     const w = buildWater(map);
     let water: { entity: Entity; mesh: Mesh; material: StandardMaterial } | null = null;
@@ -152,7 +158,9 @@ function GroundTerrain({ map }: { map: WorldMapData }) {
     return () => {
       if (shimmer) app.off('update', shimmer);
       entity.destroy();
+      skirt.destroy();
       mesh.destroy();
+      skirtMesh.destroy();
       material.destroy();
       if (water) {
         water.entity.destroy();

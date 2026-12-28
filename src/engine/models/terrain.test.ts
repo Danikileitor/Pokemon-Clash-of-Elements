@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASIN, RELIEF, SUBDIV, TERRAIN_TILES, WATER_Y, baseGround, buildTerrain, buildWater, tileGroundColor, tileRelief, waterDepths } from '@/engine/models/terrain';
+import { BASIN, RELIEF, SKIRT_MARGIN, SKIRT_Y, SUBDIV, TERRAIN_TILES, WATER_Y, baseGround, buildSkirt, buildTerrain, buildWater, tileGroundColor, tileRelief, waterDepths } from '@/engine/models/terrain';
 import { ZONES } from '@/world/zones';
 import { parseMap, type Tile } from '@/world/map';
 
@@ -191,5 +191,72 @@ describe('agua', () => {
       const w = buildWater(map);
       expect(w ? w.indices.length / 6 : 0, id).toBe(water);
     }
+  });
+});
+
+describe('marco de suelo (buildSkirt)', () => {
+  const maps = Object.values(ZONES).map((z) => ({ id: z.id, map: z.map }));
+
+  it('son cuatro rectángulos de cara hacia arriba, bajo el relieve más bajo', () => {
+    for (const { id, map } of maps) {
+      const s = buildSkirt(map);
+      expect(s.indices.length / 3, id).toBe(8);
+      for (let v = 0; v < s.vertexCount; v++) {
+        expect(s.positions[v * 3 + 1], id).toBeCloseTo(SKIRT_Y, 5);
+        expect(s.normals[v * 3 + 1], id).toBe(1);
+      }
+      expect(SKIRT_Y).toBeLessThan(-RELIEF);
+      for (let t = 0; t < s.indices.length; t += 3) {
+        const p = (k: number) => [0, 1, 2].map((c) => s.positions[s.indices[t + k] * 3 + c]);
+        const [a, b, c] = [p(0), p(1), p(2)];
+        const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const ny = e1[2] * e2[0] - e1[0] * e2[2];
+        expect(ny, `${id} triángulo ${t / 3} mira hacia arriba`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('rodea el mapa por los cuatro lados hasta SKIRT_MARGIN y solo se mete medio metro bajo el borde', () => {
+    for (const { id, map } of maps) {
+      const s = buildSkirt(map);
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let v = 0; v < s.vertexCount; v++) {
+        minX = Math.min(minX, s.positions[v * 3]);
+        maxX = Math.max(maxX, s.positions[v * 3]);
+        minZ = Math.min(minZ, s.positions[v * 3 + 2]);
+        maxZ = Math.max(maxZ, s.positions[v * 3 + 2]);
+      }
+      expect(minX, id).toBe(-map.width / 2 - SKIRT_MARGIN);
+      expect(maxX, id).toBe(map.width / 2 + SKIRT_MARGIN);
+      expect(minZ, id).toBe(-map.height / 2 - SKIRT_MARGIN);
+      expect(maxZ, id).toBe(map.height / 2 + SKIRT_MARGIN);
+      // ningún vértice cae en el interior del mapa más allá del solape (0,5)
+      for (let v = 0; v < s.vertexCount; v++) {
+        const x = s.positions[v * 3];
+        const z = s.positions[v * 3 + 2];
+        const inside = Math.abs(x) < map.width / 2 - 0.5 && Math.abs(z) < map.height / 2 - 0.5;
+        expect(inside, `${id} vértice ${v}`).toBe(false);
+      }
+    }
+  });
+
+  it('cada lado toma el color medio de su borde (válido y con alfa 1)', () => {
+    for (const { id, map } of maps) {
+      const s = buildSkirt(map);
+      for (let v = 0; v < s.vertexCount; v++) {
+        for (let c = 0; c < 3; c++) {
+          const x = s.colors[v * 4 + c];
+          expect(Number.isFinite(x) && x >= 0 && x <= 1, `${id} color ${v}`).toBe(true);
+        }
+        expect(s.colors[v * 4 + 3]).toBe(1);
+      }
+    }
+    // El prado tiene hierba en el borde sur: el marco sur es verde (el canal verde domina)
+    const m = ZONES.meadow.map;
+    const s = buildSkirt(m);
+    const southStart = 1 * 4; // segundo rectángulo
+    expect(s.colors[southStart * 4 + 1]).toBeGreaterThan(s.colors[southStart * 4]);
+    expect(s.colors[southStart * 4 + 1]).toBeGreaterThan(s.colors[southStart * 4 + 2]);
   });
 });

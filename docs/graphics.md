@@ -96,6 +96,10 @@ Solo con el dibujo mejorado. Con la cámara girada, un árbol, una casa o una to
 - **Presupuesto:** solo se evalúan las piezas a menos de 13 casillas del jugador (más las que aún no han recuperado la altura). Sus búferes de instancias son dinámicos y se vuelven a subir solo si algún factor cambia; el resto de piezas del mapa sigue con búferes estáticos.
 - **Sombras:** lo aplastado proyecta una sombra más corta, que es lo esperable.
 
+## Marco de suelo (borde del mapa)
+
+Más allá del borde del mapa no había nada que dibujar, así que con la cámara baja asomaba una banda del color del cielo (en el prado, en el borde inferior). `buildSkirt` añade un anillo de cuatro rectángulos que rodea el terreno, `SKIRT_MARGIN` = 48 casillas hacia fuera, a `SKIRT_Y` = -0,06 (por debajo del relieve máximo, para no tapar el suelo). Cada lado toma el color medio del suelo de las casillas de su borde, y comparte el material del terreno, sin sombras. Es una sola entidad (`terrain-skirt`) y solo existe con el dibujo mejorado.
+
 ## Menú de gráficos
 
 Botón ⚙️ a la izquierda del selector de idioma (`src/ui/GraphicsButton.tsx`, visible en la portada y en el mundo). Se cierra con Escape o pulsando fuera. Los cambios se aplican al momento y se guardan en el dispositivo.
