@@ -40,6 +40,8 @@ const GROUND: Record<string, Rgb> = {
   scorch: hex('#2b2321'),
   snow: hex('#e6edf4'),
   stone: hex('#a3a6b3'),
+  /** Piedra de los mapas oscuros (ruinas, lava): más apagada para no quedar como un parche pálido sobre suelo casi negro. */
+  stoneDark: hex('#5e5b6b'),
 };
 
 /** El suelo «de fondo» del mapa, igual que decide el dibujo clásico. */
@@ -62,12 +64,12 @@ export function tileGroundColor(tile: Tile, base: keyof typeof GROUND): Rgb {
     case 'dune':
     case 'ruin':
     case 'snow':
-    case 'stone':
       return GROUND[tile];
+    case 'stone':
     case 'tower':
     case 'banner':
     case 'gate':
-      return GROUND.stone;
+      return base === 'scorch' ? GROUND.stoneDark : GROUND.stone;
     default:
       return GROUND[base];
   }

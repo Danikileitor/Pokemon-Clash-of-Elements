@@ -194,6 +194,20 @@ describe('agua', () => {
   });
 });
 
+describe('piedra en mapas oscuros (#205)', () => {
+  const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  it('en los mapas con suelo oscuro la piedra es más apagada que en el resto', () => {
+    for (const tile of ['stone', 'tower', 'banner', 'gate'] as const) {
+      expect(lum(tileGroundColor(tile, 'scorch'))).toBeLessThan(lum(tileGroundColor(tile, 'snow')));
+      expect(tileGroundColor(tile, 'grass')).toEqual(tileGroundColor(tile, 'snow'));
+    }
+  });
+  it('sigue siendo más clara que el suelo oscuro, para que se lea como piedra', () => {
+    expect(lum(tileGroundColor('stone', 'scorch'))).toBeGreaterThan(lum(tileGroundColor('ruin', 'scorch')));
+    expect(lum(tileGroundColor('stone', 'scorch'))).toBeGreaterThan(lum(tileGroundColor('lava', 'scorch')));
+  });
+});
+
 describe('marco de suelo (buildSkirt)', () => {
   const maps = Object.values(ZONES).map((z) => ({ id: z.id, map: z.map }));
 

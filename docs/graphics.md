@@ -100,6 +100,10 @@ Solo con el dibujo mejorado. Con la cámara girada, un árbol, una casa o una to
 
 Más allá del borde del mapa no había nada que dibujar, así que con la cámara baja asomaba una banda del color del cielo (en el prado, en el borde inferior). `buildSkirt` añade un anillo de cuatro rectángulos que rodea el terreno, `SKIRT_MARGIN` = 48 casillas hacia fuera, a `SKIRT_Y` = -0,06 (por debajo del relieve máximo, para no tapar el suelo). Cada lado toma el color medio del suelo de las casillas de su borde, y comparte el material del terreno, sin sombras. Es una sola entidad (`terrain-skirt`) y solo existe con el dibujo mejorado.
 
+## Piedra en mapas oscuros
+
+En los mapas de suelo casi negro (Ruinas, Caldera, Camino de la Grieta y La Grieta, `baseGround` = `scorch`) la piedra clara (`#a3a6b3`) se mezclaba con el suelo a lo largo de una casilla y, con el desenfoque, quedaba como un parche gris pálido y borroso (la plaza del campamento del Camino de la Grieta). `tileGroundColor` usa en esos mapas la piedra apagada `stoneDark` (`#5e5b6b`) para piedra, torres, estandartes y verjas. Sigue siendo más clara que las ruinas y la lava, así que se lee como piedra. En el resto de mapas no cambia, y el dibujo clásico queda como estaba.
+
 ## Menú de gráficos
 
 Botón ⚙️ a la izquierda del selector de idioma (`src/ui/GraphicsButton.tsx`, visible en la portada y en el mundo). Se cierra con Escape o pulsando fuera. Los cambios se aplican al momento y se guardan en el dispositivo.
