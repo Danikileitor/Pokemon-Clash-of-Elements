@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '@/game/store';
 import { useStory } from '@/game/story';
 import { countEmbers, EMBERS, emberFlag } from '@/story/embers';
+import { ECO_GUARDIANS, ecoCount, ecoFlag } from '@/story/ecos';
 import { wantsTouchControls } from '@/game/touch';
 import { dialogueActive } from '@/game/dialogue';
 import { cleanNickname, loadPartyInfo, NICKNAME_MAX, releaseMember, saveMoveOrder, saveNickname, swapPartySlots, type PartyMemberInfo } from '@/data/party';
@@ -292,6 +293,27 @@ export function TeamMenu() {
                       );
                     })}
                   </ul>
+                  {ecoCount(storyFlags) > 0 && (
+                    <>
+                      <h3 className="team__section">{t('team.echoes')} <span className="count-badge">{ecoCount(storyFlags)}/{ECO_GUARDIANS.length}</span></h3>
+                      <ul className="embers embers--echoes">
+                        {EMBERS.filter((e) => (ECO_GUARDIANS as readonly string[]).includes(e.id)).map((e) => {
+                          const has = !!storyFlags[ecoFlag(e.id as (typeof ECO_GUARDIANS)[number])];
+                          return (
+                            <li
+                              key={e.id}
+                              className={`ember ${has ? 'ember--on' : ''}`}
+                              style={{ ['--ember' as string]: e.color }}
+                              title={has ? e.guardian[lang] : t('team.echoLocked')}
+                            >
+                              <span className="ember__gem" aria-hidden="true" />
+                              <span className="ember__name">{has ? e.guardian[lang] : '???'}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
+                  )}
                   <h3 className="team__section">{t('team.items')} <span className="count-badge">{t('shop.money')}: {money}</span></h3>
                   <div className="team__items">
                     {[...ITEMS, ...EVOLUTION_ITEMS].filter((i) => (bag[i.id] ?? 0) > 0).map((i) => (

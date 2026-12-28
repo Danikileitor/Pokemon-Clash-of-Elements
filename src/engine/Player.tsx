@@ -22,6 +22,7 @@ import { activeObjects } from '@/engine/WorldObjects';
 import { useChest, useSwitch } from '@/game/interact';
 import { JUMP_FALLBACK_SECONDS } from '@/engine/SpriteBillboard';
 import { encounterLoading, triggerWildEncounter } from '@/game/encounter';
+import { triggerAction } from '@/world/triggerGate';
 
 /** Cámara respecto al jugador (mira un poco hacia abajo, estilo RPG). */
 const CAMERA_OFFSET = { x: 0, y: 5.5, z: 7 };
@@ -246,11 +247,14 @@ export function Player({ dexId, zone, map: liveMap, cameraName = 'MainCamera' }:
         }
       } else if (!exit) inExit.current = false;
       const hit = triggers.find((t) => inRect(t) && t.when(flags));
-      if (hit) {
+      // Un disparador aplazado («Aún no») no vuelve a saltar mientras se siga dentro; al salir se rearma
+      const action = triggerAction(!!hit, useStory.getState().postponed);
+      if (action === 'play' && hit) {
         actor.current.moving = false;
-        void playScript(hit.script);
+        void playScript(typeof hit.script === 'function' ? hit.script(flags) : hit.script);
         return;
       }
+      if (action === 'rearm') useStory.getState().setPostponed(false);
     }
 
     // Encuentros salvajes: cada casilla de hierba o nieve recorrida tiene una pequeña probabilidad

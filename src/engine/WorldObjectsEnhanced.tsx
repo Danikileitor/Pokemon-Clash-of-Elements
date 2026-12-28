@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useApp } from '@playcanvas/react/hooks';
-import { Entity, GraphNode, MeshInstance, type AppBase } from 'playcanvas';
+import { Entity, MeshInstance, type AppBase } from 'playcanvas';
 import type { WorldMapData } from '@/world/map';
 import type { ObjectDef } from '@/world/objects';
 import { usePuzzle } from '@/game/puzzle';
@@ -11,7 +11,8 @@ import { LID_HINGE, LID_OPEN_DEG, modelsForObjects, stepLid } from '@/engine/mod
 /** Una entidad con los modelos de una pieza (cada pieza ya cargada y compartida: aquí solo se crean sus instancias). */
 function pieceEntity(name: string, piece: LoadedPiece): Entity {
   const e = new Entity(name);
-  e.addComponent('render', { meshInstances: piece.parts.map((p) => new MeshInstance(p.mesh, p.material, new GraphNode(`${name}-node`))), castShadows: true, receiveShadows: true });
+  // El nodo de cada instancia ha de ser la propia entidad: con un nodo suelto el modelo se dibujaría siempre en el origen
+  e.addComponent('render', { meshInstances: piece.parts.map((p) => new MeshInstance(p.mesh, p.material, e)), castShadows: true, receiveShadows: true });
   return e;
 }
 

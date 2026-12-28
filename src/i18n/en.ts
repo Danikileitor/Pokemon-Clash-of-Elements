@@ -425,6 +425,8 @@ export const en: Record<TextKey, string> = {
   'credits.continue': "Continue",
   'team.embers': "Embers of the Echo",
   'team.emberLocked': "You do not have it yet",
+  'team.echoes': "Lost Echoes",
+  'team.echoLocked': "A voice unheard",
   'weather.hint': "Weather: {name}. {n} rounds left.",
   'weather.hintBase': "Weather: {name}. It belongs to this place and does not end.",
   'battle.weather.start.sun': "The sunlight turned harsh!",

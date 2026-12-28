@@ -47,6 +47,10 @@ Medido en el navegador de pruebas (llamadas de dibujo, clásico → con modelos 
 - **Cuántos son:** pocos por zona, así que van como entidades sueltas y no por instancias. Los modelos los comparte la caché del cargador: al salir de la zona solo se destruyen las entidades.
 - **Respaldo:** si algo falla, `RenderBoundary` vuelve a `WorldObjectsClassic`. La lista de lo que se puede usar (colisiones e interacción) la mantiene `WorldObjects` y no depende del dibujo, así que no cambia.
 
+## Cofres e interruptores: el nodo de cada instancia
+
+Cada pieza de `WorldObjectsEnhanced` es una entidad con un componente `render`. El nodo de sus `MeshInstance` tiene que ser **la propia entidad**: con un `GraphNode` suelto (como el de los terrenos y las piezas por instancias, que llevan la posición dentro de los vértices o de la matriz) el modelo se dibuja siempre en el origen del mundo. Eso pasó entre la v0.96.0 y la v0.103.0 (cofres e interruptores en el centro del mapa); se vio al comprobar el brillo de los Ecos con la cámara pegada al cofre (`node=true` y el centro del AABB en la casilla del cofre).
+
 ## Efectos de pantalla (HD-2D)
 
 Solo con el dibujo mejorado (el clásico se queda sin efectos). `src/world/fx.ts` define los niveles y `src/engine/PostFx.tsx` los aplica a la cámara con `CameraFrame` de PlayCanvas.

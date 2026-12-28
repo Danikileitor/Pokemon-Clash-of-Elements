@@ -1,3 +1,4 @@
+import { ecoHint, lumenEcoHint } from './ecos.ts';
 import { flag, L, say, type Script, type Text } from './types.ts';
 
 /** Capítulo 11 · El Choque: el Camino de la Grieta y La Grieta del Día Partido. */
@@ -194,7 +195,9 @@ export const GRIETA_CHOICE: Script = [
 
 // ---- Lumen y las dos facciones -------------------------------------------------------------------------------
 
-export const LUMEN_GRIETA = (f: Record<string, boolean>): Script =>
+export const LUMEN_GRIETA = (f: Record<string, boolean>): Script => [...lumenBase(f), ...lumenEcoHint(f)];
+
+const lumenBase = (f: Record<string, boolean>): Script =>
   f.choque_tormenta_done
     ? one('lumen', 'Seis Guardianes de pie y el cielo callado, ¿y yo lo he visto? Cuéntaselo a todos: nadie va a creérmelo si lo cuento yo.', 'Six Guardians standing and the sky hushed, and I saw it? Tell everyone: no one will believe me if I tell it.', 'Happy')
     : byChoice(
@@ -270,7 +273,8 @@ export const NIMBO_GRIETA: Script = one(
 const six = (who: Parameters<typeof say>[0], lines: Record<Choice, [string, string]>, emo: Mood = 'Normal') =>
   (f: Record<string, boolean>): Script => {
     const c = chosen(f) ?? 'mediate';
-    return one(who, lines[c][0], lines[c][1], emo);
+    // Tras su frase, cada Guardián apunta a su propio santuario (la pista de su Eco Perdido) o da las gracias
+    return [...one(who, lines[c][0], lines[c][1], emo), ...ecoHint(who, f)];
   };
 
 export const MOLTRES_PRE = six('moltres', {

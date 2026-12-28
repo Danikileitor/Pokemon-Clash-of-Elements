@@ -69,7 +69,7 @@ import {
   CIERZO_GRIETA, ENTEI_PRE, GRIETA_ARRIVAL, GRIETA_CHOICE, LUMEN_GRIETA, MOLTRES_PRE, NIMBO_GRIETA, PAIRS, RAIKOU_PRE, SUICUNE_PRE, ZAPDOS_PRE,
   chosen, pairTalk, TORMENTA_FIRST, TORMENTA_INTRO, TORMENTA_LOST, TORMENTA_RETRY, TORMENTA_WON,
 } from '@/story/chapter11';
-import { ENDING_IMPOSE, ENDING_LISTEN, ENDING_MEDIATE, ENDING_SEVENTH } from '@/story/chapter12';
+import { ENDING_IMPOSE, ENDING_LISTEN, ENDING_MEDIATE, ENDING_SEVENTH, warnedEnding } from '@/story/chapter12';
 import type { GuardianId } from '@/battle/aidDefs';
 import { TRUST } from '@/story/trust';
 import { endingOf, LUMEN_EVOLVES, LUMEN_FORM, lumenSpecies, postScript } from '@/story/postgame';
@@ -244,7 +244,8 @@ export interface TriggerDef {
   tz0: number;
   tz1: number;
   when: (flags: Flags) => boolean;
-  script: Script;
+  /** El guion, o una función que lo elige según las banderas del momento (por ejemplo, para contar los Ecos). */
+  script: Script | ((flags: Flags) => Script);
 }
 
 /** Personajes del Prado Albor. */
@@ -851,8 +852,8 @@ export const GRIETA_TRIGGERS: TriggerDef[] = [
   ...(
     [
       ['impose', ENDING_IMPOSE, (f: Flags) => !!f.choice_impose],
-      ['mediate', ENDING_MEDIATE, (f: Flags) => !!f.choice_mediate && !allEcos(f)],
-      ['listen', ENDING_LISTEN, (f: Flags) => !!f.choice_listen && !allEcos(f)],
+      ['mediate', warnedEnding(ENDING_MEDIATE), (f: Flags) => !!f.choice_mediate && !allEcos(f)],
+      ['listen', warnedEnding(ENDING_LISTEN), (f: Flags) => !!f.choice_listen && !allEcos(f)],
       ['seventh', ENDING_SEVENTH, (f: Flags) => (!!f.choice_mediate || !!f.choice_listen) && allEcos(f)],
     ] as const
   ).map(([id, script, ok]): TriggerDef => ({

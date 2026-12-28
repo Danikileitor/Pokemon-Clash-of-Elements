@@ -432,6 +432,8 @@ export const es = {
   'credits.continue': "Continuar",
   'team.embers': "Brasas del Eco",
   'team.emberLocked': "Aún no la tienes",
+  'team.echoes': "Ecos Perdidos",
+  'team.echoLocked': "Una voz sin oír",
   'weather.hint': "Clima: {name}. Quedan {n} rondas.",
   'weather.hintBase': "Clima: {name}. Es el clima de este lugar y no se acaba.",
   'battle.weather.start.sun': "¡El sol brilla con fuerza!",

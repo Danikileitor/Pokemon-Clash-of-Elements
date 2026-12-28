@@ -23,7 +23,12 @@ export type Step =
   /** Entrega una Brasa del Eco: muestra su carta y marca la bandera `ember_<id>` al llegar a ella. */
   | { kind: 'ember'; id: EmberId }
   /** Los créditos del juego, con el epílogo del final que ha tomado el jugador. */
-  | { kind: 'credits'; ending: EndingId };
+  | { kind: 'credits'; ending: EndingId }
+  /**
+   * Aplaza el disparador de escena que ha lanzado este guion: no vuelve a saltar mientras el jugador siga dentro de su
+   * rectángulo; al salir y volver a entrar se ofrece otra vez. No marca ninguna bandera (no existe en el servidor).
+   */
+  | { kind: 'postpone' };
 
 /** Los cuatro finales del juego (la bandera del servidor es `ending_<id>`). */
 export type EndingId = 'impose' | 'mediate' | 'listen' | 'seventh';
@@ -34,3 +39,4 @@ export const say = (who: SpeakerId, text: Text, emotion?: string): Step => ({ ki
 export const flag = (name: string): Step => ({ kind: 'flag', flag: name });
 export const ember = (id: EmberId): Step => ({ kind: 'ember', id });
 export const credits = (ending: EndingId): Step => ({ kind: 'credits', ending });
+export const postpone = (): Step => ({ kind: 'postpone' });

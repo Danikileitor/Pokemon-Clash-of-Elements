@@ -1,4 +1,5 @@
-import { credits, flag, L, say, type EndingId, type Script, type Step } from './types.ts';
+import { ecoWarning } from './ecos.ts';
+import { credits, flag, L, postpone, say, type EndingId, type Script, type Step } from './types.ts';
 
 /** Capítulo 12 · Eldara Respira. Los Ecos Perdidos: lo que cada Guardián no llegó a decir. */
 
@@ -60,6 +61,21 @@ const ending = (id: EndingId, endingStep: Step, scene: Script): Script => [
   ...SKY_CLOSES,
   ...scene,
   credits(id),
+];
+
+/**
+ * Antes de un final que podría ser el oculto, si faltan Ecos Perdidos: una última pregunta. «Aún no» aplaza el final
+ * (no marca nada) y deja libre el cráter; al salir y volver a entrar se ofrece otra vez.
+ */
+export const warnedEnding = (script: Script) => (f: Record<string, boolean>): Script => [
+  {
+    kind: 'choice',
+    prompt: ecoWarning(f),
+    options: [
+      { text: L('Sí, cerrar el Día Partido ahora', 'Yes, close the Sundered Day now'), then: script },
+      { text: L('Aún no', 'Not yet'), then: [postpone()] },
+    ],
+  },
 ];
 
 export const ENDING_IMPOSE: Script = ending('impose', flag('ending_impose'), [

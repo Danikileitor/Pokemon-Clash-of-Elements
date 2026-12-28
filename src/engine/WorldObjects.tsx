@@ -4,6 +4,7 @@ import { isChest, isSwitch, placed, type ChestDef, type ObjectDef, type SwitchDe
 import { ENHANCED_RENDERER, useRenderer } from '@/engine/renderers';
 import { RenderBoundary } from '@/engine/RenderBoundary';
 import { WorldObjectsClassic } from '@/engine/WorldObjectsClassic';
+import { EcoGlow } from '@/engine/EcoGlow';
 
 /** Cofres e interruptores presentes ahora mismo con su posición (los lee el jugador para chocar y usarlos). */
 export interface ObjectRuntime {
@@ -29,13 +30,22 @@ export function WorldObjects({ map, objects }: { map: WorldMapData; objects: rea
 
   const renderer = useRenderer();
   const classic = <WorldObjectsClassic map={map} objects={objects} />;
+  // El brillo de los Ecos Perdidos es el mismo con los dos dibujos
   if (renderer === 'enhanced' && ENHANCED_RENDERER) {
     const { Objects } = ENHANCED_RENDERER;
     return (
-      <RenderBoundary fallback={classic}>
-        <Objects map={map} objects={objects} />
-      </RenderBoundary>
+      <>
+        <RenderBoundary fallback={classic}>
+          <Objects map={map} objects={objects} />
+        </RenderBoundary>
+        <EcoGlow map={map} objects={objects} />
+      </>
     );
   }
-  return classic;
+  return (
+    <>
+      {classic}
+      <EcoGlow map={map} objects={objects} />
+    </>
+  );
 }

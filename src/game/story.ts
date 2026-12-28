@@ -5,9 +5,17 @@ import { supabase } from '@/lib/supabase';
 interface StoryState {
   flags: Record<string, boolean>;
   setAll: (flags: Record<string, boolean>) => void;
+  /** Un disparador de escena aplazado por el jugador («Aún no»): no vuelve a saltar hasta que salga de su rectángulo. No se guarda. */
+  postponed: boolean;
+  setPostponed: (postponed: boolean) => void;
 }
 
-export const useStory = create<StoryState>((set) => ({ flags: {}, setAll: (flags) => set({ flags }) }));
+export const useStory = create<StoryState>((set) => ({
+  flags: {},
+  setAll: (flags) => set({ flags, postponed: false }),
+  postponed: false,
+  setPostponed: (postponed) => set({ postponed }),
+}));
 
 export const hasFlag = (flag: string): boolean => !!useStory.getState().flags[flag];
 
