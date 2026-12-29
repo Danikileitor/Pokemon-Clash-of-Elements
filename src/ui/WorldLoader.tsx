@@ -4,8 +4,10 @@ import { useT } from '@/i18n';
 import { ZONES } from '@/world/zones';
 import { loadLeadSpecies } from '@/data/party';
 import { preloadSprites } from '@/lib/preload';
-import { currentRenderer } from '@/engine/renderers';
-import { MODELS_TIMEOUT_MS, modelsReady, preloadModelBytes } from '@/engine/models/loader';
+import { resolveRenderer, useGraphics } from '@/game/graphics';
+import { MODELS_TIMEOUT_MS } from '@/engine/models/timeouts';
+
+// El cargador de modelos arrastra PlayCanvas (3 MB): solo se descarga si hace falta, no con el menú.
 
 const withTimeout = (p: Promise<unknown>, ms: number): Promise<unknown> =>
   Promise.race([p.catch(() => null), new Promise((resolve) => setTimeout(resolve, ms))]);
@@ -37,7 +39,14 @@ export function WorldLoader() {
         (id): id is number => id != null,
       );
       // Con el dibujo mejorado, el mundo no se destapa hasta que los modelos están descargados y colocados
-      const models = currentRenderer() === 'enhanced' ? preloadModelBytes().then(() => modelsReady()) : Promise.resolve();
+      const { quality, enhancedFailed } = useGraphics.getState();
+      const models =
+        resolveRenderer(quality, true, enhancedFailed) === 'enhanced'
+          ? import('@/engine/models/loader').then(async (m) => {
+              await m.preloadModelBytes();
+              await m.modelsReady();
+            })
+          : Promise.resolve();
       await Promise.all([preloadSprites(ids), withTimeout(models, MODELS_TIMEOUT_MS + 2000)]);
       if (!cancelled) setReadyFor(saveId);
     })();

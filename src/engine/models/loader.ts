@@ -1,8 +1,10 @@
 import { Asset, type AppBase, type Material, type Mesh } from 'playcanvas';
 import { PIECE_IDS, pieceUrl, type PieceId } from '@/engine/models/catalog';
 
+import { MODELS_TIMEOUT_MS } from './timeouts';
+
 /** Tiempo máximo esperando a los modelos: pasado, el mundo sigue con lo que haya y el dibujo mejorado avisa del fallo. */
-export const MODELS_TIMEOUT_MS = 6000;
+export { MODELS_TIMEOUT_MS };
 
 const baseUrl = (): string => {
   try {
