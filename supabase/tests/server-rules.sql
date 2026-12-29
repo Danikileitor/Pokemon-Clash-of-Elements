@@ -1429,3 +1429,25 @@ begin
   reset role;
   raise exception E'RESULT\n%', r;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 40. Revisión #210: tras envolver auth.uid() en (select ...), cada jugador sigue viendo solo lo suyo
+--     y un jugador normal no puede escribir en el registro de administración.
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+declare
+  r text := '';
+  other_uid uuid := (select user_id from public.saves where user_id <> (select id from public.profiles where lower(username) = 'danikileitor') limit 1);
+  n bigint;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', other_uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.saves where user_id <> other_uid; r := r || 'partidas de otros visibles (0): ' || n || E'\n';
+  select count(*) into n from public.saves where user_id = other_uid; r := r || 'las suyas visibles (>0): ' || n || E'\n';
+  select count(*) into n from public.party_members m where not exists (select 1 from public.saves s where s.id = m.save_id and s.user_id = other_uid); r := r || 'equipo ajeno visible (0): ' || n || E'\n';
+  select count(*) into n from public.save_items i where not exists (select 1 from public.saves s where s.id = i.save_id and s.user_id = other_uid); r := r || 'mochila ajena visible (0): ' || n || E'\n';
+  select count(*) into n from public.save_chests c where not exists (select 1 from public.saves s where s.id = c.save_id and s.user_id = other_uid); r := r || 'cofres ajenos visibles (0): ' || n || E'\n';
+  begin insert into public.admin_log (admin_id, action) values (other_uid, 'x'); r := r || E'escribir en registro admin: PERMITIDO (BAD)\n'; exception when others then r := r || E'escribir en registro admin: denegado ok\n'; end;
+  reset role;
+  raise exception E'RESULT\n%', r;
+end $$;
