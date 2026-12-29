@@ -115,9 +115,3 @@ export function markModelsReady(): void {
   modelsReady();
   readyResolve?.();
 }
-
-/** Solo para pruebas. */
-export function resetModelsReady(): void {
-  readyPromise = null;
-  readyResolve = null;
-}

@@ -6,7 +6,6 @@ import { autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evol
 import { ensureBag } from '@/data/itemsServer';
 import { applyMoveOrder } from '@/battle/moveOrder';
 import { abilityFor, loadAbilityOptions } from '@/data/abilities';
-import type { DropRow } from '@/battle/loot';
 import {
   calcStats,
   newVolatile,
@@ -359,14 +358,3 @@ export async function loadBag(saveId: string): Promise<Bag> {
 
 // ---------- Botín ----------
 
-/** Tablas de botín de varias especies. */
-export async function loadDropTables(speciesIds: number[]): Promise<DropRow[]> {
-  const ids = [...new Set(speciesIds)];
-  if (ids.length === 0) return [];
-  const { data, error } = await client()
-    .from('drop_tables')
-    .select('species_id, item_id, chance, min_qty, max_qty')
-    .in('species_id', ids);
-  if (error) throw new Error(error.message);
-  return data.map((r) => ({ speciesId: r.species_id, itemId: r.item_id, chance: Number(r.chance), minQty: r.min_qty, maxQty: r.max_qty }));
-}
