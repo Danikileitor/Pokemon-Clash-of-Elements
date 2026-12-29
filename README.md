@@ -259,7 +259,7 @@ música. Se pueden servir desde otra ruta con `VITE_CRIES_BASE_URL`.
 
 ## Versiones
 
-El número (`0.mayor.menor`) está en `package.json` y se ve arriba a la izquierda del título. El historial completo de cambios está en [`changelog.md`](changelog.md).
+El número (`versión.mayor.menor`, desde la 1.0.0) está en `package.json` y se ve arriba a la izquierda del título. El historial completo de cambios está en [`changelog.md`](changelog.md).
 
 ## Diálogos e historia
 

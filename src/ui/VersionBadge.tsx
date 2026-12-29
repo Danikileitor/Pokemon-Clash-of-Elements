@@ -1,4 +1,4 @@
-/** Esquina superior izquierda del título: el icono del juego y la versión actual (0.mayor.menor). */
+/** Esquina superior izquierda del título: el icono del juego y la versión actual (versión.mayor.menor). */
 export function VersionBadge() {
   return (
     <div className="version-badge" title="Pokémon: Clash of Elements">

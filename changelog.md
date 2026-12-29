@@ -1,9 +1,10 @@
 # Historial de versiones
 
-El número (`0.mayor.menor`) está en `package.json` y se ve arriba a la izquierda del título.
-El `0` inicial indica que el juego sigue en desarrollo; el segundo número sube con cada cambio mayor
-(una funcionalidad nueva) y el tercero con cada cambio menor (correcciones y ajustes). Al subir el
-segundo, el tercero vuelve a 0.
+El número (`versión.mayor.menor`) está en `package.json` y se ve arriba a la izquierda del título.
+Hasta la 0.112.0 el primer número fue `0`, que indicaba que el juego seguía en desarrollo. Desde la 1.0.0 el
+primero es la versión del juego, el segundo sube con cada cambio mayor (una funcionalidad nueva) y el tercero con
+cada cambio menor (correcciones y ajustes). Al subir el segundo, el tercero vuelve a 0, y al subir el primero,
+los otros dos vuelven a 0.
 
 | Versión | Contenido |
 | --- | --- |
@@ -144,3 +145,4 @@ segundo, el tercero vuelve a 0.
 | 0.110.0 | 2026-12-29 | Revisión del proyecto (#210), parte del cliente: PlayCanvas (3 MB) ya no viaja en el paquete principal. El cargador de entrada decidía el dibujo y precargaba modelos importando el motor de forma estática; ahora lo hace con una importación dinámica solo si hace falta. El paquete principal pasa de 3.056 KB (805 KB comprimido) a 921 KB (284 KB), y el motor se descarga con la escena 3D (2.394 KB, perezoso). Prueba nueva `bundleSplit.test.ts` que impide que vuelva a colarse. |
 | 0.111.0 | 2026-12-29 | Revisión del proyecto (#210), limpieza: se quitan tres funciones que nadie usaba (`currentRenderer`, `resetModelsReady` y `loadDropTables`, esta última leía las tablas de botín desde el cliente cuando ya las sortea el servidor). Sin cambios de comportamiento. |
 | 0.112.0 | 2026-12-29 | Cliente de Supabase ligero (#211): el juego solo usa inicio de sesión y consultas, así que en lugar de `createClient` (que trae tiempo real, almacenamiento y funciones de borde) se monta `src/lib/liteClient.ts` con `auth-js` y `postgrest-js`, con las mismas cabeceras y la misma clave de sesión (nadie pierde la sesión). Paquete principal de 921 KB a 819 KB (284 a 255 KB comprimido). 7 pruebas nuevas que comparan petición a petición con `supabase-js`, y otra que impide volver a importarlo. Comprobado en el navegador (el mundo carga y las peticiones llevan `apikey` y el token de la sesión). |
+| 1.0.0 | 2026-12-29 | **Primera versión estable.** El juego completo: la historia completa en tres actos (de la Aldea de Ceniza al Choque final, con las seis Brasas del Eco, tres finales y uno oculto), combate por turnos de hasta 4 contra 4 con todas las especies, habilidades, climas, objetos, tienda y evoluciones, el equipo de 8 con alias y reclutamiento de los Guardianes, varias partidas por jugador, reglas del servidor en Supabase, panel de administración con métricas, mapas 3D con dibujo mejorado y respaldo clásico, música y sonido normalizados con cuatro volúmenes, controles táctiles y un paquete de descarga ligero (819 KB, 255 KB comprimido). A partir de aquí el primer número deja de ser `0`. |
