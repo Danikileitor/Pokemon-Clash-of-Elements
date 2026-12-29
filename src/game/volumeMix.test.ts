@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { CHANNELS, clamp01, mixGain, parseLevel } from './volumeMix';
+import { CHANNELS, CHANNEL_BOOST, clamp01, mixGain, parseLevel } from './volumeMix';
 
 describe('mixGain', () => {
-  it('es general × categoría (× ganancia de la categoría)', () => {
+  it('es general × categoría, igual en las tres (el nivel de cada sonido ya está igualado en audioLevels.ts)', () => {
     expect(mixGain(0.5, 0.5, 'music')).toBeCloseTo(0.25);
-    expect(mixGain(0.5, 1, 'sfx')).toBeCloseTo(0.6);
-    expect(mixGain(0.5, 1, 'cries')).toBeCloseTo(0.55);
+    expect(mixGain(0.5, 1, 'sfx')).toBeCloseTo(0.5);
+    expect(mixGain(0.5, 1, 'cries')).toBeCloseTo(0.5);
+    for (const c of CHANNELS) expect(mixGain(0.7, 0.4, c), c).toBeCloseTo(0.28);
+  });
+  it('ninguna categoría lleva ganancia extra: los tres deslizadores significan lo mismo', () => {
+    for (const c of CHANNELS) expect(CHANNEL_BOOST[c], c).toBe(1);
   });
   it('con el general a 0 o la categoría a 0, no suena nada', () => {
     for (const c of CHANNELS) {
@@ -13,9 +17,8 @@ describe('mixGain', () => {
       expect(mixGain(1, 0, c)).toBe(0);
     }
   });
-  it('nunca pasa de 1 aunque la ganancia lo supere', () => {
-    expect(mixGain(1, 1, 'sfx')).toBe(1);
-    expect(mixGain(1, 1, 'cries')).toBe(1);
+  it('nunca pasa de 1', () => {
+    for (const c of CHANNELS) expect(mixGain(1, 1, c), c).toBe(1);
   });
   it('bajar una categoría no cambia las demás', () => {
     expect(mixGain(0.8, 0.2, 'sfx')).toBeLessThan(mixGain(0.8, 1, 'sfx'));

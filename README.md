@@ -150,13 +150,14 @@ con código en `public/audio/music/generated/` (51 archivos, unos 26 MB). Qué s
 - **Combate normal:** `battle-prado|sendero|aldea|camino|vigias` en las zonas de casa y `battle-fire|ice|water|thunder|ruins`
   según el elemento de la zona. **Duelos de la historia:** cada uno suena con su pista, `duel-<id>.ogg` (el id con
   guiones: 25 duelos, de `duel-lumen` a `duel-trust-raikou`).
-- **Cambiar una pista:** basta sustituir su `.ogg` por otro con el mismo nombre. Si un archivo falta o no se puede
+- **Cambiar una pista:** basta sustituir su `.ogg` por otro con el mismo nombre y ejecutar `npm run audio:levels` (mide el volumen de la nueva; véase *Volumen* en `docs/audio.md`). Si un archivo falta o no se puede
   reproducir, suena `battle` (combates y duelos) o `meadow` (el resto), que ya solo sirven de respaldo, y no se vuelve a
   pedir. Una prueba comprueba que cada pista del catálogo tiene su archivo y que no sobra ninguno.
 - **Carga:** cada pista se descarga cuando se pide y el navegador conserva solo las cuatro últimas.
 - **Compositor:** las 51 pistas de `generated/` salen de `tools/music/` (síntesis con Python, numpy y scipy, y ffmpeg para
   codificar). `python3 tools/music/compose.py [pista…]` las regenera y `python3 tools/music/verify.py` comprueba
-  duración, volumen (unos −15 LUFS), picos, silencios y corte del bucle. Cada receta está en `tools/music/tracks.py`.
+  duración, volumen (unos −15 LUFS; el juego los baja luego a −16 con `npm run audio:levels`), picos, silencios y corte del bucle. Cada receta está en `tools/music/tracks.py`.
+- **Volumen:** la música, los efectos y los gritos se igualan a −16 LUFS, así que los deslizadores de volumen significan lo mismo en los tres. Cómo se mide y cómo se actualiza está en `docs/audio.md`.
 
 `src/game/music.ts` hace los fundidos entre pistas. La música
 empieza encendida, pero los navegadores no permiten sonido hasta que el jugador interactúa con la página, así

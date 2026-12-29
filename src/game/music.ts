@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { musicScale } from '@/game/audioLevels';
 import { fallbackTrack, trackFile, type TrackId } from '@/game/musicCatalog';
 import { CHANNELS, DEFAULT_CHANNEL, DEFAULT_MASTER, clamp01, mixGain, parseLevel, type Channel } from '@/game/volumeMix';
 
@@ -91,10 +92,12 @@ export const criesGain = () => {
 };
 
 /** La pista que suena cambia al instante (sin fundido) para que el deslizador responda. */
+/** Volumen al que suena una pista: el de la música por la escala que la iguala a las demás. */
+const trackVolume = (track: Track) => musicGain() * musicScale(track);
+
 function applyMusicVolume() {
-  const v = musicGain();
-  for (const el of elements.values()) {
-    if (!el.paused && !fades.has(el)) el.volume = v;
+  for (const [track, el] of elements) {
+    if (!el.paused && !fades.has(el)) el.volume = trackVolume(track);
   }
   sync();
 }
@@ -183,10 +186,11 @@ function sync() {
     }
   }
   if (!wanted || !shouldPlay) return;
-  const el = element(wanted);
+  const track = wanted;
+  const el = element(track);
   if (el.paused) {
     el.play().then(
-      () => fadeTo(el, musicGain()),
+      () => fadeTo(el, trackVolume(track)),
       (e: unknown) => {
         // Solo el bloqueo de reproducción automática pide esperar a la siguiente interacción; un archivo que falta
         // (NotSupportedError) lo gestiona el evento «error» del elemento, que pasa a la pista de respaldo.
@@ -194,7 +198,7 @@ function sync() {
       },
     );
   } else {
-    fadeTo(el, musicGain());
+    fadeTo(el, trackVolume(track));
   }
 }
 

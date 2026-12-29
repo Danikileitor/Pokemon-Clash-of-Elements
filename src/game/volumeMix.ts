@@ -6,8 +6,11 @@ export type Channel = 'music' | 'sfx' | 'cries';
 
 export const CHANNELS: Channel[] = ['music', 'sfx', 'cries'];
 
-/** Ganancia extra de cada categoría sobre la mezcla (los efectos y gritos se oyen algo más bajos que la música). */
-export const CHANNEL_BOOST: Record<Channel, number> = { music: 1, sfx: 1.2, cries: 1.1 };
+/**
+ * Ganancia extra de cada categoría sobre la mezcla. Es 1 para todas: ya no hace falta subir los efectos y los gritos
+ * porque cada sonido se lleva al mismo nivel (`audioLevels.ts`), así que los tres deslizadores significan lo mismo.
+ */
+export const CHANNEL_BOOST: Record<Channel, number> = { music: 1, sfx: 1, cries: 1 };
 
 export const DEFAULT_MASTER = 0.45;
 /** Las categorías empiezan al máximo: al principio el sonido es el de siempre y se baja lo que moleste. */

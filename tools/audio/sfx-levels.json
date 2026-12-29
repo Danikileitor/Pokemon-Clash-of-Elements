@@ -1,0 +1,190 @@
+{
+ "cast:physical": {
+  "lufs": -32.31,
+  "peak": -12.56
+ },
+ "cast:fire": {
+  "lufs": -28.4,
+  "peak": -10.48
+ },
+ "cast:water": {
+  "lufs": -25.99,
+  "peak": -12.06
+ },
+ "cast:electric": {
+  "lufs": -26.79,
+  "peak": -10.76
+ },
+ "cast:grass": {
+  "lufs": -19.83,
+  "peak": -5.57
+ },
+ "cast:ice": {
+  "lufs": -19.56,
+  "peak": -10.77
+ },
+ "cast:poison": {
+  "lufs": -24.78,
+  "peak": -7
+ },
+ "cast:ground": {
+  "lufs": -20.01,
+  "peak": -5.65
+ },
+ "cast:rock": {
+  "lufs": -20.16,
+  "peak": -6.25
+ },
+ "cast:flying": {
+  "lufs": -29.22,
+  "peak": -13.36
+ },
+ "cast:psychic": {
+  "lufs": -24.02,
+  "peak": -12.17
+ },
+ "cast:bug": {
+  "lufs": -26.05,
+  "peak": -14
+ },
+ "cast:ghost": {
+  "lufs": -22.77,
+  "peak": -10.52
+ },
+ "cast:dragon": {
+  "lufs": -23.69,
+  "peak": -8.64
+ },
+ "cast:dark": {
+  "lufs": -26.11,
+  "peak": -10.39
+ },
+ "cast:steel": {
+  "lufs": -23.05,
+  "peak": -5.42
+ },
+ "cast:fairy": {
+  "lufs": -25.5,
+  "peak": -15.39
+ },
+ "cast:fighting": {
+  "lufs": -27.14,
+  "peak": -8.7
+ },
+ "cast:normal": {
+  "lufs": -26.1,
+  "peak": -8.08
+ },
+ "hit:resisted": {
+  "lufs": -22.93,
+  "peak": -9.29
+ },
+ "hit:resisted:crit": {
+  "lufs": -16.89,
+  "peak": -0.57
+ },
+ "hit:normal": {
+  "lufs": -18.22,
+  "peak": -4.01
+ },
+ "hit:normal:crit": {
+  "lufs": -15.24,
+  "peak": 2.53
+ },
+ "hit:super": {
+  "lufs": -14.88,
+  "peak": -1.41
+ },
+ "hit:super:crit": {
+  "lufs": -13.19,
+  "peak": 2.23
+ },
+ "cue:blip": {
+  "lufs": -42.97,
+  "peak": -26.39
+ },
+ "cue:miss": {
+  "lufs": -34.25,
+  "peak": -17.34
+ },
+ "cue:ailment": {
+  "lufs": -28.06,
+  "peak": -16.67
+ },
+ "cue:statUp": {
+  "lufs": -27.41,
+  "peak": -12.52
+ },
+ "cue:statDown": {
+  "lufs": -27.3,
+  "peak": -12.48
+ },
+ "cue:heal": {
+  "lufs": -24.23,
+  "peak": -13.74
+ },
+ "cue:cured": {
+  "lufs": -26.09,
+  "peak": -14.02
+ },
+ "cue:item": {
+  "lufs": -31,
+  "peak": -18.76
+ },
+ "cue:burnTick": {
+  "lufs": -37.74,
+  "peak": -18.42
+ },
+ "cue:confused": {
+  "lufs": -26.55,
+  "peak": -13.98
+ },
+ "cue:revive": {
+  "lufs": -23.96,
+  "peak": -13.33
+ },
+ "cue:weatherSun": {
+  "lufs": -27.54,
+  "peak": -14.84
+ },
+ "cue:weatherRain": {
+  "lufs": -23.42,
+  "peak": -8.85
+ },
+ "cue:weatherSand": {
+  "lufs": -28.37,
+  "peak": -13.21
+ },
+ "cue:weatherHail": {
+  "lufs": -21.51,
+  "peak": -0.26
+ },
+ "cue:weatherSnow": {
+  "lufs": -29.17,
+  "peak": -19.45
+ },
+ "cue:ember": {
+  "lufs": -27.09,
+  "peak": -13.99
+ },
+ "cue:chest": {
+  "lufs": -31.17,
+  "peak": -18.98
+ },
+ "cue:switch": {
+  "lufs": -34.28,
+  "peak": -18.99
+ },
+ "cue:puzzleSolved": {
+  "lufs": -25.67,
+  "peak": -14.25
+ },
+ "cue:puzzleWrong": {
+  "lufs": -35.59,
+  "peak": -19.89
+ },
+ "cue:aid": {
+  "lufs": -21.48,
+  "peak": -8.83
+ }
+}

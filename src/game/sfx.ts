@@ -1,3 +1,5 @@
+import { audioContext, outputBus } from '@/game/audioContext';
+import { sfxScale } from '@/game/audioLevels';
 import { sfxGain, useMusic } from '@/game/music';
 
 /**
@@ -7,15 +9,7 @@ import { sfxGain, useMusic } from '@/game/music';
 
 type Rng = () => number;
 
-let ctx: AudioContext | null = null;
 let noiseBuffer: AudioBuffer | null = null;
-
-function context(): AudioContext | null {
-  if (typeof AudioContext === 'undefined') return null;
-  ctx ??= new AudioContext();
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-  return ctx;
-}
 
 /** Ruido blanco de 1 s (se reutiliza para todos los sonidos). */
 function noise(c: BaseAudioContext): AudioBuffer {
@@ -173,6 +167,19 @@ export type Cue =
   | 'blip' | 'miss' | 'ailment' | 'statUp' | 'statDown' | 'heal' | 'cured' | 'item' | 'burnTick' | 'confused' | 'revive'
   | 'weatherSun' | 'weatherRain' | 'weatherSand' | 'weatherHail' | 'weatherSnow' | 'ember' | 'chest' | 'switch' | 'puzzleSolved' | 'puzzleWrong' | 'aid';
 
+const CUE_SET: Record<Cue, true> = {
+  blip: true, miss: true, ailment: true, statUp: true, statDown: true, heal: true, cured: true, item: true, burnTick: true,
+  confused: true, revive: true, weatherSun: true, weatherRain: true, weatherSand: true, weatherHail: true, weatherSnow: true,
+  ember: true, chest: true, switch: true, puzzleSolved: true, puzzleWrong: true, aid: true,
+};
+/** Todos los avisos sonoros (la lista se comprueba entera con el tipo `Cue`). */
+export const CUES = Object.keys(CUE_SET) as Cue[];
+/** Los tipos de ataque con sonido propio al lanzarse (los físicos suenan igual con todos). */
+export const CAST_TYPES = [
+  'fire', 'water', 'electric', 'grass', 'ice', 'poison', 'ground', 'rock', 'flying', 'psychic', 'bug', 'ghost', 'dragon', 'dark',
+  'steel', 'fairy', 'fighting', 'normal',
+] as const;
+
 export function cueSound(o: Out, cue: Cue): void {
   switch (cue) {
     case 'blip':
@@ -264,29 +271,38 @@ export function cueSound(o: Out, cue: Cue): void {
 
 // ---------- API ----------
 
-/** Contexto y volumen actuales, o null si el sonido está apagado. */
-function live(): Out | null {
+/**
+ * Contexto y volumen actuales, o null si el sonido está apagado. `key` identifica el sonido en la tabla de niveles
+ * (`audioLevels.ts`): su ganancia lo lleva al mismo nivel que la música y los gritos.
+ */
+function live(key: string): Out | null {
   const gain = sfxGain();
   if (!useMusic.getState().enabled || gain <= 0) return null;
-  const c = context();
+  const c = audioContext();
   if (!c) return null;
   const master = c.createGain();
-  master.gain.value = gain;
-  master.connect(c.destination);
+  master.gain.value = gain * sfxScale(key);
+  master.connect(outputBus(c));
   return { c, dest: master, t: c.currentTime + 0.01 };
 }
 
+/** Claves de la tabla de niveles: un físico suena igual con cualquier tipo; el resto, uno por tipo. */
+export const castKey = (type: string, category: string): string => (category === 'physical' ? 'cast:physical' : `cast:${type}`);
+export const hitKey = (effectiveness: number, crit: boolean): string =>
+  `hit:${effectiveness > 1 ? 'super' : effectiveness < 1 ? 'resisted' : 'normal'}${crit ? ':crit' : ''}`;
+export const cueKey = (cue: Cue): string => `cue:${cue}`;
+
 export const sfx = {
   cast: (type: string, category: string) => {
-    const o = live();
+    const o = live(castKey(type, category));
     if (o) castSound(o, type, category);
   },
   hit: (effectiveness: number, crit: boolean) => {
-    const o = live();
+    const o = live(hitKey(effectiveness, crit));
     if (o) hitSound(o, effectiveness, crit);
   },
   cue: (cue: Cue) => {
-    const o = live();
+    const o = live(cueKey(cue));
     if (o) cueSound(o, cue);
   },
 };
