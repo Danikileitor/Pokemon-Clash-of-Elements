@@ -104,6 +104,14 @@ Más allá del borde del mapa no había nada que dibujar, así que con la cámar
 
 En los mapas de suelo casi negro (Ruinas, Caldera, Camino de la Grieta y La Grieta, `baseGround` = `scorch`) la piedra clara (`#a3a6b3`) se mezclaba con el suelo a lo largo de una casilla y, con el desenfoque, quedaba como un parche gris pálido y borroso (la plaza del campamento del Camino de la Grieta). `tileGroundColor` usa en esos mapas la piedra apagada `stoneDark` (`#5e5b6b`) para piedra, torres, estandartes y verjas. Sigue siendo más clara que las ruinas y la lava, así que se lee como piedra. En el resto de mapas no cambia, y el dibujo clásico queda como estaba.
 
+## El ambiente no se deshace al cambiar de pantalla
+
+`Atmosphere` pone el cielo, el sol y las sombras de la zona sobre la cámara y el sol que crea React. Cuando `Screens` volvía a dibujar la escena por un cambio de la interfaz (empezar un diálogo, abrir el menú de equipo, la tienda o el mapa), React reaplicaba los valores por defecto de `Camera` y `Light`: el sol perdía las sombras y el cielo volvía a su color de arranque, y el mundo se veía plano. Se arregló de tres maneras:
+
+- `GameScene` es un componente memorizado (`memo`) y no recibe propiedades, así que esos cambios ya no lo vuelven a dibujar entero.
+- La cámara y el sol son elementos fijos (`CAMERA_ELEMENT` y `SUN_ELEMENT`) fuera del componente: React no los revisa de nuevo cuando cambia otra cosa de la escena.
+- `Atmosphere` sigue vigilando después de los primeros 45 fotogramas: cada 15 fotogramas compara las sombras, la intensidad del sol y el color del cielo (`atmosphereDrifted`, en `look.ts`) y, si se desvían, vuelve a aplicar el ambiente. Es una comprobación de tres valores, sin coste apreciable.
+
 ## Menú de gráficos
 
 Botón ⚙️ a la izquierda del selector de idioma (`src/ui/GraphicsButton.tsx`, visible en la portada y en el mundo). Se cierra con Escape o pulsando fuera. Los cambios se aplican al momento y se guardan en el dispositivo.

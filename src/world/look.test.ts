@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BIOME_LOOKS, CLASSIC_LOOK, SHADOW_DISTANCE, ZONE_BIOME, lookFor, shadowResolution, type Biome } from '@/world/look';
+import { BIOME_LOOKS, CLASSIC_LOOK, SHADOW_DISTANCE, ZONE_BIOME, atmosphereDrifted, lookFor, shadowResolution, type Biome } from '@/world/look';
 import { ZONES } from '@/world/zones';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -64,3 +64,41 @@ describe('ambientes por zona', () => {
     expect(SHADOW_DISTANCE).toBeGreaterThanOrEqual(30);
   });
 });
+
+describe('el ambiente no se deshace al volver a dibujar la escena (#208)', () => {
+  const ids = Object.keys(ZONES) as (keyof typeof ZONES)[];
+  const exact = (id: keyof typeof ZONES) => {
+    const look = lookFor(id, 'enhanced');
+    return { look, read: { shadows: look.shadows, sunIntensity: look.sun.intensity, sky: look.sky } };
+  };
+  it('con el ambiente puesto no hay desvío, en ninguna zona', () => {
+    for (const id of ids) {
+      const { look, read } = exact(id);
+      expect(atmosphereDrifted(read, look, look.shadows), id).toBe(false);
+    }
+  });
+  it('los valores por defecto de la cámara y el sol (los que React reaplica) cuentan como desvío', () => {
+    for (const id of ids) {
+      const { look } = exact(id);
+      if (!look.shadows) continue;
+      const defaults = { shadows: false, sunIntensity: 1.1, sky: '#9fd3f0' };
+      expect(atmosphereDrifted(defaults, look, look.shadows), id).toBe(true);
+    }
+  });
+  it('cada pieza por separado es un desvío: sombras, intensidad del sol y cielo', () => {
+    const { look, read } = exact('meadow');
+    expect(atmosphereDrifted({ ...read, shadows: !read.shadows }, look, look.shadows)).toBe(true);
+    expect(atmosphereDrifted({ ...read, sunIntensity: read.sunIntensity + 0.2 }, look, look.shadows)).toBe(true);
+    expect(atmosphereDrifted({ ...read, sky: '#000000' }, look, look.shadows)).toBe(true);
+  });
+  it('si el jugador apaga las sombras, sin sombras es lo esperado y con sombras es el desvío', () => {
+    const { look, read } = exact('meadow');
+    expect(atmosphereDrifted({ ...read, shadows: false }, look, false)).toBe(false);
+    expect(atmosphereDrifted({ ...read, shadows: true }, look, false)).toBe(true);
+  });
+  it('el color del cielo se compara sin importar mayúsculas', () => {
+    const { look, read } = exact('meadow');
+    expect(atmosphereDrifted({ ...read, sky: read.sky.toUpperCase() }, look, look.shadows)).toBe(false);
+  });
+});
+

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { Application, Entity } from '@playcanvas/react';
 import { Camera, Light } from '@playcanvas/react/components';
 import { useApp } from '@playcanvas/react/hooks';
@@ -21,6 +21,19 @@ const CAMERA_START: [number, number, number] = [0, 5.5, 7];
 const CAMERA_TILT: [number, number, number] = [-35, 0, 0];
 const SUN_ROTATION: [number, number, number] = [50, 30, 0];
 
+// La cámara y el sol son siempre los mismos: como elementos fijos, React no vuelve a dibujarlos cuando cambia otra cosa
+// (un diálogo, el menú, la tienda…) y no les reaplica sus valores por defecto, que borrarían el ambiente de la zona.
+export const CAMERA_ELEMENT = (
+  <Entity name="MainCamera" position={CAMERA_START} rotation={CAMERA_TILT}>
+    <Camera clearColor="#9fd3f0" fov={50} />
+  </Entity>
+);
+export const SUN_ELEMENT = (
+  <Entity name="Sun" rotation={SUN_ROTATION}>
+    <Light type="directional" intensity={1.1} />
+  </Entity>
+);
+
 /** En combate el mundo sigue montado pero no se dibuja, para no gastar GPU. */
 function RenderGate() {
   const app = useApp();
@@ -33,7 +46,7 @@ function RenderGate() {
 }
 
 /** Escena del mundo: el mapa, el Pokémon del jugador y la cámara que lo sigue. */
-export function GameScene() {
+function GameSceneImpl() {
   const starterId = useGame((s) => s.starterId);
   const leadId = useGame((s) => s.leadId);
   const saveId = useGame((s) => s.saveId);
@@ -69,13 +82,8 @@ export function GameScene() {
       <Atmosphere zone={zone.id} />
       <PostFx zone={zone.id} />
       <RenderGate />
-      <Entity name="MainCamera" position={CAMERA_START} rotation={CAMERA_TILT}>
-        <Camera clearColor="#9fd3f0" fov={50} />
-      </Entity>
-
-      <Entity name="Sun" rotation={SUN_ROTATION}>
-        <Light type="directional" intensity={1.1} />
-      </Entity>
+      {CAMERA_ELEMENT}
+      {SUN_ELEMENT}
 
       <WorldMap key={`map-${zone.id}`} map={map} zone={zone.id} />
       <Npcs key={`npcs-${zone.id}`} map={zone.map} defs={zone.npcs} />
@@ -84,3 +92,6 @@ export function GameScene() {
     </Application>
   );
 }
+
+/** No recibe propiedades: así los cambios de la pantalla (diálogo, menús) no la vuelven a dibujar entera. */
+export const GameScene = memo(GameSceneImpl);

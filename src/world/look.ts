@@ -116,6 +116,23 @@ export function lookFor(zone: ZoneId, renderer: 'classic' | 'enhanced'): Look {
   return renderer === 'enhanced' ? BIOME_LOOKS[ZONE_BIOME[zone]] : CLASSIC_LOOK;
 }
 
+/** Lo que hay ahora mismo en la cámara y el sol de la escena, para comprobar si algo ha deshecho el ambiente. */
+export interface AtmosphereReading {
+  shadows: boolean;
+  sunIntensity: number;
+  /** Color de fondo de la cámara, `#rrggbb` en minúsculas. */
+  sky: string;
+}
+
+/**
+ * ¿Se ha desviado la escena del ambiente que toca? Pasa si algo (por ejemplo React al volver a dibujar la cámara y el sol)
+ * reaplica sus valores por defecto: el sol pierde las sombras y el cielo vuelve a su color de arranque.
+ * `shadows` es lo que debe haber (ya contando el ajuste del jugador).
+ */
+export function atmosphereDrifted(read: AtmosphereReading, look: Look, shadows: boolean): boolean {
+  return read.shadows !== shadows || Math.abs(read.sunIntensity - look.sun.intensity) > 1e-3 || read.sky.toLowerCase() !== look.sky.toLowerCase();
+}
+
 /** Resolución del mapa de sombras: más baja en móviles y tabletas, que van justos de GPU. */
 export const shadowResolution = (touch: boolean): number => (touch ? 1024 : 2048);
 

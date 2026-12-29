@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Color, FOG_LINEAR, FOG_NONE, type Entity as PcEntity } from 'playcanvas';
 import { useApp } from '@playcanvas/react/hooks';
 import type { ZoneId } from '@/world/zones';
-import { SHADOW_DISTANCE, lookFor, shadowResolution } from '@/world/look';
+import { SHADOW_DISTANCE, atmosphereDrifted, lookFor, shadowResolution } from '@/world/look';
 import { useRenderer } from '@/engine/renderers';
 import { wantsTouchControls } from '@/game/touch';
 import { useGraphics } from '@/game/graphics';
@@ -53,15 +53,23 @@ export function Atmosphere({ zone }: { zone: ZoneId }) {
     // La cámara y el sol los crea React a la vez que este componente y puede volver a aplicar sus propiedades al montarlos
     // (también al montar dos veces en desarrollo): se reaplica el ambiente durante los primeros fotogramas, que es barato,
     // y así queda el último en ganar.
+    // Después sigue vigilando (una comprobación barata cada 15 fotogramas): si la escena se vuelve a dibujar más tarde, por
+    // ejemplo al abrir un diálogo, el menú o la tienda, React reaplica los valores por defecto y el ambiente desaparecería.
     let frames = 0;
-    const settle = () => {
-      apply();
-      if (++frames >= 45) app.off('update', settle);
+    const watch = () => {
+      frames++;
+      if (frames <= 45) return apply();
+      if (frames % 15 !== 0) return;
+      const camera = (app.root.findByName('MainCamera') as PcEntity | null)?.camera;
+      const sun = (app.root.findByName('Sun') as PcEntity | null)?.light;
+      if (!camera || !sun) return;
+      const read = { shadows: sun.castShadows, sunIntensity: sun.intensity, sky: camera.clearColor.toString(false) };
+      if (atmosphereDrifted(read, look, look.shadows)) apply();
     };
     apply();
-    app.on('update', settle);
+    app.on('update', watch);
     return () => {
-      app.off('update', settle);
+      app.off('update', watch);
     };
   }, [app, zone, renderer, shadowsOn]);
 
