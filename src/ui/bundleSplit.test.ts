@@ -23,6 +23,11 @@ describe('paquete principal sin PlayCanvas', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('el juego no importa supabase-js: usa el cliente ligero (sin tiempo real ni almacenamiento)', () => {
+    const offenders = mainBundleFiles().filter((f) => /from ['"]@supabase\/supabase-js['"]/.test(readFileSync(f, 'utf8')));
+    expect(offenders).toEqual([]);
+  });
+
   it('el cargador de entrada solo toca el motor con importaciones dinámicas', () => {
     const src = read('ui/WorldLoader.tsx');
     const staticEngine = src.split('\n').filter((l) => /^import .* from '@\/engine\//.test(l) && !l.includes('/models/timeouts'));

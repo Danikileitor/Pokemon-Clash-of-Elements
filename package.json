@@ -1,7 +1,7 @@
 {
   "name": "pokemon-clash-of-elements",
   "private": true,
-  "version": "0.111.0",
+  "version": "0.112.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,6 +23,8 @@
   },
   "dependencies": {
     "@playcanvas/react": "^0.11.7",
+    "@supabase/auth-js": "2.120.0",
+    "@supabase/postgrest-js": "2.120.0",
     "@supabase/supabase-js": "^2.120.0",
     "playcanvas": "^2.24.3",
     "react": "^19.3.1",

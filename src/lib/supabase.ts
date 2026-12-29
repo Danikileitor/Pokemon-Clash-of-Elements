@@ -1,9 +1,9 @@
-import { createClient } from '@supabase/supabase-js';
+import { createLiteClient } from '@/lib/liteClient';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
-export const supabase = url && publishableKey ? createClient(url, publishableKey) : null;
+export const supabase = url && publishableKey ? createLiteClient(url, publishableKey) : null;
 
 export const hasSupabase = supabase !== null;
 
@@ -15,8 +15,8 @@ export const hasSupabase = supabase !== null;
  */
 export const adminDb =
   url && publishableKey && supabase
-    ? createClient(url, publishableKey, {
+    ? createLiteClient(url, publishableKey, {
         accessToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
-        global: { headers: { 'x-admin-panel': '1' } },
+        headers: { 'x-admin-panel': '1' },
       })
     : null;

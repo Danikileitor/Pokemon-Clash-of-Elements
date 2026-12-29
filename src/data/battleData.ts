@@ -1,6 +1,6 @@
 import { getSetting } from '@/game/settings';
 import { supabase } from '@/lib/supabase';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { LiteClient } from '@/lib/liteClient';
 import { localName, type NameSet } from '@/data/names';
 import { autoEvolutions, itemEvolutions, type EvolutionRow } from '@/battle/evolution';
 import { ensureBag } from '@/data/itemsServer';
@@ -290,7 +290,7 @@ export async function loadPlayerParty(saveId: string): Promise<{ combatants: Com
 }
 
 /** Añade un Pokémon al primer hueco libre del equipo (0-3 activos, luego 4-7 reserva). */
-export async function recruitToParty(saveId: string, current: PartyRow[], speciesId: number, level: number, db: SupabaseClient = client()): Promise<PartyRow> {
+export async function recruitToParty(saveId: string, current: PartyRow[], speciesId: number, level: number, db: LiteClient = client()): Promise<PartyRow> {
   const taken = new Set(current.map((r) => r.slot));
   const slot = [0, 1, 2, 3, 4, 5, 6, 7].find((n) => !taken.has(n));
   if (slot === undefined) throw new Error('El equipo está completo.');
